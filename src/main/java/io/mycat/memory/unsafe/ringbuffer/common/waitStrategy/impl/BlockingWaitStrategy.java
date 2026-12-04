@@ -19,6 +19,7 @@ public class BlockingWaitStrategy implements WaitStrategy {
     private final Lock lock = new ReentrantLock();
     private final Condition processorNotifyCondition = lock.newCondition();
 
+    /** 这段逻辑需要协调共享状态，进入和退出临界区的边界由同一把锁确定。 */
     @Override
     public long waitFor(long sequence, Sequence cursorSequence, Sequence dependentSequence, SequenceBarrier barrier)
             throws AlertException, InterruptedException {

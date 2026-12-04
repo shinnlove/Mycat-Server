@@ -7,6 +7,7 @@ import io.mycat.sqlengine.mpp.OrderCol;
 import io.mycat.sqlengine.mpp.RowDataPacketSorter;
 
 /**
+ * 从 DataMergeService.onRowMetaData 可以跟到这里的构造过程。
  * 
  * @author coderczp-2014-12-8
  */
@@ -28,6 +29,7 @@ public class RowDataSorter extends RowDataPacketSorter {
 		this.cmp = new RowDataCmp(orderCols);
 	}
 
+	/** 调用现场见 DataMergeService.onRowMetaData，可从那里追踪本次操作所处的流程。 */
 	public synchronized void setLimit(int start, int size) {
 		// 容错处理
 		if (start < 0) {
@@ -43,6 +45,10 @@ public class RowDataSorter extends RowDataPacketSorter {
 		this.heap = new MaxHeap(cmp, total);
 	}
 
+	/**
+	 * 完成上述计算后以 {@code heap.addIfRequired(row)} 作为此路径的返回值。
+	 * 调用方见 DataMergeService.getResults。
+	 */
 	@Override
 	public synchronized boolean addRow(RowDataPacket row) {
 		if (heap.getData().size() < total) {
@@ -57,6 +63,7 @@ public class RowDataSorter extends RowDataPacketSorter {
 		return heap.addIfRequired(row);
 	}
 
+	/** {@code data.size() < 2} 成立时直接返回 {@code data}，其余输入继续走后面的分支。 */
 	@Override
 	public List<RowDataPacket> getSortedResult() {
 		final List<RowDataPacket> data = heap.getData();

@@ -29,6 +29,7 @@ import org.slf4j.Logger; import org.slf4j.LoggerFactory;
 
 import io.mycat.backend.BackendConnection;
 
+/** 记录新连接的取得或失败，供初始化连接池等需要判断建连结果的流程使用。 */
 public class NewConnectionRespHandler implements ResponseHandler{
 	private static final Logger LOGGER = LoggerFactory
 			.getLogger(NewConnectionRespHandler.class);
@@ -38,6 +39,7 @@ public class NewConnectionRespHandler implements ResponseHandler{
 		
 	}
 
+	/** 数据源已交付可用连接，在此处理路径归还连接，避免该连接持续占用借用名额。 */
 	@Override
 	public void connectionAcquired(BackendConnection conn) {
 		//
@@ -47,12 +49,14 @@ public class NewConnectionRespHandler implements ResponseHandler{
 		
 	}
 
+	/** 后端返回 MySQL 错误包，在此处理路径归还连接，避免该连接持续占用借用名额。 */
 	@Override
 	public void errorResponse(byte[] err, BackendConnection conn) {
 		LOGGER.warn("caught error resp: " + conn + " " + new String(err));
 		conn.release();
 	}
 
+	/** 后端返回命令成功包，在此处理路径归还连接，避免该连接持续占用借用名额。 */
 	@Override
 	public void okResponse(byte[] ok, BackendConnection conn) {
 		LOGGER.info("okResponse: " + conn );
@@ -72,6 +76,7 @@ public class NewConnectionRespHandler implements ResponseHandler{
 		
 	}
 
+	/** 收到当前后端的行结束包，在此处理路径归还连接，避免该连接持续占用借用名额。 */
 	@Override
 	public void rowEofResponse(byte[] eof, BackendConnection conn) {
 		LOGGER.info("rowEofResponse: " + conn );

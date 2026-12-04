@@ -42,6 +42,7 @@ import io.mycat.net.mysql.RequestFilePacket;
 import io.mycat.route.RouteResultsetNode;
 
 /**
+ * 原生后端 MySQL 包的响应状态机。相同位置的字节可能是字段、行或终止标志，解释方式取决于当前处于表头阶段还是行阶段。
  * life cycle: from connection establish to close <br/>
  *
  * @author mycat
@@ -69,6 +70,7 @@ public class MySQLConnectionHandler extends BackendAsyncHandler {
 		this.resultStatus = RESULT_STATUS_INIT;
 	}
 
+	/** 取得后端连接失败，将该事件继续转交给下一级响应处理器。 */
 	public void connectionError(Throwable e) {
 		if (responseHandler != null) {
 			responseHandler.connectionError(e, source);
@@ -91,6 +93,12 @@ public class MySQLConnectionHandler extends BackendAsyncHandler {
 		throw new RuntimeException("offer data error!");
 	}
 
+	/**
+	 * INIT 识别 OK、错误或结果头。
+	 * HEADER 累积字段直到第一个 EOF。
+	 * FIELD_EOF 接收数据行，末尾 EOF 后重置。
+	 * 预编译 OK 另外分支处理。
+	 */
 	@Override
 	protected void handleData(byte[] data) {
 		switch (resultStatus) {
@@ -114,6 +122,7 @@ public class MySQLConnectionHandler extends BackendAsyncHandler {
 						handleRequestPacket(data);
 						break;
 					default:
+						// 普通结果集的首包只携带列数。字段列表要读到字段 EOF 才完整。
 						resultStatus = RESULT_STATUS_HEADER;
 						header = data;
 						fields = new ArrayList<byte[]>((int) ByteUtil.readLength(data,
@@ -127,6 +136,7 @@ public class MySQLConnectionHandler extends BackendAsyncHandler {
 						handleErrorPacket(data);
 						break;
 					case EOFPacket.FIELD_COUNT:
+						// 字段定义已经齐全，后续包按数据行解释，直到第二个 EOF。
 						resultStatus = RESULT_STATUS_FIELD_EOF;
 						handleFieldEofPacket(data);
 						break;
@@ -142,6 +152,7 @@ public class MySQLConnectionHandler extends BackendAsyncHandler {
 						break;
 					case EOFPacket.FIELD_COUNT:
 						resultStatus = RESULT_STATUS_INIT;
+						// 原生后端读到了行结束包，多节点处理器还要等其余分片的计数归零。
 						handleRowEofPacket(data);
 						break;
 					default:
@@ -156,6 +167,7 @@ public class MySQLConnectionHandler extends BackendAsyncHandler {
 		}
 	}
 
+	/** 调用现场见 MySQLConnection.setResponseHandler，可从那里追踪本次操作所处的流程。 */
 	public void setResponseHandler(ResponseHandler responseHandler) {
 		// logger.info("set response handler "+responseHandler);
 		// if (this.responseHandler != null && responseHandler != null) {
@@ -266,6 +278,7 @@ public class MySQLConnectionHandler extends BackendAsyncHandler {
 		}
 	}
 
+	/** 后续调用可在 MySQLConnection.close 中继续追踪。 */
 	private void closeNoHandler() {
 		if (!source.isClosedOrQuit()) {
 			source.close("no handler");

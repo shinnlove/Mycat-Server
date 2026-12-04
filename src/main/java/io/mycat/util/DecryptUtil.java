@@ -38,6 +38,7 @@ import java.security.spec.X509EncodedKeySpec;
 import java.util.Arrays;
 
 /**
+ * 从 XMLServerLoader.loadUsers 可以跟到这里的 mycatDecrypt 调用。
  * @author songwie
  *
  */
@@ -73,6 +74,7 @@ public class DecryptUtil {
 		System.out.println(encrypt(password));
 	}
 	
+	/** 检测到 {@code flag==false} 时抛出 ConfigException，该输入不会沿当前分支继续处理。 */
 	public static String mycatDecrypt(String usingDecrypt,String user ,String passwrod){
 		if("1".equals(usingDecrypt)||"true".equalsIgnoreCase(usingDecrypt)){
         	//type:user:password
@@ -119,6 +121,7 @@ public class DecryptUtil {
 		return decrypt((String) null, cipherText);
 	}
 
+	/** 后续调用可在 DecryptUtil.decrypt 中继续追踪。 */
 	public static String decrypt(String publicKeyText, String cipherText)
 			throws Exception {
 		PublicKey publicKey = getPublicKey(publicKeyText);
@@ -144,6 +147,9 @@ public class DecryptUtil {
 	}
 
 
+	/**
+	 * {@code cipherText == null || cipherText.length() == 0} 成立时直接返回 {@code cipherText}，其余输入继续走后面的分支。
+	 */
 	public static String decrypt(PublicKey publicKey, String cipherText)
 			throws Exception {
 		Cipher cipher = Cipher.getInstance("RSA");
@@ -173,6 +179,7 @@ public class DecryptUtil {
 		return encrypt((String) null, plainText);
 	}
 
+	/** 后续调用可在 DecryptUtil.encrypt 中继续追踪。 */
 	public static String encrypt(String key, String plainText) throws Exception {
 		if (key == null) {
 			key = DEFAULT_PRIVATE_KEY_STRING;
@@ -219,6 +226,7 @@ public class DecryptUtil {
 		return keyPairBytes;
 	}
 
+	/** 后续调用可在 DecryptUtil.genKeyPairBytes 中继续追踪。 */
 	public static String[] genKeyPair(int keySize)
 			throws NoSuchAlgorithmException {
 		byte[][] keyPairBytes = genKeyPairBytes(keySize);
@@ -248,6 +256,7 @@ public class DecryptUtil {
 	        return byteArrayToBase64(a, true);
 	    }
 
+	    /** 完成上述计算后以 {@code result.toString()} 作为此路径的返回值。 */
 	    private static String byteArrayToBase64(byte[] a, boolean alternate) {
 	        int aLen = a.length;
 	        int numFullGroups = aLen / 3;
@@ -327,6 +336,9 @@ public class DecryptUtil {
 	        return base64ToByteArray(s, true);
 	    }
 
+	    /**
+	     * {@code 4 * numGroups != sLen} 成立时抛出 IllegalArgumentException，调用方从异常路径取得结果。
+	     */
 	    private static byte[] base64ToByteArray(String s, boolean alternate) {
 	        byte[] alphaToInt = (alternate ? altBase64ToInt : base64ToInt);
 	        int sLen = s.length();
@@ -376,6 +388,7 @@ public class DecryptUtil {
 	    }
 
 	    /**
+	     * {@code result < 0} 成立时抛出 IllegalArgumentException，调用方从异常路径取得结果。
 	     * Translates the specified character, which is assumed to be in the "Base 64 Alphabet" into its equivalent 6-bit
 	     * positive integer.
 	     * 

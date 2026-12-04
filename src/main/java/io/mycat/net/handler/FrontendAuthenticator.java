@@ -46,6 +46,7 @@ import io.mycat.net.mysql.MySQLPacket;
 import io.mycat.net.mysql.QuitPacket;
 
 /**
+ * 在登录阶段读取握手应答，核对账号与所选库，认证通过后为前端切换到命令处理阶段。
  * 前端认证处理器
  * 
  * @author mycat
@@ -64,6 +65,7 @@ public class FrontendAuthenticator implements NIOHandler {
         this.source = source;
     }
 
+    /** 后续调用可在 AuthPacket.read 中继续追踪。 */
     @Override
     public void handle(byte[] data) {
         // check quit packet
@@ -177,6 +179,9 @@ public class FrontendAuthenticator implements NIOHandler {
         return source.getPrivileges().userExists(user, host);
     }
 
+    /**
+     * {@code password == null || password.length == 0} 成立时直接返回 {@code false}，其余输入继续走后面的分支。
+     */
     protected boolean checkPassword(byte[] password, String user) {
         String pass = source.getPrivileges().getPassword(user);
 
@@ -214,6 +219,7 @@ public class FrontendAuthenticator implements NIOHandler {
         return true;
     }
 
+    /** {@code schema == null} 成立时直接返回 {@code 0}，其余输入继续走后面的分支。 */
     protected int checkSchema(String schema, String user) {
         if (schema == null) {
             return 0;
@@ -230,6 +236,7 @@ public class FrontendAuthenticator implements NIOHandler {
         }
     }
 
+    /** 先在连接缓冲中组织各响应片段，再提交给网络写出路径。 */
     protected void success(AuthPacket auth) {
         source.setAuthenticated(true);
         source.setUser(auth.user);
@@ -272,6 +279,7 @@ public class FrontendAuthenticator implements NIOHandler {
         }
     }
 
+    /** 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。 */
     protected void failure(int errno, String info) {
         LOGGER.error(source.toString() + info);
         source.writeErrMessage((byte) 2, errno, info);

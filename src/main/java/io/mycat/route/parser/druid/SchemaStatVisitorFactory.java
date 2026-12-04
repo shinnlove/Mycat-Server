@@ -3,6 +3,7 @@ package io.mycat.route.parser.druid;
 import io.mycat.config.model.SchemaConfig;
 
 /**
+ * 从 DruidParserFactory.getDruidParserForMultiDB 可以跟到这里的 create 调用。
  * 为防止SchemaStatVisitor被污染，采用factory创建
  *
  * Date：2017年12月1日

@@ -12,6 +12,7 @@ import io.mycat.config.loader.zkprocess.parse.XmlProcessBase;
 import io.mycat.config.loader.zkprocess.zookeeper.process.ZkMultLoader;
 
 /**
+ * 把本地配置发布到 ZooKeeper。监听的路径和回调决定哪些配置项会被同步。
  * 其他一些信息加载到zk中
 * 源文件名：SchemasLoader.java
 * 文件版本：1.0.0

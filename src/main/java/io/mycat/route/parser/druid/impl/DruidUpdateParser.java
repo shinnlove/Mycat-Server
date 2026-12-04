@@ -23,7 +23,12 @@ import java.sql.SQLNonTransientException;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 对 UPDATE 同时检查 WHERE 条件和 SET 列表。
+ * 直接把分片键改成另一片的值会破坏记录归属，因此解析阶段就要验证这一约束。
+ */
 public class DruidUpdateParser extends DefaultDruidParser {
+    /** 按表配置取得分片列，再与 SQL 提供的列名匹配，分片列允许与主键不同。 */
     @Override
     public void statementParse(SchemaConfig schema, RouteResultset rrs, SQLStatement stmt) throws SQLNonTransientException {
         //这里限制了update分片表的个数只能有一个
@@ -106,6 +111,7 @@ public class DruidUpdateParser extends DefaultDruidParser {
     * 比如 t.col = 'A'，这两种情况， 操作符(=)左边被druid解析器解析成不同的对象SQLIdentifierExpr(无表别名)和
     * SQLPropertyExpr(有表别名)
      */
+    /** 完成上述计算后以 {@code column.equals(colName.toUpperCase())} 作为此路径的返回值。 */
     private static boolean columnInExpr(SQLExpr sqlExpr, String colName) throws SQLNonTransientException {
         String column;
         if (sqlExpr instanceof SQLIdentifierExpr) {
@@ -148,6 +154,7 @@ public class DruidUpdateParser extends DefaultDruidParser {
     *
     * @return         true，表示update不能执行，false表示可以执行
     */
+    /** {@code whereClauseExpr == null} 成立时直接返回 {@code false}，其余输入继续走后面的分支。 */
     private boolean shardColCanBeUpdated(SQLExpr whereClauseExpr, String column, SQLExpr value, boolean hasOR)
             throws SQLNonTransientException {
         boolean canUpdate = false;
@@ -213,6 +220,7 @@ public class DruidUpdateParser extends DefaultDruidParser {
         return canUpdate;
     }
 
+    /** 后续调用可在 StringUtil.removeBackquote 中继续追踪。 */
     private void confirmShardColumnNotUpdated(SQLUpdateStatement update,SchemaConfig schema,String tableName,String partitionColumn,String joinKey,RouteResultset rrs) throws SQLNonTransientException {
         List<SQLUpdateSetItem> updateSetItem = update.getItems();
         if (updateSetItem != null && updateSetItem.size() > 0) {

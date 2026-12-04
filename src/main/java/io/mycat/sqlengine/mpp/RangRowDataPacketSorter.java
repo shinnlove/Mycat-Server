@@ -39,6 +39,9 @@ public class RangRowDataPacketSorter extends RowDataSorter {
         return false;
     }
 
+    /**
+     * 完成上述计算后以 {@code compareObject(left, right, this.orderCols[byColumnIndex])} 作为此路径的返回值。
+     */
     public int compareRowData(RowDataPacket l, RowDataPacket r, int byColumnIndex) {
         byte[] left = l.fieldValues.get(this.orderCols[byColumnIndex].colMeta.colIndex);
         byte[] right = r.fieldValues.get(this.orderCols[byColumnIndex].colMeta.colIndex);

@@ -11,6 +11,7 @@ import javax.annotation.Nonnull;
 import java.io.UnsupportedEncodingException;
 
 /**
+ * 从 DataNodeMergeManager.onRowMetaData 可以跟到这里的构造过程。
  * Created by zagnix on 2016/6/20.
  */
 public class RowPrefixComputer extends UnsafeExternalRowSorter.PrefixComputer {
@@ -18,6 +19,7 @@ public class RowPrefixComputer extends UnsafeExternalRowSorter.PrefixComputer {
     private final StructType schema;
     private final ColMeta colMeta;
 
+    /** 构造时保留 schema、colMeta，这些值随同一实例传给后续操作。 */
     public RowPrefixComputer(StructType schema){
         this.schema = schema;
         /**
@@ -32,6 +34,7 @@ public class RowPrefixComputer extends UnsafeExternalRowSorter.PrefixComputer {
         }
     }
 
+    /** {@code this.colMeta == null} 成立时直接返回 {@code 0}，其余输入继续走后面的分支。 */
     protected long computePrefix(UnsafeRow row) throws UnsupportedEncodingException {
 
         if(this.colMeta == null){

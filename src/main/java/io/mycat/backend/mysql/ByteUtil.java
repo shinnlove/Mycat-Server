@@ -24,6 +24,7 @@
 package io.mycat.backend.mysql;
 
 /**
+ * 从 MySQLConnectionHandler.handleData 可以跟到这里的 readLength 调用。
  * @author mycat
  */
 public class ByteUtil {
@@ -41,6 +42,7 @@ public class ByteUtil {
         return i;
     }
 
+    /** 在 ServerPrepareHandler.execute 中可查到这里的实参和返回后的处理。 */
     public static long readUB4(byte[] data, int offset) {
         long l = data[offset] & 0xff;
         l |= (data[++offset] & 0xff) << 8;
@@ -61,6 +63,7 @@ public class ByteUtil {
         return l;
     }
 
+    /** 后续调用可在 ByteUtil.readUB2 中继续追踪。 */
     public static long readLength(byte[] data, int offset) {
         int length = data[offset++] & 0xff;
         switch (length) {
@@ -77,6 +80,7 @@ public class ByteUtil {
         }
     }
 
+    /** 完成上述计算后以 {@code remaining > 0 ? remaining : 0} 作为此路径的返回值。 */
     public static int lengthToZero(byte[] data, int offset) {
         int start = offset;
         for (int i = start; i < data.length; i++) {
@@ -88,6 +92,7 @@ public class ByteUtil {
         return remaining > 0 ? remaining : 0;
     }
 
+    /** {@code length < 251} 成立时直接返回 {@code 1 + length}，其余输入继续走后面的分支。 */
     public static int decodeLength(byte[] src) {
         int length = src.length;
         if (length < 251) {
@@ -101,6 +106,7 @@ public class ByteUtil {
         }
     }
 
+    /** {@code length < 251} 成立时直接返回 {@code 1}，其余输入继续走后面的分支。 */
     public static int decodeLength(long length) {
         if (length < 251) {
             return 1;

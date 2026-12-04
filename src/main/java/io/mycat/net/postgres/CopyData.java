@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 传递一段 COPY 数据。此处用类型和字段说明记录报文格式。
  * <pre>
  * CopyData (F & B) 
  * Byte1('d') Identifies the message as COPY data. 

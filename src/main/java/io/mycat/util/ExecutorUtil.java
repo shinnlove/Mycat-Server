@@ -26,6 +26,7 @@ package io.mycat.util;
 import java.util.concurrent.LinkedTransferQueue;
 
 /**
+ * 从 MycatServer.startup 可以跟到这里的 create 调用。
  * @author mycat
  */
 public class ExecutorUtil {

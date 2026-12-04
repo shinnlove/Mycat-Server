@@ -31,6 +31,7 @@ import io.mycat.MycatServer;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
+ * 从 MycatServer.startup 可以跟到这里的构造过程。
  * @author mycat
  */
 public final class AIOConnector implements SocketConnector,
@@ -42,6 +43,7 @@ public final class AIOConnector implements SocketConnector,
 
 	}
 
+	/** 后续调用可在 AIOConnector.finishConnect 中继续追踪。 */
 	@Override
 	public void completed(Void result, BackendAIOConnection attachment) {
 		finishConnect(attachment);
@@ -52,6 +54,7 @@ public final class AIOConnector implements SocketConnector,
 		conn.onConnectFailed(exc);
 	}
 
+	/** 后续调用可在 MycatServer.nextProcessor 中继续追踪。 */
 	private void finishConnect(BackendAIOConnection c) {
 		try {
 			if (c.finishConnect()) {

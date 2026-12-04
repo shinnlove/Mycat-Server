@@ -72,6 +72,8 @@ import io.mycat.util.ResultSetUtil;
 import io.mycat.util.StringUtil;
 
 /**
+ * 多个分片共用一个响应协调者。
+ * 节点分别返回字段、行与结束包，协调者向客户端输出一份结果，并在需要时按路由计划进行全局排序或聚合。
  * @author mycat
  */
 public class MultiNodeQueryHandler extends MultiNodeHandler implements LoadDataResponseHandler {
@@ -122,6 +124,10 @@ public class MultiNodeQueryHandler extends MultiNodeHandler implements LoadDataR
 	//		当逻辑表设置了autoIncrement='false'时，MyCAT会将ok packet当中的最小last insert id记录下来，返回给应用
 	// 		当逻辑表设置了autoIncrement='true'时，MyCAT会将ok packet当中的最大的last insert id记录下来，然后减掉affected rows的数量后，返回给应用
 
+	/**
+	 * 根据 SQL 类型、needMerge 和 useOffHeapForMerge 建立合并器。
+	 * 多节点查询也有直接写回的分支，命中多个节点并不等同于一定排序。
+	 */
 	public MultiNodeQueryHandler(int sqlType, RouteResultset rrs,
 			boolean autocommit, NonBlockingSession session) {
 
@@ -139,6 +145,7 @@ public class MultiNodeQueryHandler extends MultiNodeHandler implements LoadDataR
 		this.rrs = rrs;
 		isOffHeapuseOffHeapForMerge = MycatServer.getInstance().
 				getConfig().getSystem().getUseOffHeapForMerge();
+		// 只有 SELECT 且计划明确需要归并时才构造归并器，普通多片转发走另一分支。
 		if (ServerParse.SELECT == sqlType && rrs.needMerge()) {
 			/**
 			 * 使用Off Heap
@@ -178,6 +185,7 @@ public class MultiNodeQueryHandler extends MultiNodeHandler implements LoadDataR
         this.errConnections = new ArrayList<>();
     }
 
+	/** 后续调用可在 MultiNodeHandler.reset 中继续追踪。 */
 	protected void reset(int initCount) {
 		super.reset(initCount);
 		this.okCount = initCount;
@@ -198,6 +206,7 @@ public class MultiNodeQueryHandler extends MultiNodeHandler implements LoadDataR
 		return session;
 	}
 
+	/** 按路由计划遍历各节点，每个节点独立复用或申请后端连接。所有回调共享本次请求的计数及前端会话。 */
 	public void execute() throws Exception {
 		final ReentrantLock lock = this.lock;
 		lock.lock();
@@ -217,6 +226,7 @@ public class MultiNodeQueryHandler extends MultiNodeHandler implements LoadDataR
 		try {
 			for (final RouteResultsetNode node : rrs.getNodes()) {
 				BackendConnection conn = session.getTarget(node);
+				// 同一会话可能已持有此片的事务连接。命中绑定后直接执行，未命中才借新连接。
 				if (session.tryExistsCon(conn, node)) {
 					if(LOGGER.isDebugEnabled()) {
 						LOGGER.debug("node.getRunOnSlave()-" + node.getRunOnSlave());
@@ -257,6 +267,7 @@ public class MultiNodeQueryHandler extends MultiNodeHandler implements LoadDataR
 		}
 	}
 
+	/** 向具体连接提交该节点改写后的 SQL。多节点修改语句还要考虑后续统一提交，不能简单沿用前端 autocommit。 */
 	private void _execute(BackendConnection conn, RouteResultsetNode node) {
 		if (clearIfSessionClosed(session)) {
 			return;
@@ -276,6 +287,7 @@ public class MultiNodeQueryHandler extends MultiNodeHandler implements LoadDataR
 		}
 	}
 
+	/** 数据源已交付可用连接，将它绑定到会话中的路由节点，后续事务命令可继续找到同一连接。 */
 	@Override
 	public void connectionAcquired(final BackendConnection conn) {
 		final RouteResultsetNode node = (RouteResultsetNode) conn
@@ -290,6 +302,7 @@ public class MultiNodeQueryHandler extends MultiNodeHandler implements LoadDataR
 		_execute(conn, node);
 	}
 
+	/** 这段逻辑需要协调共享状态，进入和退出临界区的边界由同一把锁确定。 */
 	private boolean decrementOkCountBy(int finished) {
 		lock.lock();
 		try {
@@ -299,6 +312,7 @@ public class MultiNodeQueryHandler extends MultiNodeHandler implements LoadDataR
 		}
 	}
 
+    /** 后端返回 MySQL 错误包，先区分会话状态同步回执与实际业务响应，只有后者才应推动本次命令完成。 */
     @Override
     public void errorResponse(byte[] data, BackendConnection conn) {
         ErrorPacket errPacket = new ErrorPacket();
@@ -336,6 +350,7 @@ public class MultiNodeQueryHandler extends MultiNodeHandler implements LoadDataR
         executeError(conn, errPacket);
     }
 
+    /** 后续调用可在 StringUtil.encode 中继续追踪。 */
     @Override
     public void connectionError(Throwable e, BackendConnection conn) {
         LOGGER.info("backend connect", e);
@@ -373,6 +388,7 @@ public class MultiNodeQueryHandler extends MultiNodeHandler implements LoadDataR
             lock.unlock();
         }
     }
+	/** 后端返回命令成功包，先区分会话状态同步回执与实际业务响应，只有后者才应推动本次命令完成。 */
 	@Override
 	public void okResponse(byte[] data, BackendConnection conn) {
 
@@ -494,6 +510,7 @@ public class MultiNodeQueryHandler extends MultiNodeHandler implements LoadDataR
 		}
 	}
 
+	/** 一个节点读完只减少剩余计数。最后一个结束包才触发合并输出或最终 EOF，避免客户端误以为第一片结束就读完了全表。 */
 	@Override
 	public void rowEofResponse(final byte[] eof, BackendConnection conn) {
 		if (LOGGER.isDebugEnabled()) {
@@ -522,6 +539,7 @@ public class MultiNodeQueryHandler extends MultiNodeHandler implements LoadDataR
 			}
 		}
 
+		// 只有最后一个节点能进入收尾分支。之前到达的 EOF 只代表相应分片已经结束。
 		if (decrementCountBy(1)) {
             if (!rrs.isCallStatement()||(rrs.isCallStatement()&&rrs.getProcedure().isResultSimpleValue())) {
 				if (this.autocommit && !session.getSource().isLocked()) {// clear all connections
@@ -541,6 +559,7 @@ public class MultiNodeQueryHandler extends MultiNodeHandler implements LoadDataR
             	}
 
 				try {
+					// 所有分片均已结束，把最终 EOF 一起交给归并输出，确保前端只收到一份结果终止标志。
 					dataMergeSvr.outputMergeResult(session, eof);
 				} catch (Exception e) {
 					handleDataProcessException(e);
@@ -601,6 +620,7 @@ public class MultiNodeQueryHandler extends MultiNodeHandler implements LoadDataR
 	}
 
 	/**
+	 * 合并器已经确定全局行序后，按路由计划保留的 offset 和行数选择输出，统一生成前端包序号和最后的结束包。
 	 * 将汇聚结果集数据真正的发送给Mycat客户端
 	 * @param source
 	 * @param eof
@@ -701,6 +721,7 @@ public class MultiNodeQueryHandler extends MultiNodeHandler implements LoadDataR
 			lock.unlock();
 		}
 	}
+	/** 合并器已经确定全局行序后，按路由计划保留的 offset 和行数选择输出，统一生成前端包序号和最后的结束包。 */
 	public void outputMergeResult(final ServerConnection source,
 			final byte[] eof, List<RowDataPacket> results) {
 		try {
@@ -778,6 +799,7 @@ public class MultiNodeQueryHandler extends MultiNodeHandler implements LoadDataR
 		}
 	}
 
+	/** 消费各节点的列定义，仅让首批字段建立前端表头。需要归并时把列名、类型和序号整理给合并器。 */
 	@Override
 	public void fieldEofResponse(byte[] header, List<byte[]> fields,
 			byte[] eof, BackendConnection conn) {
@@ -928,6 +950,7 @@ public class MultiNodeQueryHandler extends MultiNodeHandler implements LoadDataR
 		     }
 
  			if (dataMergeSvr != null) {
+				// 此时列定义已到齐，归并器可以将 SQL 中的列名对齐到真实的结果列位置。
 				dataMergeSvr.onRowMetaData(columToIndx, fieldCount);
 
 			}
@@ -956,6 +979,7 @@ public class MultiNodeQueryHandler extends MultiNodeHandler implements LoadDataR
 		}
 	}
 
+	/** 节点返回一行时，根据计划交给合并器或写入前端缓冲。用于主键定位的缓存也可能在读行时得到补充。 */
 	@Override
 	public void rowResponse(final byte[] row, final BackendConnection conn) {
 
@@ -983,6 +1007,7 @@ public class MultiNodeQueryHandler extends MultiNodeHandler implements LoadDataR
 				// So the "isClosedByDiscard" variable is unnecessary.
 				// @author Uncle-pan
 				// @since 2016-03-25
+					// 把行和来源节点交给归并器，跨片排序时要等合并端确定全局次序后才输出。
 					dataMergeSvr.onNewRecord(dataNode, row);
 
 				MiddlerResultHandler middlerResultHandler = session.getMiddlerResultHandler();
@@ -1053,6 +1078,7 @@ public class MultiNodeQueryHandler extends MultiNodeHandler implements LoadDataR
 	public void writeQueueAvailable() {
 	}
 
+	/** 后续调用可在 LoadDataUtil.requestFileDataResponse 中继续追踪。 */
 	@Override
 	public void requestDataResponse(byte[] data, BackendConnection conn) {
 		LoadDataUtil.requestFileDataResponse(data, conn);
@@ -1062,11 +1088,13 @@ public class MultiNodeQueryHandler extends MultiNodeHandler implements LoadDataR
 		return prepared;
 	}
 
+	/** NonBlockingSession.execute 会在此写入 prepared，随后按当前对象的生命周期保存。 */
 	public void setPrepared(boolean prepared) {
 		this.prepared = prepared;
 	}
 
     /**
+     * 在后端连接上登记接收者，后续的字段、数据或错误由登记的处理器接收。
         * 最后一个OK/ERROR包返回后的后续流程： 
         *   1）如果是隐式事务，需要自动提交
         *   2）显示事务，返回OK/ERROR给客户端，需要后面继续执行rollback或commit;

@@ -5,6 +5,7 @@ import java.util.List;
 import io.mycat.net.mysql.RowDataPacket;
 
 /**
+ * 从 RowDataSorter.addRow 可以跟到这里的 buildHeap 调用。
  * @author coderczp-2014-12-17
  */
 public interface HeapItf {

@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger; import org.slf4j.LoggerFactory;
 
 /**
+ * 管理从外部目录装载的扩展类及其生命周期，供 Catlet 等插件路径使用。
  * used for mycat's catlet class loader ,catlet's class file is stored in
  * Mycat_home/catlet dir
  * 
@@ -26,6 +27,7 @@ public class DynaClassLoader {
 	private final MyDynaClassLoader myClassLoader;
 	private final long classCheckMilis;
 
+	/** 在 MycatServer 的构造器 中可查到这里的实参和返回后的处理。 */
 	public DynaClassLoader(String extClassHome, int classCheckSeconds) {
 		super();
 		this.extClassHome = extClassHome;
@@ -36,6 +38,9 @@ public class DynaClassLoader {
 				+ classCheckSeconds + " seconds");
 	}
 
+	/**
+	 * 可从 HintCatletHandler.route 跟到本方法，继续追踪 DynaClassLoader.needReloadClass 可以看到下一级处理。
+	 */
 	public Object getInstanceofClass(String className) throws Exception {
 		DynaClass dynaClass = loadedDynaClassMap.get(className);
 		boolean needReload = (dynaClass == null || (dynaClass
@@ -112,6 +117,7 @@ public class DynaClassLoader {
 		}
 
 		/**
+		 * {@code dynaClass == null} 成立时直接返回 {@code super.loadClass(name)}，其余输入继续走后面的分支。
 		 * 加载某个类
 		 * 
 		 * @param c
@@ -162,6 +168,7 @@ public class DynaClassLoader {
 
 		}
 
+		/** 后续调用可在 JarLoader.loadJar 中继续追踪。 */
 		private DynaClass searchFile(String classpath, String fileName) throws Exception {
 			DynaClass dynCls = null;
 			String path = fileName.replace('.', File.separatorChar) + ".class";

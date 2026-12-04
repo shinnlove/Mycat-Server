@@ -24,6 +24,7 @@
 package io.mycat.util;
 
 /**
+ * 从 ShowDataNode.getRow 可以跟到这里的 toBytes 调用。
  * @author mycat
  */
 public final class IntegerUtil {
@@ -43,6 +44,7 @@ public final class IntegerUtil {
     static final byte[] digits = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f', 'g',
             'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z' };
 
+    /** {@code i == Integer.MIN_VALUE} 成立时直接返回 {@code minValue}，其余输入继续走后面的分支。 */
     public static byte[] toBytes(int i) {
         if (i == Integer.MIN_VALUE) {
             return minValue;
@@ -61,6 +63,7 @@ public final class IntegerUtil {
         }
     }
 
+    /** 直接生成十进制字符的字节表示，避免为每个整型结果列先构造完整字符串。 */
     static void getBytes(int i, int index, byte[] buf) {
         int q, r;
         int charPos = index;

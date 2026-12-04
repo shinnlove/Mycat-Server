@@ -10,6 +10,7 @@ import io.mycat.config.loader.zkprocess.parse.JsonProcessBase;
 import io.mycat.config.loader.zkprocess.parse.ParseJsonServiceInf;
 
 /**
+ * 在配置同步时按 JSON 表示读写 List<User，网络上的配置内容需要经这一层还原成 Java 对象。
  * 进行datahost节点的转换
 * 源文件名：DataHostJsonParse.java
 * 文件版本：1.0.0
@@ -22,11 +23,13 @@ import io.mycat.config.loader.zkprocess.parse.ParseJsonServiceInf;
 */
 public class UserJsonParse extends JsonProcessBase implements ParseJsonServiceInf<List<User>> {
 
+    /** 后续调用可在 JsonProcessBase.toJsonFromBean 中继续追踪。 */
     @Override
     public String parseBeanToJson(List<User> t) {
         return this.toJsonFromBean(t);
     }
 
+    /** 完成上述计算后以 {@code this.toBeanformJson(json, parseType)} 作为此路径的返回值。 */
     @Override
     public List<User> parseJsonToBean(String json) {
 

@@ -20,6 +20,7 @@ public class HttpIncrSequenceHandler implements SequenceHandler {
         this.url = (String) props.get("url");
     }
 
+    /** 完成上述计算后以 {@code count++} 作为此路径的返回值。 */
     @Override
     public synchronized long nextId(String prefixName) {
         if (count > limit) {

@@ -18,6 +18,7 @@ import java.nio.ByteBuffer;
 //String
 //字段值。
 
+/** 后端报告错误级别、错误码和说明等字段。 */
 public class ErrorResponse extends PostgreSQLPacket {
 	/*********
 	 * 解析错误包
@@ -52,6 +53,9 @@ public class ErrorResponse extends PostgreSQLPacket {
 
 	private String errMsg;
 
+	/**
+	 * 在 PostgreSQLBackendConnectionHandler.doProcessErrorResponse 中读取 errMsg，可从该调用定位这一状态的使用时机。
+	 */
 	public String getErrMsg() {
 		return errMsg;
 	}
@@ -61,6 +65,9 @@ public class ErrorResponse extends PostgreSQLPacket {
 		return length;
 	}
 
+	/**
+	 * 报文类型标记为 {@code PostgreSQLPacket.PacketMarker.B_Error.getValue()}，用于协议流中识别这一消息。
+	 */
 	@Override
 	public char getMarker() {
 		return PostgreSQLPacket.PacketMarker.B_Error.getValue();

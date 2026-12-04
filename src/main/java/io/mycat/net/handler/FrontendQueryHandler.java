@@ -24,6 +24,7 @@
 package io.mycat.net.handler;
 
 /**
+ * 从 FrontendConnection.query 可以跟到这里的 query 调用。
  * 查询处理器
  * 
  * @author mycat

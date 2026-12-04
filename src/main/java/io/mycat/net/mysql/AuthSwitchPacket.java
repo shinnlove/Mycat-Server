@@ -10,6 +10,7 @@ import io.mycat.net.FrontendConnection;
 
 
 /**
+ * 认证过程要求切换插件时的协议消息。
  * 
  * 1              [fe]
  * string[NUL]    plugin name
@@ -37,6 +38,7 @@ public class AuthSwitchPacket extends MySQLPacket{
     }
     
     
+    /** 按协议位置解出 packetLength、packetId、authMethodData，各字段依次消耗读指针后的字节。 */
     public void read(byte[] data) {
         MySQLMessage mm = new MySQLMessage(data);
         packetLength = mm.readUB3();
@@ -45,6 +47,7 @@ public class AuthSwitchPacket extends MySQLPacket{
     }
     
     
+    /** 先以三个小端字节写入包体长度，再写包序号及本报文字段，与 MySQL 前端按长度拆包的顺序相配合。 */
     @Override
     public ByteBuffer write(ByteBuffer buffer, FrontendConnection c,
             boolean writeSocketIfFull) {
@@ -61,12 +64,14 @@ public class AuthSwitchPacket extends MySQLPacket{
 
 
 
+    /** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
     public void write(FrontendConnection c) {
         ByteBuffer buffer = c.allocate();
         buffer = this.write(buffer, c, true);
         c.write(buffer);
     }
 
+    /** 计算该报文有效载荷的长度，供写包时填写包头或预留缓冲。包头字节需按调用方约定另行处理。 */
     @Override
     public int calcPacketSize() {
         int size = 3; //status
@@ -88,6 +93,7 @@ public class AuthSwitchPacket extends MySQLPacket{
         this.authMethodName = authMethodName;
     }
 
+    /** 在 FrontendAuthenticator.handle 中读取 authMethodData，可从该调用定位这一状态的使用时机。 */
     public byte[] getAuthMethodData() {
         return authMethodData;
     }

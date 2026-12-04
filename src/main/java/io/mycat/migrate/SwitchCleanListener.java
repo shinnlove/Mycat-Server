@@ -24,6 +24,7 @@ import java.util.concurrent.TimeUnit;
  */
 public class SwitchCleanListener implements PathChildrenCacheListener {
     private static final Logger LOGGER = LoggerFactory.getLogger(SwitchCleanListener.class);
+    /** 按 {@code event.getType} 分派处理，分支包括 CHILD_ADDED。 */
     @Override public void childEvent(CuratorFramework curatorFramework,
             PathChildrenCacheEvent event) throws Exception {
         switch (event.getType()) {
@@ -34,6 +35,7 @@ public class SwitchCleanListener implements PathChildrenCacheListener {
                 break;
         }
     }
+    /** 操作目标由 ZooKeeper 路径确定，需连同此处分配的子路径一起核对监听或读写对象。 */
     private void checkSwitch(PathChildrenCacheEvent event)    {
         InterProcessMutex taskLock =null;
         try {

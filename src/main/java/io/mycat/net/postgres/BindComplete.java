@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 服务器确认 Bind 完成。此处用类型和字段说明记录报文格式。
  * <pre>
  * BindComplete (B) 
  * Byte1('2') Identifies the message as a Bind-complete indicator. 

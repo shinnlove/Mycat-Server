@@ -3,6 +3,7 @@ package io.mycat.backend.mysql.xa;
 import java.io.Serializable;
 
 /**
+ * 表示一个资源参与者的事务标识、资源信息及恢复状态。
  * Created by zhangchao on 2016/10/17.
  */
 public class ParticipantLogEntry implements Serializable {
@@ -37,6 +38,7 @@ public class ParticipantLogEntry implements Serializable {
      */
     public String resourceName;
 
+    /** 构造时保留 coordinatorId、uri、expires、resourceName、txState，这些值随同一实例传给后续操作。 */
     public ParticipantLogEntry(String coordinatorId, String uri,
                                long expires, String resourceName, int txState) {
         this.coordinatorId = coordinatorId;

@@ -26,6 +26,7 @@ package io.mycat.route.parser;
 import io.mycat.route.parser.util.ParseUtil;
 
 /**
+ * 识别管理协议中的 SQL 命令分支及关键字边界，将整型分类结果交给对应命令处理器。
  * @author mycat
  * @author mycat
  */
@@ -48,6 +49,7 @@ public final class ManagerParse {
 
 	public static final int ZK = 14;
 
+	/** 后续调用可在 ParseUtil.comment 中继续追踪。 */
 	public static int parse(String stmt) {
 		for (int i = 0; i < stmt.length(); i++) {
 			switch (stmt.charAt(i)) {
@@ -88,6 +90,7 @@ public final class ManagerParse {
 		return OTHER;
 	}
 
+	/** 按当前偏移继续匹配关键字，对应分支返回 ZK。遇到未识别的拼写或边界则返回 OTHER。 */
 	private static int zCheck(String stmt, int offset) {
 		String thePart = stmt.substring(offset).toUpperCase();
 		if(thePart.startsWith("ZK")){
@@ -98,6 +101,7 @@ public final class ManagerParse {
 	}
 
 	// show LOG check
+	/** 按当前偏移继续匹配关键字，对应分支返回 LOGFILE。遇到未识别的拼写或边界则返回 OTHER。 */
 	private static int lCheck(String stmt, int offset) {
 		String thePart = stmt.substring(offset).toUpperCase();
 		if (thePart.startsWith("LOG @@")) {
@@ -108,6 +112,7 @@ public final class ManagerParse {
 	}
 
 	// config file check
+	/** 按当前偏移继续匹配关键字，对应分支返回 CONFIGFILE。遇到未识别的拼写或边界则返回 OTHER。 */
 	private static int fCheck(String stmt, int offset) {
 		String thePart = stmt.substring(offset).toUpperCase();
 		if (thePart.startsWith("FILE @@")) {
@@ -117,6 +122,7 @@ public final class ManagerParse {
 	}
 
 	// CLEAR or config file
+	/** 从传入的字符偏移识别命令子句，命中时按 LEAR、CLEAR 等分类值向上层分派。 */
 	private static int cCheck(String stmt, int offset) {
 		if (stmt.length() > offset + "LEAR ".length()) {
 			char c1 = stmt.charAt(++offset);
@@ -133,6 +139,7 @@ public final class ManagerParse {
 		return OTHER;
 	}
 
+	/** 后续调用可在 ManagerParse.ofCheck 中继续追踪。 */
 	private static int oCheck(String stmt, int offset) {
 		if (stmt.length() > ++offset) {
 			switch (stmt.charAt(offset)) {
@@ -149,6 +156,7 @@ public final class ManagerParse {
 		return OTHER;
 	}
 
+	/** 按当前偏移继续匹配关键字，对应分支返回 ONLINE。遇到未识别的拼写或边界则返回 OTHER。 */
 	private static int onCheck(String stmt, int offset) {
 		if (stmt.length() > offset + "line".length()) {
 			char c1 = stmt.charAt(++offset);
@@ -167,6 +175,7 @@ public final class ManagerParse {
 		return OTHER;
 	}
 
+	/** 按当前偏移继续匹配关键字，对应分支返回 OFFLINE。遇到未识别的拼写或边界则返回 OTHER。 */
 	private static int ofCheck(String stmt, int offset) {
 		if (stmt.length() > offset + "fline".length()) {
 			char c1 = stmt.charAt(++offset);
@@ -187,6 +196,7 @@ public final class ManagerParse {
 		return OTHER;
 	}
 
+	/** 后续调用可在 ManagerParse.seCheck 中继续追踪。 */
 	private static int sCheck(String stmt, int offset) {
 		if (stmt.length() > ++offset) {
 			switch (stmt.charAt(offset)) {
@@ -209,6 +219,7 @@ public final class ManagerParse {
 		return OTHER;
 	}
 
+	/** 按当前偏移继续匹配关键字，对应分支返回 SET。遇到未识别的拼写或边界则返回 OTHER。 */
 	private static int seCheck(String stmt, int offset) {
 		if (stmt.length() > ++offset) {
 			switch (stmt.charAt(offset)) {
@@ -232,6 +243,7 @@ public final class ManagerParse {
 		return OTHER;
 	}
 
+	/** 后续调用可在 ManagerParse.reload 中继续追踪。 */
 	private static int rCheck(String stmt, int offset) {
 		if (stmt.length() > ++offset) {
 			switch (stmt.charAt(offset)) {
@@ -249,6 +261,7 @@ public final class ManagerParse {
 	}
 
 	// RELOAD' '
+	/** 从传入的字符偏移识别命令子句，命中时按 RELOAD 等分类值向上层分派。 */
 	private static int reload(String stmt, int offset) {
 		if (stmt.length() > offset + 5) {
 			char c1 = stmt.charAt(++offset);
@@ -266,6 +279,7 @@ public final class ManagerParse {
 	}
 
 	// ROLLBACK' '
+	/** 从传入的字符偏移识别命令子句，命中时按 ROLLBACK 等分类值向上层分派。 */
 	private static int rollback(String stmt, int offset) {
 		if (stmt.length() > offset + 7) {
 			char c1 = stmt.charAt(++offset);
@@ -316,6 +330,7 @@ public final class ManagerParse {
 	}
 
 	// SWITCH' '
+	/** 从传入的字符偏移识别命令子句，命中时按 SWITCH 等分类值向上层分派。 */
 	private static int swh(String stmt, int offset) {
 		if (stmt.length() > offset + 5) {
 			char c1 = stmt.charAt(++offset);
@@ -333,6 +348,7 @@ public final class ManagerParse {
 	}
 
 	// STOP' '
+	/** 从传入的字符偏移识别命令子句，命中时按 STOP 等分类值向上层分派。 */
 	private static int stop(String stmt, int offset) {
 		if (stmt.length() > offset + 3) {
 			char c1 = stmt.charAt(++offset);
@@ -347,6 +363,7 @@ public final class ManagerParse {
 	}
 
 	// KILL @
+	/** 后续调用可在 ManagerParse.killConnection 中继续追踪。 */
 	private static int kill(String stmt, int offset) {
 		if (stmt.length() > offset + 3) {
 			char c1 = stmt.charAt(++offset);
@@ -376,6 +393,7 @@ public final class ManagerParse {
 	}
 
 	// KILL @@CONNECTION' ' XXXXXX
+	/** 从传入的字符偏移识别命令子句，命中时按 CONNECTION、KILL_CONN 等分类值向上层分派。 */
 	private static int killConnection(String stmt, int offset) {
 		if (stmt.length() > offset + "@CONNECTION ".length()) {
 			char c1 = stmt.charAt(++offset);

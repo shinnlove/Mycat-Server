@@ -32,6 +32,7 @@ import io.mycat.cache.CachePool;
 import io.mycat.cache.CacheStatic;
 
 /**
+ * 把 CachePool 操作适配到 Ehcache，供路由缓存等调用方按键读写及统计命中。
  * ehcache based cache pool
  * 
  * @author wuzhih
@@ -43,6 +44,7 @@ public class EnchachePool implements CachePool {
 	private final CacheStatic cacheStati = new CacheStatic();
     private final String name;
     private final long maxSize;
+	/** 构造时保留 enCache、name、maxSize，这些值随同一实例传给后续操作。 */
 	public EnchachePool(String name,Cache enCache,long maxSize) {
 		this.enCache = enCache;
 		this.name=name;
@@ -51,6 +53,7 @@ public class EnchachePool implements CachePool {
 
 	}
 
+	/** 遇到相同键时保留已存在的条目，避免后到的登记覆盖先前对象。 */
 	@Override
 	public void putIfAbsent(Object key, Object value) {
 		Element el = new Element(key, value);
@@ -63,6 +66,7 @@ public class EnchachePool implements CachePool {
 
 	}
 
+	/** 本方法的后续处理可从 CacheStatic.incHitTimes 继续跟踪。 */
 	@Override
 	public Object get(Object key) {
 		Element cacheEl = enCache.get(key);
@@ -81,6 +85,7 @@ public class EnchachePool implements CachePool {
 		}
 	}
 
+	/** 后续调用可在 CacheStatic.reset 中继续追踪。 */
 	@Override
 	public void clearCache() {
 		LOGGER.info("clear cache "+name);

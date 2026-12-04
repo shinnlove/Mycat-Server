@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 服务器返回进程标识和取消查询所需的键。此处用类型和字段说明记录报文格式。
  * <pre>
  * BackendKeyData (B) 
  * Byte1('K') Identifies the message as cancellation key data. 

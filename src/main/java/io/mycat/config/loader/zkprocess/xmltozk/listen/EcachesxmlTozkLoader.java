@@ -23,6 +23,8 @@ import io.mycat.config.loader.zkprocess.parse.entryparse.cache.xml.EhcacheParseX
 import io.mycat.config.loader.zkprocess.zookeeper.process.ZkMultLoader;
 
 /**
+ * 把本地配置发布到 ZooKeeper。
+ * 本类负责的资源包含 ehcache.xml、cacheservice.properties。
  * 进行从ecache.xml加载到zk中加载
 * 源文件名：SchemasLoader.java
 * 文件版本：1.0.0
@@ -94,6 +96,7 @@ public class EcachesxmlTozkLoader extends ZkMultLoader implements NotiflyService
         parseEcacheXMl = new EhcacheParseXmlImpl(xmlParseBase);
     }
 
+    /** 后续调用可在 EcachesxmlTozkLoader.xmlTozkEhcacheJson 中继续追踪。 */
     @Override
     public boolean notiflyProcess() throws Exception {
         // 1,读取本地的xml文件

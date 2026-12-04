@@ -2,6 +2,7 @@ package io.mycat.backend.postgresql.packet;
 
 import java.nio.charset.Charset;
 
+/** 原生后端适配器的消息基类，约定消息标记和长度。 */
 public abstract class PostgreSQLPacket {
 
 	public final static Charset UTF8 = Charset.forName("utf-8");
@@ -47,6 +48,7 @@ public abstract class PostgreSQLPacket {
 
 		private int value = 0;
 
+		/** 以 {@code val} 选择分支，本实现分别处理 {@code 1560}、{@code 16}、{@code 603} 等取值。 */
 		public static DateType valueOf(int val) {
 			switch (val) {
 			case 1560:
@@ -140,6 +142,7 @@ public abstract class PostgreSQLPacket {
 			this.value = value;
 		}
 
+		/** 在 Parse.write 中读取 value，可从该调用定位这一状态的使用时机。 */
 		public int getValue() {
 			return value;
 		}
@@ -155,6 +158,7 @@ public abstract class PostgreSQLPacket {
 	public static enum DataProtocol {
 		TEXT, BINARY, UNKNOWN;
 
+		/** {@code val == 0} 成立时直接返回 {@code TEXT}，其余输入继续走后面的分支。 */
 		public static DataProtocol valueOf(short val) {
 			if (val == 0) {
 				return TEXT;
@@ -268,6 +272,7 @@ public abstract class PostgreSQLPacket {
 			this.value = marker;
 		}
 
+		/** 在 CommandComplete.parse 中读取 value，可从该调用定位这一状态的使用时机。 */
 		public char getValue() {
 			return value;
 		}

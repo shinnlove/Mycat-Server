@@ -9,6 +9,8 @@ import javax.xml.bind.annotation.XmlAttribute;
 import javax.xml.bind.annotation.XmlType;
 
 /**
+ * ZooKeeper 配置同步使用的 WriteHost 模型。
+ * XML 绑定涉及 host、url、password、user、usingDecrypt，序列化与还原时沿用这些字段。
  * <readHost host="" url="" password="" user=""></readHost>
 * 源文件名：WriteHost.java
 * 文件版本：1.0.0
@@ -90,6 +92,7 @@ public class WriteHost {
         this.readHost = readHost;
     }
 
+    /** 把当前 WriteHost 的状态整理为日志文本，输出中的字段顺序由本方法的追加顺序决定。 */
     @Override
     public String toString() {
         StringBuilder builder = new StringBuilder();

@@ -4,6 +4,7 @@ package io.mycat.memory.unsafe.memory.mm;
 import io.mycat.memory.unsafe.utils.MycatPropertyConf;
 
 /**
+ * 从 MyCatMemory 的构造器 可以跟到这里的构造过程。
  * Created by zagnix on 2016/6/7.
  */
 public class ResultMergeMemoryManager extends MemoryManager {
@@ -18,6 +19,7 @@ public class ResultMergeMemoryManager extends MemoryManager {
         this.maxOnHeapExecutionMemory = onHeapExecutionMemory;
     }
 
+    /** 后续调用可在 ResultSetMemoryPool.acquireMemory 中继续追踪。 */
     @Override
     protected  synchronized long acquireExecutionMemory(long numBytes,long taskAttemptId,MemoryMode memoryMode) throws InterruptedException {
         switch (memoryMode) {

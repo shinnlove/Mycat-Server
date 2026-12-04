@@ -5,6 +5,7 @@ import java.util.List;
 
 import io.mycat.net.mysql.RowDataPacket;
 
+/** 从 NodeRowDataPacket.moveToTrim 可以跟到这里的 leftHeadTail 调用。 */
 public class RangRowDataPacket {
 	public static final int DATA_TYPE_ALL = 100;
 	public static final int DATA_TYPE_TRIM = 200;
@@ -24,10 +25,12 @@ public class RangRowDataPacket {
 		this.rowDataPacketList.add(packet);
 	}
 	
+	/** 判断条件为 {@code dataType == DATA_TYPE_TRIM ? true : false}。 */
 	public boolean isTrim() {
 		return dataType == DATA_TYPE_TRIM ? true : false;
 	}
 	
+	/** 调用现场见 NodeRowDataPacket.moveToTrim，可从那里追踪本次操作所处的流程。 */
 	public void leftHeadTail() {
 		while (this.rowDataPacketList.size() > 2) {
 			this.rowDataPacketList.remove(1);
@@ -44,6 +47,7 @@ public class RangRowDataPacket {
 		}
 	}
 	
+	/** 后续调用可在 RangRowDataPacket.allSize 中继续追踪。 */
 	public void combine(RangRowDataPacket rowData) {
 		if (dataType == DATA_TYPE_TRIM) {
 			if (this.rowDataPacketList.isEmpty()) {
@@ -67,10 +71,14 @@ public class RangRowDataPacket {
 		
 	}
 	
+	/**
+	 * 在 NodeRowDataPacket.moveAllToTrim 中读取 rowDataPacketList，可从该调用定位这一状态的使用时机。
+	 */
 	public List<RowDataPacket> getRowDataPacketList() {
 		return rowDataPacketList;
 	}
 	
+	/** 完成上述计算后以 {@code this.rowDataPacketList.get(0)} 作为此路径的返回值。 */
 	public RowDataPacket getHead() {
 		if (this.rowDataPacketList.isEmpty()) {
 			return null;
@@ -78,6 +86,9 @@ public class RangRowDataPacket {
 		return this.rowDataPacketList.get(0);
 	}
 	
+	/**
+	 * 完成上述计算后以 {@code this.rowDataPacketList.get(this.rowDataPacketList.size()-1)} 作为此路径的返回值。
+	 */
 	public RowDataPacket getTail() {
 		if (this.rowDataPacketList.size() < 2) {
 			return null;

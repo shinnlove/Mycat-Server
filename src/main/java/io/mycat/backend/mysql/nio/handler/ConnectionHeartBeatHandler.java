@@ -37,6 +37,7 @@ import io.mycat.backend.BackendConnection;
 import io.mycat.net.mysql.ErrorPacket;
 
 /**
+ * 处理已借后端连接的探测返回，根据成功、失败或超时决定连接去留。
  * heartbeat check for mysql connections
  * 
  * @author wuzhih
@@ -48,6 +49,10 @@ public class ConnectionHeartBeatHandler implements ResponseHandler {
 	protected final ReentrantLock lock = new ReentrantLock();
 	private final ConcurrentHashMap<Long, HeartBeatCon> allCons = new ConcurrentHashMap<Long, HeartBeatCon>();
 
+	/**
+	 * 在后端连接上登记接收者，后续的字段、数据或错误由登记的处理器接收。
+	 * 对应调用见 PhysicalDatasource.heatBeatCheck。
+	 */
 	public void doHeartBeat(BackendConnection conn, String sql) {
 		if (LOGGER.isDebugEnabled()) {
 			LOGGER.debug("do heartbeat for con " + conn);
@@ -68,6 +73,7 @@ public class ConnectionHeartBeatHandler implements ResponseHandler {
 	}
 
 	/**
+	 * 用当前时间与最近一次活动时刻比较，判定本轮空闲或超时检查的结果。
 	 * remove timeout connections
 	 */
 	public void abandTimeOuttedConns() {
@@ -110,6 +116,7 @@ public class ConnectionHeartBeatHandler implements ResponseHandler {
 
 	}
 
+	/** 后端返回 MySQL 错误包，在此处理路径归还连接，避免该连接持续占用借用名额。 */
 	@Override
 	public void errorResponse(byte[] data, BackendConnection conn) {
 		removeFinished(conn);
@@ -121,6 +128,7 @@ public class ConnectionHeartBeatHandler implements ResponseHandler {
 
 	}
 
+	/** 后端返回命令成功包，先区分会话状态同步回执与实际业务响应，只有后者才应推动本次命令完成。 */
 	@Override
 	public void okResponse(byte[] ok, BackendConnection conn) {
 		boolean executeResponse = conn.syncAndExcute();
@@ -135,6 +143,7 @@ public class ConnectionHeartBeatHandler implements ResponseHandler {
 	public void rowResponse(byte[] row, BackendConnection conn) {
 	}
 
+	/** 收到当前后端的行结束包，在此处理路径归还连接，避免该连接持续占用借用名额。 */
 	@Override
 	public void rowEofResponse(byte[] eof, BackendConnection conn) {
 		removeFinished(conn);

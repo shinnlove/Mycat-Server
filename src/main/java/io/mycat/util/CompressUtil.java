@@ -17,6 +17,7 @@ import java.util.zip.Inflater;
 
 
 /**
+ * 从 FrontendConnection.handle 可以跟到这里的 decompressMysqlPacket 调用。
  * 压缩数据包协议
  * 
  * http://dev.mysql.com/doc/internals/en/compressed-packet-header.html
@@ -64,6 +65,7 @@ public class CompressUtil {
 
 	
 	/**
+	 * 后续调用可在 MySQLMessage.readUB3 中继续追踪。
 	 * 压缩数据包
 	 * @param data
 	 * @param con

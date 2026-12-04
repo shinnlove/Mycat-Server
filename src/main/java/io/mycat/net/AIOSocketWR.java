@@ -9,6 +9,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.mycat.util.TimeUtil;
 
+/** 从 AbstractConnection 的构造器 可以跟到这里的构造过程。 */
 public class AIOSocketWR extends SocketWR
 {
     private static final AIOReadHandler aioReadHandler = new AIOReadHandler();
@@ -78,6 +79,7 @@ public class AIOSocketWR extends SocketWR
 
 
     /**
+     * 用比较并更新决定哪个并发调用取得本轮状态转换，观察返回值可定位竞争分支。
      * return true ,means no more data
      *
      * @return
@@ -130,6 +132,7 @@ public class AIOSocketWR extends SocketWR
 
     }
 
+    /** 后续调用可在 AIOSocketWR.write0 中继续追踪。 */
     protected void onWriteFinished(int result)
     {
 
@@ -178,6 +181,7 @@ public class AIOSocketWR extends SocketWR
 
 class AIOWriteHandler implements CompletionHandler<Integer, AIOSocketWR> {
 
+    /** 后续调用可在 AbstractConnection.close 中继续追踪。 */
     @Override
     public void completed(final Integer result, final AIOSocketWR wr) {
         try {
@@ -206,6 +210,7 @@ class AIOWriteHandler implements CompletionHandler<Integer, AIOSocketWR> {
 
 class AIOReadHandler implements CompletionHandler<Integer, AIOSocketWR>
 {
+    /** 后续调用可在 AbstractConnection.onReadData 中继续追踪。 */
     @Override
     public void completed(final Integer i, final AIOSocketWR wr)
     {
@@ -230,6 +235,7 @@ class AIOReadHandler implements CompletionHandler<Integer, AIOSocketWR>
         // });
     }
 
+    /** 把关闭请求传给 wr.con，由底层资源完成实际释放。 */
     @Override
     public void failed(Throwable exc, AIOSocketWR wr)
     {

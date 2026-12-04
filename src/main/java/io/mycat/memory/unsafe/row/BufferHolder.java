@@ -21,6 +21,7 @@ package io.mycat.memory.unsafe.row;
 import io.mycat.memory.unsafe.Platform;
 
 /**
+ * 从 UnsafeRowGrouper.initEmptyValueKey 可以跟到这里的构造过程。
  * A helper class to manage the data buffer for an unsafe row.  The data buffer can grow and
  * automatically re-point the unsafe row to it.
  *
@@ -54,6 +55,7 @@ public class BufferHolder {
   }
 
   /**
+   * 直接在源和目标内存区域之间搬运字节。长度与偏移决定本次读写的边界。 对应调用见 UnsafeRowWriter.reset。
    * Grows the buffer by at least neededSize and points the row to the buffer.
    */
   public void grow(int neededSize) {

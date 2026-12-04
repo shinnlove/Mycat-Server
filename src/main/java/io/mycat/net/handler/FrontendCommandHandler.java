@@ -35,6 +35,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
+ * 已登录前端连接的 MySQL 命令分发器。
+ * 文本查询按 COM_QUERY 进入 FrontendConnection.query，预编译语句和管理连接有各自的入口。
  * 前端命令处理器
  *
  * @author mycat
@@ -52,6 +54,10 @@ public class FrontendCommandHandler implements NIOHandler
         this.commands = source.getProcessor().getCommands();
     }
 
+    /**
+     * 查看四字节包头后的命令字节并分发，文本 SQL 走 source.query(data)。
+     * 这里看到的是 MySQL 协议命令，还没有 SQL 的表和分片信息。
+     */
     @Override
     public void handle(byte[] data)
     {

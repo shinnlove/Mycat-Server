@@ -24,6 +24,7 @@
 package io.mycat.statistic;
 
 /**
+ * 从 FrontendCommandHandler.handle 可以跟到这里的 doInitDB 调用。
  * @author mycat
  */
 public class CommandCount {

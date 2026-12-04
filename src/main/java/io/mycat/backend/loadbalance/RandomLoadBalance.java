@@ -28,8 +28,10 @@ import io.mycat.backend.datasource.PhysicalDatasource;
 import java.util.ArrayList;
 import java.util.concurrent.ThreadLocalRandom;
 
+/** 在候选物理源之间抽取一个目标，配置权重不同时按累积权重选择。 */
 public class RandomLoadBalance implements LoadBalance {
 
+    /** 比较候选总权重，权重不同则按随机落点选择，相同权重可直接随机取一个下标。 */
     @Override
     public PhysicalDatasource doSelect(String hostName, ArrayList<PhysicalDatasource> okSources) {
         boolean sameWeight = true;

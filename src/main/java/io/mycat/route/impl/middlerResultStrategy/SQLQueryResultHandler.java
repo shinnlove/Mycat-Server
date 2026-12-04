@@ -16,8 +16,10 @@ import com.alibaba.druid.sql.ast.statement.SQLSelectItem;
 import com.alibaba.druid.sql.ast.statement.SQLSelectOrderByItem;
 import com.alibaba.druid.sql.dialect.mysql.ast.statement.MySqlSelectQueryBlock;
 
+/** 为 SQLQuery 表达式处理已完成的子查询，将中间值重新写入外层 SQL 表达式再继续路由。 */
 public class SQLQueryResultHandler implements RouteMiddlerReaultHandler {
 
+	/** 把标量子查询的实际返回值写回外层表达式，生成后续一轮执行所需的语句树。 */
 	@Override
 	public String dohandler(SQLStatement statement, SQLSelect sqlselect, SQLObject parent, List param) {
 		if(parent.getParent() instanceof SQLBinaryOpExpr){

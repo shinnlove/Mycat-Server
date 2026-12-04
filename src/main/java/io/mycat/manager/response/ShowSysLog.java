@@ -20,6 +20,7 @@ import io.mycat.net.mysql.RowDataPacket;
 import io.mycat.util.StringUtil;
 
 /**
+ * 管理端口查询响应的列布局由本类定义。返回字段包括 DATE、LOG，行数据按相同次序编码。
  * Show @@SYSLOG LIMIT=50
  * 
  * @author zhuam
@@ -47,6 +48,7 @@ public class ShowSysLog {
 		eof.packetId = ++packetId;
 	}
 
+	/** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
 	public static void execute(ManagerConnection c, int numLines) {
 		ByteBuffer buffer = c.allocate();
 
@@ -99,6 +101,7 @@ public class ShowSysLog {
 		c.write(buffer);
 	}
 	
+	/** 输入按行读取，本方法负责解释单行内容以及决定何时结束本轮读取。 */
 	private static String[] getLinesByLogFile(String filename, int numLines) {
 		
 

@@ -30,6 +30,7 @@ import javax.annotation.Nullable;
 import java.util.Comparator;
 
 /**
+ * 从 UnsafeExternalSorter.spill 可以跟到这里的 free 调用。
  * Sorts records using an AlphaSort-style key-prefix sort. This sort stores pointers to records
  * alongside a user-defined prefix of the record's sorting key. When the underlying sort algorithm
  * compares records, it will first compare the stored key prefixes; if the prefixes are not equal,
@@ -53,6 +54,7 @@ public final class UnsafeInMemorySorter {
       this.memoryManager = memoryManager;
     }
 
+    /** 后续调用可在 RecordComparator.compare 中继续追踪。 */
     @Override
     public int compare(RecordPointerAndKeyPrefix r1, RecordPointerAndKeyPrefix r2) {
 
@@ -104,6 +106,7 @@ public final class UnsafeInMemorySorter {
   private long totalSortTimeNanos = 0L;
   private  boolean enableSort = true;
 
+  /** 后续调用可在 MemoryConsumer.allocateLongArray 中继续追踪。 */
   public UnsafeInMemorySorter(
     final MemoryConsumer consumer,
     final DataNodeMemoryManager memoryManager,
@@ -115,6 +118,9 @@ public final class UnsafeInMemorySorter {
       consumer.allocateLongArray(initialSize * 2), canUseRadixSort,enableSort);
   }
 
+  /**
+   * 构造时保留 consumer、memoryManager、radixSortSupport、sorter、sortComparator，这些值随同一实例传给后续操作。
+   */
   public UnsafeInMemorySorter(
       final MemoryConsumer consumer,
       final DataNodeMemoryManager memoryManager,
@@ -176,6 +182,7 @@ public final class UnsafeInMemorySorter {
   }
 
   /**
+   * 在 UnsafeExternalSorter.spill 中读取 totalSortTimeNanos，可从该调用定位这一状态的使用时机。
    * @return the total amount of time spent sorting data (in-memory only).
    */
   public long getSortTimeNanos() {
@@ -186,10 +193,16 @@ public final class UnsafeInMemorySorter {
     return array.size() * 8;
   }
 
+  /** 判断条件为 {@code pos + 1 < (array.size() / memoryAllocationFactor)}。 */
   public boolean hasSpaceForAnotherRecord() {
     return pos + 1 < (array.size() / memoryAllocationFactor);
   }
 
+  /**
+   * 直接在源和目标内存区域之间搬运字节。
+   * 长度与偏移决定本次读写的边界。
+   * 对应调用见 UnsafeExternalSorter.growPointerArrayIfNecessary。
+   */
   public void expandPointerArray(LongArray newArray) {
     if (newArray.size() < array.size()) {
       throw new OutOfMemoryError("Not enough memory to grow pointer array");
@@ -205,6 +218,7 @@ public final class UnsafeInMemorySorter {
   }
 
   /**
+   * {@code !hasSpaceForAnotherRecord()} 成立时抛出 IllegalStateException，调用方从异常路径取得结果。
    * Inserts a record to be sorted. Assumes that the record pointer points to a record length
    * stored as a 4-byte integer, followed by the record's bytes.
    *
@@ -240,6 +254,7 @@ public final class UnsafeInMemorySorter {
       this.offset = offset;
     }
 
+    /** 在 UnsafeExternalSorter.spill 中可查到这里的实参和返回后的处理。 */
     public SortedIterator clone() {
       SortedIterator iter = new SortedIterator(numRecords, offset);
       iter.position = position;
@@ -250,11 +265,15 @@ public final class UnsafeInMemorySorter {
       return iter;
     }
 
+    /**
+     * 在 UnsafeExternalSorter.SpillableIterator 中读取 numRecords，可从该调用定位这一状态的使用时机。
+     */
     @Override
     public int getNumRecords() {
       return numRecords;
     }
 
+    /** 判断条件为 {@code position / 2 < numRecords}。 */
     @Override
     public boolean hasNext() {
       return position / 2 < numRecords;
@@ -274,20 +293,25 @@ public final class UnsafeInMemorySorter {
       position += 2;
     }
 
+    /** 在 UnsafeExternalSorter.spill 中读取 baseObject，可从该调用定位这一状态的使用时机。 */
     @Override
     public Object getBaseObject() { return baseObject; }
 
+    /** 在 UnsafeExternalSorter.spill 中读取 baseOffset，可从该调用定位这一状态的使用时机。 */
     @Override
     public long getBaseOffset() { return baseOffset; }
 
+    /** 在 UnsafeExternalSorter.spill 中读取 recordLength，可从该调用定位这一状态的使用时机。 */
     @Override
     public int getRecordLength() { return recordLength; }
 
+    /** 在 UnsafeExternalSorter.spill 中读取 keyPrefix，可从该调用定位这一状态的使用时机。 */
     @Override
     public long getKeyPrefix() { return keyPrefix; }
   }
 
   /**
+   * 把本次操作得到的数据封装为新的 SortedIterator 返回给调用方。
    * Return an iterator over record pointers in sorted order. For efficiency, all calls to
    * {@code next()} will return the same mutable object.
    */
@@ -308,6 +332,7 @@ public final class UnsafeInMemorySorter {
   }
 
   /**
+   * 每次调用都构造新的 SortedIterator，返回对象的生命周期由接收方管理。
    * Return an iterator over record pointers int not sorted order. For efficiency, all calls to
    * {@code next()} will return the same mutable object.
    */

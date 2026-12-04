@@ -35,6 +35,7 @@ import io.mycat.util.SelectorUtil;
 import org.slf4j.Logger; import org.slf4j.LoggerFactory;
 
 /**
+ * 围绕 Selector 处理就绪事件，将可读和可写事件交回对应连接，连接注册也经本循环串行处理。
  * 网络事件反应器
  * 
  * <p>
@@ -82,6 +83,7 @@ public final class NIOReactor {
 			this.registerQueue = new ConcurrentLinkedQueue<AbstractConnection>();
 		}
 
+		/** 后续调用可在 SelectorUtil.rebuildSelector 中继续追踪。 */
 		@Override
 		public void run() {
 			int invalidSelectCount = 0;
@@ -170,6 +172,7 @@ public final class NIOReactor {
 			}
 		}
 
+		/** {@code registerQueue.isEmpty()} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。 */
 		private void register(Selector selector) {
 			AbstractConnection c = null;
 			if (registerQueue.isEmpty()) {

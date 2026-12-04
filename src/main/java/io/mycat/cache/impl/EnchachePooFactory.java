@@ -29,8 +29,10 @@ import net.sf.ehcache.Cache;
 import net.sf.ehcache.CacheManager;
 import net.sf.ehcache.config.CacheConfiguration;
 
+/** 为 CacheService 构造 Ehcache 缓存实例，读取该后端的容量与过期设置。 */
 public class EnchachePooFactory extends CachePoolFactory {
 
+	/** 按缓存名取得或建立 Ehcache，并把它包装成调用方统一使用的 CachePool。 */
 	@Override
 	public CachePool createCachePool(String poolName, int cacheSize,
 			int expiredSeconds) {

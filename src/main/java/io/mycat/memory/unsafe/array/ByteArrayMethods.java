@@ -20,6 +20,7 @@ package io.mycat.memory.unsafe.array;
 
 import io.mycat.memory.unsafe.Platform;
 
+/** 从 UTF8String.levenshteinDistance 可以跟到这里的 arrayEquals 调用。 */
 public class ByteArrayMethods {
 
   private ByteArrayMethods() {
@@ -32,6 +33,7 @@ public class ByteArrayMethods {
     return (highBit == num) ? num : highBit << 1;
   }
 
+  /** {@code remainder == 0} 成立时直接返回 {@code numBytes}，其余输入继续走后面的分支。 */
   public static int roundNumberOfBytesToNearestWord(int numBytes) {
     int remainder = numBytes & 0x07;  // This is equivalent to `numBytes % 8`
     if (remainder == 0) {
@@ -42,6 +44,7 @@ public class ByteArrayMethods {
   }
 
   /**
+   * 在 UTF8String.levenshteinDistance 中可查到这里的实参和返回后的处理。
    * Optimized byte array equality check for byte arrays.
    * @return true if the arrays are equal, false otherwise
    */

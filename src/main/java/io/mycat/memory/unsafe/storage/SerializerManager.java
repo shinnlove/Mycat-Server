@@ -4,6 +4,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 
 /**
+ * 从 UnsafeSorterSpillReader 的构造器 可以跟到这里的 wrapForCompression 调用。
  * Created by zagnix on 2016/6/3.
  */
 public class SerializerManager  {

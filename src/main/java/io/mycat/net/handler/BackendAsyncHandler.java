@@ -28,6 +28,7 @@ import java.util.concurrent.Executor;
 import io.mycat.net.NIOHandler;
 
 /**
+ * 把后端异步数据放入队列，调度工作线程消费，交给具体协议处理器解包。
  * @author mycat
  */
 public abstract class BackendAsyncHandler implements NIOHandler {

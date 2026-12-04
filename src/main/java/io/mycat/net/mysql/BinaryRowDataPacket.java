@@ -18,6 +18,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
+ * 预编译结果使用的二进制行，需要空值位图和按字段类型编码的列值。
  * ProtocolBinary::ResultsetRow:
  * row of a binary resultset (COM_STMT_EXECUTE)
 
@@ -106,6 +107,7 @@ public class BinaryRowDataPacket extends MySQLPacket {
 	}
 	
 	/**
+	 * 后续调用可在 ByteUtil.convertUnsignedShort2Binary 中继续追踪。
 	 * 从RowDataPacket的fieldValue的数据转化成BinaryRowDataPacket的fieldValue数据
 	 * @param fv
 	 * @param fieldPk
@@ -252,9 +254,14 @@ public class BinaryRowDataPacket extends MySQLPacket {
 		
 	}
 	
+    /** 判断条件为 {@code (field.flags & FieldPacket.UNSIGNED_FLAG) > 0}。 */
     private boolean isUnsignedField(FieldPacket field) {
         return (field.flags & FieldPacket.UNSIGNED_FLAG) > 0;
     }
+	/**
+	 * 先以三个小端字节写入包体长度，再写包序号及本报文字段，与 MySQL 前端按长度拆包的顺序相配合。
+	 * 对应调用见 MultiNodeQueryHandler.rowResponse。
+	 */
 	public void write(FrontendConnection conn) {
 		
 		int size = calcPacketSize();
@@ -302,6 +309,10 @@ public class BinaryRowDataPacket extends MySQLPacket {
 		
 	}
 	
+	/**
+	 * 先以三个小端字节写入包体长度，再写包序号及本报文字段，与 MySQL 前端按长度拆包的顺序相配合。
+	 * 对应调用见 MultiNodeQueryHandler.outputMergeResult。
+	 */
 	@Override
 	public ByteBuffer write(ByteBuffer bb, FrontendConnection c,
 			boolean writeSocketIfFull) {
@@ -346,6 +357,7 @@ public class BinaryRowDataPacket extends MySQLPacket {
 		return bb;
 	}
 
+	/** 计算该报文有效载荷的长度，供写包时填写包头或预留缓冲。包头字节需按调用方约定另行处理。 */
 	@Override
 	public int calcPacketSize() {
 		int size = 0;

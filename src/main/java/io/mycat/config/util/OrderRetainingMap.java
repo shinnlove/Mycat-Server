@@ -40,6 +40,7 @@ public class OrderRetainingMap<K, V> extends HashMap<K, V> {
     private Set<K> keyOrder = new ArraySet<K>();
     private List<V> valueOrder = new ArrayList<V>();
 
+    /** 完成上述计算后以 {@code super.put(key, value)} 作为此路径的返回值。 */
     @Override
     public V put(K key, V value) {
         keyOrder.add(key);

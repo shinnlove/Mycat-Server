@@ -17,10 +17,12 @@ import io.mycat.server.parser.ServerParse;
 import io.mycat.util.SplitUtil;
 
 /**
+ * 把 LOCK TABLES 的语法树转换为需要参与锁定的逻辑表及节点命令。
  * lock tables [table] [write|read]语句解析器
  * @author songdabin
  */
 public class DruidLockTableParser extends DefaultDruidParser implements DruidParser {
+	/** 写入已确定的节点并标记路由完成，外层策略据此识别可跳过的重复计算。 */
 	@Override
 	public void statementParse(SchemaConfig schema, RouteResultset rrs, SQLStatement stmt)
 			throws SQLNonTransientException {
@@ -47,6 +49,7 @@ public class DruidLockTableParser extends DefaultDruidParser implements DruidPar
 		rrs.setFinishedRoute(true);
 	}
 	
+	/** 后续调用可在 SplitUtil.split 中继续追踪。 */
 	@Override
 	public void visitorParse(SchemaConfig schema, RouteResultset rrs, SQLStatement stmt, MycatSchemaStatVisitor visitor)
 			throws SQLNonTransientException {

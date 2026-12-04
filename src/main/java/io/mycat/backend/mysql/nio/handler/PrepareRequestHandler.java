@@ -32,6 +32,7 @@ import io.mycat.server.ServerConnection;
 import io.mycat.util.StringUtil;
 
 /**
+ * 接收后端预编译成功及参数或结果列定义，构造前端 PREPARE 响应。
  * 用于取prepare语句的原数据，直接把语句透传给Mysql
  * https://dev.mysql.com/doc/internals/en/com-stmt-prepare-response.html#packet-COM_STMT_PREPARE_OK
  * 
@@ -63,6 +64,7 @@ public class PrepareRequestHandler implements ResponseHandler {
         this.fields = new ArrayList<>(8);
     }
 
+    /** 后续调用可在 PrepareRequestHandler.parseTables 中继续追踪。 */
     public void execute() {
         try {
             List<String> tables = parseTables(sql);
@@ -107,6 +109,7 @@ public class PrepareRequestHandler implements ResponseHandler {
         }
     }
 
+    /** 后续调用可在 CommandPacket.write 中继续追踪。 */
     private void closePrepareStmt(BackendConnection conn) {
         //https://dev.mysql.com/doc/internals/en/com-stmt-close.html
         if (!statementClosed) {
@@ -120,6 +123,7 @@ public class PrepareRequestHandler implements ResponseHandler {
 
     }
     /**
+     * 后续调用可在 StringUtil.removeBackquote 中继续追踪。
      * 从sql 语句中解析出tableName
      * 
      * @return
@@ -160,10 +164,14 @@ public class PrepareRequestHandler implements ResponseHandler {
         }
     }
 
+    /**
+     * 在 MySQLConnectionHandler.handlePrepareOkPacket 中读取 lastPacket，可从该调用定位这一状态的使用时机。
+     */
     public boolean isLastPacket() {
         return lastPacket;
     }
 
+    /** 后续调用可在 PrepareRequestHandler.doFinished 中继续追踪。 */
     @Override
     public void connectionError(Throwable e, BackendConnection conn) {
         // TODO Auto-generated method stub
@@ -171,6 +179,7 @@ public class PrepareRequestHandler implements ResponseHandler {
         doFinished(true, e.getMessage());
     }
 
+    /** 在后端连接上登记接收者，后续的字段、数据或错误由登记的处理器接收。 */
     @Override
     public void connectionAcquired(BackendConnection conn) {
         // TODO Auto-generated method stub
@@ -192,6 +201,7 @@ public class PrepareRequestHandler implements ResponseHandler {
         }
     }
 
+    /** 后端返回 MySQL 错误包，在此处理路径归还连接，避免该连接持续占用借用名额。 */
     @Override
     public void errorResponse(byte[] err, BackendConnection conn) {
         ErrorPacket errPg = new ErrorPacket();
@@ -215,6 +225,7 @@ public class PrepareRequestHandler implements ResponseHandler {
 
     }
 
+    /** 后端返回命令成功包，先区分会话状态同步回执与实际业务响应，只有后者才应推动本次命令完成。 */
     @Override
     public void okResponse(byte[] data, BackendConnection conn) {
          // TODO Auto-generated method stub
@@ -272,6 +283,7 @@ public class PrepareRequestHandler implements ResponseHandler {
         // TODO Auto-generated method stub
     }
 
+    /** 后续调用可在 PrepareRequestHandler.sendPrepareRequestCommand 中继续追踪。 */
     @Override
     public void rowEofResponse(byte[] eof, BackendConnection conn) {
         // TODO Auto-generated method stub

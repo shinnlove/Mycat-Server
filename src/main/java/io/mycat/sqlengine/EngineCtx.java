@@ -16,6 +16,7 @@ import io.mycat.server.ServerConnection;
 //
 //任务的进行的调用，
 //向mysqlClient 写数据。
+/** 组织内部查询任务批次及完成回调，供需要先执行一轮子查询再继续处理的逻辑使用。 */
 public class EngineCtx {
 	public static final Logger LOGGER = LoggerFactory.getLogger(EngineCtx.class);
 	private final BatchSQLJob bachJob; 
@@ -34,6 +35,7 @@ public class EngineCtx {
 		this.session = session;
 	}
 	
+	/** 在 ShareJoin.writeRow 中读取 isStreamOutputResult，可从该调用定位这一状态的使用时机。 */
 	public boolean getIsStreamOutputResult(){
 		return isStreamOutputResult;
 	}
@@ -47,6 +49,7 @@ public class EngineCtx {
 	 * 将sql 发送到所有的dataNodes分片
 	 * 顺序执行
 	 * */
+	/** 后续调用可在 BatchSQLJob.addJob 中继续追踪。 */
 	public void executeNativeSQLSequnceJob(String[] dataNodes, String sql,
 			SQLJobHandler jobHandler) {
 		for (String dataNode : dataNodes) {
@@ -63,6 +66,7 @@ public class EngineCtx {
 	/*
 	 * 所有任务完成的回调
 	 * */
+	/** ShareJoin.processSQL 会在此写入 allJobFinishedListener，随后按当前对象的生命周期保存。 */
 	public void setAllJobFinishedListener(
 			AllJobFinishedListener allJobFinishedListener) {
 		this.allJobFinishedListener = allJobFinishedListener;
@@ -89,6 +93,7 @@ public class EngineCtx {
 	}
 	//a 表和 b表的字段的信息合并在一块。
 	//向mysql client 输出。
+	/** 先在连接缓冲中组织各响应片段，再提交给网络写出路径。 对应调用见 ShareJoin.writeHeader。 */
 	public void writeHeader(List<byte[]> afields, List<byte[]> bfields) {
 		if (headerWrited.compareAndSet(false, true)) {
 			try {
@@ -124,6 +129,7 @@ public class EngineCtx {
 
 	}
 	
+	/** 先在连接缓冲中组织各响应片段，再提交给网络写出路径。 对应调用见 ShareJoin.onAllJobFinished。 */
 	public void writeHeader(List<byte[]> afields) {
 		if (headerWrited.compareAndSet(false, true)) {
 			try {
@@ -154,6 +160,7 @@ public class EngineCtx {
 
 	}
 	
+	/** 这段逻辑需要协调共享状态，进入和退出临界区的边界由同一把锁确定。 */
 	public void writeRow(RowDataPacket rowDataPkg) {
 		ServerConnection sc = session.getSource();
 		try {
@@ -168,6 +175,7 @@ public class EngineCtx {
 		}
 	}
 
+	/** 后续调用可在 EOFPacket.write 中继续追踪。 */
 	public void writeEof() {
 		ServerConnection sc = session.getSource();
 		EOFPacket eofPckg = new EOFPacket();
@@ -178,6 +186,7 @@ public class EngineCtx {
 	}
 	
 
+	/** 在 SQLJob.connectionAcquired 中读取 session，可从该调用定位这一状态的使用时机。 */
 	public NonBlockingSession getSession() {
 		return session;
 	}
@@ -203,6 +212,7 @@ public class EngineCtx {
 		return hasError;
 	}
 
+	/** SQLJob.doFinished 会在此写入 hasError，随后按当前对象的生命周期保存。 */
 	public void setHasError(boolean hasError) {
 		this.hasError = hasError;
 	}

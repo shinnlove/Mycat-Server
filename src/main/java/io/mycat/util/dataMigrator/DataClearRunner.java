@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 import com.alibaba.druid.util.JdbcUtils;
 
 /**
+ * 从 DataMigrator.clearData 可以跟到这里的构造过程。
  * 清理数据扩容缩容后的冗余数据
  * @author haonan108
  *
@@ -29,6 +30,7 @@ public class DataClearRunner implements Runnable{
 		this.srcDn = srcDn;
 		this.tempFile = tempFile;
 	}
+	/** 后续调用可在 DataClearRunner.deleteDataDependFile 中继续追踪。 */
 	@Override
 	public void run() {
 		String data = "";
@@ -68,6 +70,7 @@ public class DataClearRunner implements Runnable{
 		}
 	}
 	
+	/** 后续调用可在 DataMigratorUtil.readData 中继续追踪。 */
 	private void deleteDataDependFile(String data,long offset,Connection con) throws IOException, SQLException{
 		while((data=DataMigratorUtil.readData(tempFile,offset,DataMigrator.margs.getQueryPageSize())).length()>0){
 			offset += data.getBytes().length;

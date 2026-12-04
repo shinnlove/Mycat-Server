@@ -38,6 +38,8 @@ import io.mycat.util.LongUtil;
 import io.mycat.util.StringUtil;
 
 /**
+ * 管理端口查询响应的列布局由本类定义。
+ * 返回字段包括 SQL_ID、EXECUTE、TIME、MAX_TIME、MIN_TIME，行数据按相同次序编码。
  * 查询各SQL在所有pool中的执行情况
  * 
  * @author mycat
@@ -74,6 +76,7 @@ public final class ShowSQLExecute {
         eof.packetId = ++packetId;
     }
 
+    /** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
     public static void execute(ManagerConnection c) {
         ByteBuffer buffer = c.allocate();
 
@@ -105,6 +108,7 @@ public final class ShowSQLExecute {
         c.write(buffer);
     }
 
+    /** 按结果头中 SQL_ID、EXECUTE、TIME 等字段的原有顺序组装行值。字段定义与行值需要按位置对应。 */
     private static RowDataPacket getRow(long id, String charset) {
         RowDataPacket row = new RowDataPacket(FIELD_COUNT);
         row.add(LongUtil.toBytes(id));

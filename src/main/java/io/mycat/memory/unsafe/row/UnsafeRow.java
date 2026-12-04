@@ -35,6 +35,7 @@ import java.nio.ByteBuffer;
 
 
 /**
+ * 从 MultiNodeQueryHandler.outputMergeResult 可以跟到这里的 write 调用。
  * Modify by zagnix 
  * An Unsafe implementation of Row which is backed by raw memory instead of Java objects.
  *
@@ -108,13 +109,17 @@ public final class UnsafeRow extends MySQLPacket {
   // for serializer
   public UnsafeRow() {}
 
+  /** 在 UnsafeFixedWidthAggregationMap.put 中读取 baseObject，可从该调用定位这一状态的使用时机。 */
   public Object getBaseObject() { return baseObject; }
+  /** 在 UnsafeFixedWidthAggregationMap.put 中读取 baseOffset，可从该调用定位这一状态的使用时机。 */
   public long getBaseOffset() { return baseOffset; }
+  /** 在 UnsafeFixedWidthAggregationMap.put 中读取 sizeInBytes，可从该调用定位这一状态的使用时机。 */
   public int getSizeInBytes() { return sizeInBytes; }
 
   public int numFields() { return numFields; }
 
   /**
+   * 调用现场见 UnsafeFixedWidthAggregationMap.next，可从那里追踪本次操作所处的流程。
    * Update this UnsafeRow to point to different backing data.
    *
    * @param baseObject the base object
@@ -138,6 +143,7 @@ public final class UnsafeRow extends MySQLPacket {
     pointTo(buf, Platform.BYTE_ARRAY_OFFSET, sizeInBytes);
   }
 
+  /** UnsafeRowGrouper.initEmptyValueKey 会在此写入 sizeInBytes，随后按当前对象的生命周期保存。 */
   public void setTotalSize(int sizeInBytes) {
     this.sizeInBytes = sizeInBytes;
   }
@@ -148,6 +154,7 @@ public final class UnsafeRow extends MySQLPacket {
   }
 
 
+  /** 在空值位图中标记指定列，同时处理对应固定宽度数据槽，供读端先检查空值。 */
   public void setNullAt(int i) {
     assertIndexIsValid(i);
     BitSetMethods.set(baseObject, baseOffset, i);
@@ -161,18 +168,21 @@ public final class UnsafeRow extends MySQLPacket {
     throw new UnsupportedOperationException();
   }
 
+  /** 按列序号计算固定区偏移，再将 Int 值写入对应行槽。 */
   public void setInt(int ordinal, int value) {
     assertIndexIsValid(ordinal);
     setNotNullAt(ordinal);
     Platform.putInt(baseObject, getFieldOffset(ordinal), value);
   }
 
+  /** 按列序号计算固定区偏移，再将 Long 值写入对应行槽。 */
   public void setLong(int ordinal, long value) {
     assertIndexIsValid(ordinal);
     setNotNullAt(ordinal);
     Platform.putLong(baseObject, getFieldOffset(ordinal), value);
   }
 
+  /** 按列序号计算固定区偏移，再将 Double 值写入对应行槽。 */
   public void setDouble(int ordinal, double value) {
     assertIndexIsValid(ordinal);
     setNotNullAt(ordinal);
@@ -182,24 +192,28 @@ public final class UnsafeRow extends MySQLPacket {
     Platform.putDouble(baseObject, getFieldOffset(ordinal), value);
   }
 
+  /** 按列序号计算固定区偏移，再将 Boolean 值写入对应行槽。 */
   public void setBoolean(int ordinal, boolean value) {
     assertIndexIsValid(ordinal);
     setNotNullAt(ordinal);
     Platform.putBoolean(baseObject, getFieldOffset(ordinal), value);
   }
 
+  /** 按列序号计算固定区偏移，再将 Short 值写入对应行槽。 */
   public void setShort(int ordinal, short value) {
     assertIndexIsValid(ordinal);
     setNotNullAt(ordinal);
     Platform.putShort(baseObject, getFieldOffset(ordinal), value);
   }
 
+  /** 按列序号计算固定区偏移，再将 Byte 值写入对应行槽。 */
   public void setByte(int ordinal, byte value) {
     assertIndexIsValid(ordinal);
     setNotNullAt(ordinal);
     Platform.putByte(baseObject, getFieldOffset(ordinal), value);
   }
 
+  /** 按列序号计算固定区偏移，再将 Float 值写入对应行槽。 */
   public void setFloat(int ordinal, float value) {
     assertIndexIsValid(ordinal);
     setNotNullAt(ordinal);
@@ -216,48 +230,56 @@ public final class UnsafeRow extends MySQLPacket {
   }
 
 
+  /** 从当前行的基址加列偏移读取 Boolean，列序号与结构定义共用同一套顺序。 */
   public boolean getBoolean(int ordinal) {
     assertIndexIsValid(ordinal);
     return Platform.getBoolean(baseObject, getFieldOffset(ordinal));
   }
 
 
+  /** 从当前行的基址加列偏移读取 Byte，列序号与结构定义共用同一套顺序。 */
   public byte getByte(int ordinal) {
     assertIndexIsValid(ordinal);
     return Platform.getByte(baseObject, getFieldOffset(ordinal));
   }
 
 
+  /** 从当前行的基址加列偏移读取 Short，列序号与结构定义共用同一套顺序。 */
   public short getShort(int ordinal) {
     assertIndexIsValid(ordinal);
     return Platform.getShort(baseObject, getFieldOffset(ordinal));
   }
 
 
+  /** 从当前行的基址加列偏移读取 Int，列序号与结构定义共用同一套顺序。 */
   public int getInt(int ordinal) {
     assertIndexIsValid(ordinal);
     return Platform.getInt(baseObject, getFieldOffset(ordinal));
   }
 
 
+  /** 从当前行的基址加列偏移读取 Long，列序号与结构定义共用同一套顺序。 */
   public long getLong(int ordinal) {
     assertIndexIsValid(ordinal);
     return Platform.getLong(baseObject, getFieldOffset(ordinal));
   }
 
 
+  /** 从当前行的基址加列偏移读取 Float，列序号与结构定义共用同一套顺序。 */
   public float getFloat(int ordinal) {
     assertIndexIsValid(ordinal);
     return Platform.getFloat(baseObject, getFieldOffset(ordinal));
   }
 
 
+  /** 从当前行的基址加列偏移读取 Double，列序号与结构定义共用同一套顺序。 */
   public double getDouble(int ordinal) {
     assertIndexIsValid(ordinal);
     return Platform.getDouble(baseObject, getFieldOffset(ordinal));
   }
 
 
+  /** {@code isNullAt(ordinal)} 成立时直接返回 {@code null}，其余输入继续走后面的分支。 */
   public UTF8String getUTF8String(int ordinal) {
     if (isNullAt(ordinal)) return null;
     final long offsetAndSize = getLong(ordinal);
@@ -265,6 +287,11 @@ public final class UnsafeRow extends MySQLPacket {
     final int size = (int) offsetAndSize;
     return UTF8String.fromAddress(baseObject, baseOffset + offset, size);
   }
+  /**
+   * 直接在源和目标内存区域之间搬运字节。
+   * 长度与偏移决定本次读写的边界。
+   * 对应调用见 UnsafeRowGrouper.getAllBinaryRow。
+   */
   public byte[] getBinary(int ordinal) {
     if (isNullAt(ordinal)) {
       return null;
@@ -287,6 +314,9 @@ public final class UnsafeRow extends MySQLPacket {
 
 
   /**
+   * 直接在源和目标内存区域之间搬运字节。
+   * 长度与偏移决定本次读写的边界。
+   * 对应调用见 UnsafeExternalRowSorter.next。
    * Copies this row, returning a self-contained UnsafeRow that stores its data in an internal
    * byte array rather than referencing data stored in a data page.
    */
@@ -315,6 +345,7 @@ public final class UnsafeRow extends MySQLPacket {
   }
 
   /**
+   * 直接在源和目标内存区域之间搬运字节。长度与偏移决定本次读写的边界。
    * Copies the input UnsafeRow to this UnsafeRow, and resize the underlying byte[] when the
    * input row is larger than this row.
    */
@@ -332,6 +363,7 @@ public final class UnsafeRow extends MySQLPacket {
   }
 
   /**
+   * 按行的基址及长度写出字节，对不同底层内存表示选择直接写出或分块拷贝。
    * Write this UnsafeRow's underlying bytes to the given OutputStream.
    *
    * @param out the stream to write to.
@@ -357,11 +389,13 @@ public final class UnsafeRow extends MySQLPacket {
     }
   }
 
+  /** 后续调用可在 Murmur3_x86_32.hashUnsafeWords 中继续追踪。 */
   @Override
   public int hashCode() {
     return Murmur3_x86_32.hashUnsafeWords(baseObject, baseOffset, sizeInBytes, 42);
   }
 
+  /** 后续调用可在 ByteArrayMethods.arrayEquals 中继续追踪。 */
   @Override
   public boolean equals(Object other) {
     if (other instanceof UnsafeRow) {
@@ -374,6 +408,7 @@ public final class UnsafeRow extends MySQLPacket {
   }
 
   /**
+   * 返回当前行对应的连续字节表示。数据可能位于有偏移的内存区域，按实际基址和长度取得字节。
    * Returns the underlying bytes for this UnsafeRow.
    */
   public byte[] getBytes() {
@@ -390,6 +425,7 @@ public final class UnsafeRow extends MySQLPacket {
   public static final byte NULL_MARK = (byte) 251;
   public static final byte EMPTY_MARK = (byte) 0;
 
+  /** 后续调用可在 AbstractConnection.writeToBuffer 中继续追踪。 */
   @Override
   public ByteBuffer write(ByteBuffer bb, FrontendConnection c,
                           boolean writeSocketIfFull) {
@@ -441,6 +477,8 @@ public final class UnsafeRow extends MySQLPacket {
 	}
   	
   	/**
+     * 从原位置读取长整型值再写入目标内存位置，注意基址和偏移的单位。
+     * 对应调用见 UnsafeRowGrouper.mergAvg。
  	 * update <strong>exist</strong> decimal column value to new decimal value
  	 * 
  	 * NOTE: decimal max precision is limit to 38
@@ -531,6 +569,7 @@ public final class UnsafeRow extends MySQLPacket {
   }
 
   // This is for debugging
+  /** 把当前 UnsafeRow 的状态整理为日志文本，输出中的字段顺序由本方法的追加顺序决定。 */
   @Override
   public String toString() {
     StringBuilder build = new StringBuilder("[");

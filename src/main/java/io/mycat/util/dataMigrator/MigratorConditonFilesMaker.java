@@ -18,6 +18,7 @@ import io.mycat.route.function.AbstractPartitionAlgorithm;
 import io.mycat.util.CollectionUtil;
 
 /**
+ * 从 DataMigrator.createTableTempFiles 可以跟到这里的构造过程。
  * 对具体某个节点重新路由 生成导出数据所依赖的中间文件
  * @author haonan108
  */
@@ -50,6 +51,7 @@ public class MigratorConditonFilesMaker implements Runnable{
 		this.pageSize = pageSize;
 	}
 	
+	/** {@code tableInfo.isError()} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。 */
 	@Override
 	public void run() {
 		if(tableInfo.isError()) {

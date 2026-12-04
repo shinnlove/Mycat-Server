@@ -23,6 +23,7 @@ package io.mycat.route.function;
         import java.util.zip.Checksum;
 
 /**
+ * 从 PartitionByCRC32PreSlot.calculate 可以跟到这里的 update 调用。
  * A pure-java implementation of the CRC32 checksum that uses
  * the same polynomial as the built-in native CRC32.
  *
@@ -47,6 +48,7 @@ public class PureJavaCrc32 implements Checksum {
         reset();
     }
 
+    /** 计算结果由 {@code (~crc) & 0xffffffffL} 确定。 */
     @Override
     public long getValue() {
         return (~crc) & 0xffffffffL;
@@ -57,6 +59,7 @@ public class PureJavaCrc32 implements Checksum {
         crc = 0xffffffff;
     }
 
+    /** 以 {@code len} 选择分支，本实现分别处理 {@code 7}、{@code 6}、{@code 5} 等取值。 */
     @Override
     public void update(byte[] b, int off, int len) {
         int localCrc = crc;

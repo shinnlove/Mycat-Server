@@ -3,6 +3,7 @@ package io.mycat.config.loader.zkprocess.zookeeper.process;
 import io.mycat.config.loader.zkprocess.zookeeper.DataInf;
 
 /**
+ * 从 RuleFunctionCacheListener.zktoRulesBean 可以跟到这里的构造过程。
  * 数据节点信息
 * 源文件名：DataImpl.java
 * 文件版本：1.0.0
@@ -38,6 +39,7 @@ public class ZkDataImpl implements DataInf {
         return this.name + ":" + this.value;
     }
 
+    /** 在 ServerzkToxmlLoader.notiflyProcess 中读取 name，可从该调用定位这一状态的使用时机。 */
     public String getName() {
         return name;
     }
@@ -46,6 +48,7 @@ public class ZkDataImpl implements DataInf {
         this.name = name;
     }
 
+    /** 在 ServerzkToxmlLoader.notiflyProcess 中读取 value，可从该调用定位这一状态的使用时机。 */
     public String getValue() {
         return value;
     }

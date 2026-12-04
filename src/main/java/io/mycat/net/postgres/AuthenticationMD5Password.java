@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 服务器发送盐值并要求 MD5 口令应答。此处用类型和字段说明记录报文格式。
  * <pre>
  * AuthenticationMD5Password (B)
  * Byte1('R') Identifies the message as an authentication request. 

@@ -35,6 +35,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
+ * 处理独立管理端口上的命令，SHOW、RELOAD、SWITCH 等分别交给不同处理器。
  * @author mycat
  */
 public class ManagerQueryHandler implements FrontendQueryHandler {
@@ -51,6 +52,7 @@ public class ManagerQueryHandler implements FrontendQueryHandler {
         this.readOnly = readOnly;
     }
 
+    /** 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。 */
     @Override
     public void query(String sql) {
         ManagerConnection c = this.source;

@@ -30,6 +30,7 @@ import com.alibaba.druid.sql.parser.SQLStatementParser;
 import io.mycat.route.parser.druid.MycatStatementParser;
 
 /**
+ * 从 DruidMycatRouteStrategy.directRoute 可以跟到这里的 changeInsertAddSlot 调用。
  * @author mycat
  */
 public final class ParseUtil {
@@ -38,6 +39,7 @@ public final class ParseUtil {
         return (c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == ';');
     }
 
+	/** 在 DruidMycatRouteStrategy.routeMultiSqlWithAST 中可查到这里的实参和返回后的处理。 */
 	public static boolean isEOF(String stmt, int offset) {
 		for (; offset < stmt.length(); offset++) {
 			if (!ParseUtil.isEOF(stmt.charAt(offset))) {
@@ -47,6 +49,7 @@ public final class ParseUtil {
 		return true;
 	}
 
+    /** 从给定偏移读取 SQL 字符串内容，依据当前引号或定界符处理转义，返回解析后的值。 */
     public static String parseString(String stmt) {
     	 int offset = stmt.indexOf('=');
          if (offset != -1 && stmt.length() > ++offset) {
@@ -56,6 +59,7 @@ public final class ParseUtil {
          return null;
     }
     
+    /** 在 ReloadHandler.handle 中可查到这里的实参和返回后的处理。 */
     public static long getSQLId(String stmt) {
         int offset = stmt.indexOf('=');
         if (offset != -1 && stmt.length() > ++offset) {
@@ -68,6 +72,10 @@ public final class ParseUtil {
         return 0L;
     }
 
+    /**
+     * 完成上述计算后以 {@code insert.toString()} 作为此路径的返回值。
+     * 调用方见 DruidMycatRouteStrategy.directRoute。
+     */
     public static String changeInsertAddSlot(String sql,int slotValue)
     {
         SQLStatementParser parser = new MycatStatementParser(sql);
@@ -77,6 +85,7 @@ public final class ParseUtil {
         return insert.toString();
     }
     /**
+     * 从给定偏移读取 SQL 字符串内容，依据当前引号或定界符处理转义，返回解析后的值。
      * <code>'abc'</code>
      * 
      * @param offset stmt.charAt(offset) == first <code>'</code>
@@ -123,6 +132,7 @@ public final class ParseUtil {
     }
 
     /**
+     * 按双引号字符串规则还原 SQL 文本中的转义或成对引号，遇到结束引号时返回已收集内容。
      * <code>"abc"</code>
      * 
      * @param offset stmt.charAt(offset) == first <code>"</code>
@@ -192,6 +202,8 @@ public final class ParseUtil {
     }
 
     /**
+     * {@code aliasIndex < 0 || aliasIndex >= stmt.length()} 成立时直接返回 {@code null}，其余输入继续走后面的分支。
+     * 调用处见 SelectLastInsertId.response。
      * @param aliasIndex for <code>AS id</code>, index of 'i'
      */
     public static String parseAlias(String stmt, final int aliasIndex) {
@@ -215,6 +227,7 @@ public final class ParseUtil {
     }
 
     /**
+     * 以 {@code stmt.charAt(n)} 选择分支，本实现分别处理 {@code '/'}、{@code '#'} 等取值。
      * 解析注释，返回stmt中注释结尾的index
      * @param stmt
      * @param offset
@@ -269,6 +282,7 @@ public final class ParseUtil {
         return currentCharIsSep(stmt, ++offset);
     }
 
+    // {@code nextExpectedString == null || nextExpectedString.length() < 1} 成立时直接返回 {@code offset}，其余输入继续走后面的分支。
     /*****
      * 检查下一个字符串是否为期望的字符串，并把偏移量移到从offset开始计算，expectValue之后的位置
      * 
@@ -351,6 +365,7 @@ public final class ParseUtil {
         return i;
     }
 
+    /** 后续调用可在 ParseUtil.comment 中继续追踪。 */
     public static int move(String stmt, int offset, int length) {
         int i = offset;
         for (; i < stmt.length(); ++i) {
@@ -371,6 +386,7 @@ public final class ParseUtil {
         return i;
     }
 
+    /** 在 ServerParseSelect.indexAfterIdentity 中可查到这里的实参和返回后的处理。 */
     public static boolean compare(String s, int offset, char[] keyword) {
         if (s.length() >= offset + keyword.length) {
             for (int i = 0; i < keyword.length; ++i, ++offset) {
@@ -387,11 +403,13 @@ public final class ParseUtil {
 		return space == ' ' || space == '\r' || space == '\n' || space == '\t';
 	}
 
+	/** 在 SQL 文本中寻找下一条语句的分隔点，扫描时要识别引号等上下文，避免切断字符串里的分号。 */
 	public static int findNextBreak(String sql) {
 		return findNextBreak(sql, false);
 	}
 
 	/**
+	 * 在 SQL 文本中寻找下一条语句的分隔点，扫描时要识别引号等上下文，避免切断字符串里的分号。
 	 * @param sql
 	 * @param inProcedure
 	 * @return
@@ -449,6 +467,9 @@ public final class ParseUtil {
 		return sql.length() - 1;
 	}
 
+	/**
+	 * 完成上述计算后以 {@code c1 == 'E' && c2 == 'G' && c3 == 'I' && c4 == 'N' && ParseUtil.isSpace(c5)} 作为此路径的返回值。
+	 */
 	private static boolean isBegin(String stmt, int offset) {
 		if (offset <= 0 || !ParseUtil.isSpace(stmt.charAt(offset - 1)) || stmt.length() <= offset + "EGIN ".length()) {
 			return false;
@@ -461,6 +482,7 @@ public final class ParseUtil {
 		return c1 == 'E' && c2 == 'G' && c3 == 'I' && c4 == 'N' && ParseUtil.isSpace(c5);
 	}
 
+	/** 遍历时，{@code ParseUtil.isSpace(tmp)} 成立便跳过当前项。 */
 	private static boolean isEnd(String stmt, int offset) {
 		if (offset <= 0 || !ParseUtil.isSpace(stmt.charAt(offset - 1)) || stmt.length() <= offset + "ND".length()) {
 			return false;
@@ -481,6 +503,7 @@ public final class ParseUtil {
 		return false;
 	}
 
+	/** 本方法的后续处理可从 ParseUtil.findNextBreak 继续跟踪。 */
 	private static int getProcedureEndPos(String stmt, int offset) {
 		if (stmt.length() > offset + "ROCEDURE ".length()) {
 			char c1 = stmt.charAt(++offset);

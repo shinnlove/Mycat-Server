@@ -33,6 +33,7 @@ import org.slf4j.LoggerFactory;
 import io.mycat.util.TimeUtil;
 
 /**
+ * 从 MySQLDetector.onResult 可以跟到这里的 set 调用。
  * 记录最近3个时段的平均响应时间，默认1，10，30分钟。
  * 
  * @author mycat
@@ -62,6 +63,9 @@ public class HeartbeatRecorder {
         return new StringBuilder().append(avg1).append(',').append(avg2).append(',').append(avg3).toString();
     }
 
+    /**
+     * 可从 MySQLDetector.onResult 跟到本方法，继续追踪 HeartbeatRecorder.remove 可以看到下一级处理。
+     */
     public void set(long value) {
     	try{
     		long time = TimeUtil.currentTimeMillis();
@@ -138,6 +142,7 @@ public class HeartbeatRecorder {
         avg3 = (v3 / c3);
     }
 
+    /** 在 ShowHeartbeatDetail.getRows 中读取 recordsAll，可从该调用定位这一状态的使用时机。 */
     public Queue<Record> getRecordsAll() {
 		return this.recordsAll;
 	}
@@ -153,12 +158,14 @@ public class HeartbeatRecorder {
             this.value = value;
             this.time = time;
         }
+		/** 在 ShowHeartbeatDetail.getRows 中读取 value，可从该调用定位这一状态的使用时机。 */
 		public long getValue() {
 			return this.value;
 		}
 		public void setValue(long value) {
 			this.value = value;
 		}
+		/** 在 ShowHeartbeatDetail.getRows 中读取 time，可从该调用定位这一状态的使用时机。 */
 		public long getTime() {
 			return this.time;
 		}

@@ -4,6 +4,7 @@ import io.mycat.backend.BackendConnection;
 import io.mycat.server.NonBlockingSession;
 
 /**
+ * 从 MultiNodeCoordinator.errorResponse 可以跟到这里的 releaseConOnErr 调用。
  * sql command like set xxxx ,only return OK /Err Pacakage,can't return restult
  * set
  * 

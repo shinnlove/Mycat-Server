@@ -24,6 +24,7 @@
 package io.mycat.cache;
 
 /**
+ * 路由等模块使用的缓存操作接口，后端实现负责存取、清理和统计。
  * simple cache pool for implement
  * 
  * @author wuzhih

@@ -43,6 +43,7 @@ import org.slf4j.LoggerFactory;
 
 import com.alibaba.fastjson.JSON;
 
+/** 解读 PostgreSQL 后端消息，适配成 Mycat 的字段、数据行与结束事件交给执行器。 */
 public class PostgreSQLBackendConnectionHandler extends BackendAsyncHandler {
 	static class SelectResponse {
 		private List<DataRow> dataRows = new ArrayList<>();
@@ -97,6 +98,7 @@ public class PostgreSQLBackendConnectionHandler extends BackendAsyncHandler {
 	}
 
 	/***
+	 * 后续调用可在 PacketUtils.parsePacket 中继续追踪。
 	 * 进行连接处理
 	 * 
 	 * @param con
@@ -210,6 +212,7 @@ public class PostgreSQLBackendConnectionHandler extends BackendAsyncHandler {
 	}
 
 
+	// 后续调用可在 PgPacketApaterUtils.rowDescConvertFieldPacket 中继续追踪。
 	/***************
 	 *  处理简单查询结果 ,每一个查询都是一件 CommandComplete 为结束
 	 * @param con PostgreSQL 后端连接
@@ -380,6 +383,7 @@ public class PostgreSQLBackendConnectionHandler extends BackendAsyncHandler {
 	 * 
 	 * @see io.mycat.net.handler.BackendAsyncHandler#handleData(byte[])
 	 */
+	/** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
 	@Override
 	protected void handleData(byte[] data) {
 		ByteBuffer theBuf = null;

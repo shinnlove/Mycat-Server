@@ -1,6 +1,7 @@
 package io.mycat.backend.mysql.xa;
 
 /**
+ * 从 FileSystemRepository.write 可以跟到这里的 toJSON 调用。
  * Created by zhangchao on 2016/10/17.
  */
 public class Serializer {
@@ -12,6 +13,10 @@ public class Serializer {
     private static final String END_OBJECT = "}";
     private static final String LINE_SEPARATOR = System.getProperty("line.separator");
 
+    /**
+     * 完成上述计算后以 {@code strBuilder.toString()} 作为此路径的返回值。
+     * 调用方见 FileSystemRepository.write。
+     */
     public String toJSON(CoordinatorLogEntry coordinatorLogEntry) {
         StringBuilder strBuilder = new StringBuilder(600);
         strBuilder.append(START_OBJECT);

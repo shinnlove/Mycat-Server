@@ -22,6 +22,7 @@ import io.mycat.server.parser.ServerParse;
 // /*#mycat:db_type=slave*/
 // /*#mycat:db_type=slave_newest*/
 // 强制走 master 和 强制走 slave
+/** 解释主库或从库提示，把选择意图放入路由节点。实际借哪条连接在后端池决定。 */
 public class HintMasterDBHandler implements HintHandler {
 	
 	private static final Logger LOGGER = LoggerFactory.getLogger(HintMasterDBHandler.class);

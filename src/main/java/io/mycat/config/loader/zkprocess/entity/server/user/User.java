@@ -12,6 +12,10 @@ import io.mycat.config.loader.zkprocess.entity.Named;
 import io.mycat.config.loader.zkprocess.entity.Propertied;
 import io.mycat.config.loader.zkprocess.entity.Property;
 
+/**
+ * ZooKeeper 配置同步使用的 User 模型。
+ * XML 绑定涉及 name、property，序列化与还原时沿用这些字段。
+ */
 @XmlAccessorType(XmlAccessType.FIELD)
 @XmlType(name = "user")
 public class User implements Propertied, Named {

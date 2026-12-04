@@ -13,6 +13,7 @@ import io.mycat.config.loader.zkprocess.parse.ParseXmlServiceInf;
 import io.mycat.config.loader.zkprocess.parse.XmlProcessBase;
 
 /**
+ * 在配置同步时按 XML 表示读写 Rules，网络上的配置内容需要经这一层还原成 Java 对象。
  * rule.xml与javabean之间的转化
 * 源文件名：SchemasParseXmlImpl.java
 * 文件版本：1.0.0
@@ -49,6 +50,7 @@ public class RuleParseXmlImpl implements ParseXmlServiceInf<Rules> {
         parseBean.addParseClass(Rules.class);
     }
 
+    /** 后续调用可在 XmlProcessBase.baseParseXmlToBean 中继续追踪。 */
     @Override
     public Rules parseXmlToBean(String path) {
 
@@ -67,6 +69,7 @@ public class RuleParseXmlImpl implements ParseXmlServiceInf<Rules> {
         return schema;
     }
 
+    /** 后续调用可在 XmlProcessBase.baseParseAndWriteToXml 中继续追踪。 */
     @Override
     public void parseToXmlWrite(Rules data, String outputFile, String dataName) {
         try {

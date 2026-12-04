@@ -27,6 +27,8 @@ import io.mycat.config.loader.zkprocess.parse.entryparse.server.xml.ServerParseX
 import io.mycat.config.loader.zkprocess.zookeeper.process.ZkMultLoader;
 
 /**
+ * 把本地配置发布到 ZooKeeper。
+ * 本类负责的资源包含 server.xml、index_to_charset.properties。
  * 进行从server.xml加载到zk中加载
 * 源文件名：SchemasLoader.java
 * 文件版本：1.0.0
@@ -98,6 +100,7 @@ public class ServerxmlTozkLoader extends ZkMultLoader implements NotiflyService 
         parseServerXMl = new ServerParseXmlImpl(xmlParseBase);
     }
 
+    /** 后续调用可在 ZkMultLoader.checkAndwriteString 中继续追踪。 */
     @Override
     public boolean notiflyProcess() throws Exception {
         // 1,读取本地的xml文件
@@ -185,6 +188,7 @@ public class ServerxmlTozkLoader extends ZkMultLoader implements NotiflyService 
     }
 
     /**
+     * 配置或映射文件经类加载器资源路径寻找，排查缺文件时应核对运行时 classpath。
      * 读取 properties配制文件的信息
     * 方法描述
     * @param name 名称信息

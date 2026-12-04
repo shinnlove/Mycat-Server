@@ -30,6 +30,7 @@ public final class PairUtil {
     private static final int DEFAULT_INDEX = -1;
 
     /**
+     * 完成上述计算后以 {@code new Pair<Integer, Integer>(start, end)} 作为此路径的返回值。
      * "2" -&gt; (0,2)<br/>
      * "1:2" -&gt; (1,2)<br/>
      * "1:" -&gt; (1,0)<br/>
@@ -64,6 +65,7 @@ public final class PairUtil {
     }
 
     /**
+     * {@code src == null} 成立时直接返回 {@code null}，其余输入继续走后面的分支。
      * <pre>
      * 将名字和索引用进行分割 当src = "offer_group[4]", l='[', r=']'时，
      * 返回的Piar<String,Integer>("offer", 4);

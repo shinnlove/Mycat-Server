@@ -21,6 +21,7 @@ package io.mycat.memory.unsafe.bitset;
 import io.mycat.memory.unsafe.Platform;
 
 /**
+ * 从 UnsafeRow.setNullAt 可以跟到这里的 set 调用。
  * Methods for working with fixed-size uncompressed bitsets.
  *
  * We assume that the bitset data is word-aligned (that is, a multiple of 8 bytes in length).
@@ -36,6 +37,7 @@ public final class BitSetMethods {
   }
 
   /**
+   * 从原位置读取长整型值再写入目标内存位置，注意基址和偏移的单位。
    * Sets the bit at the specified index to {@code true}.
    */
   public static void set(Object baseObject, long baseOffset, int index) {
@@ -58,6 +60,8 @@ public final class BitSetMethods {
   }
 
   /**
+   * 完成上述计算后以 {@code (word & mask) != 0} 作为此路径的返回值。
+   * 调用方见 UnsafeRow.isNullAt。
    * Returns {@code true} if the bit is set at the specified index.
    */
   public static boolean isSet(Object baseObject, long baseOffset, int index) {
@@ -69,6 +73,7 @@ public final class BitSetMethods {
   }
 
   /**
+   * 在 UnsafeRow.anyNull 中可查到这里的实参和返回后的处理。
    * Returns {@code true} if any bit is set.
    */
   public static boolean anySet(Object baseObject, long baseOffset, long bitSetWidthInWords) {
@@ -82,6 +87,7 @@ public final class BitSetMethods {
   }
 
   /**
+   * {@code wi >= bitsetSizeInWords} 成立时直接返回 {@code -1}，其余输入继续走后面的分支。
    * Returns the index of the first bit that is set to true that occurs on or after the
    * specified starting index. If no such bit exists then {@code -1} is returned.
    * <p>

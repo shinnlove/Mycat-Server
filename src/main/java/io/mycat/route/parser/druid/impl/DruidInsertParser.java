@@ -34,6 +34,10 @@ import io.mycat.route.util.RouterUtil;
 import io.mycat.server.parser.ServerParse;
 import io.mycat.util.StringUtil;
 
+/**
+ * INSERT 的分片键出现在列名与 VALUES 的对应位置。
+ * 多行插入按计算出的节点重新组织值列表，使每个后端只收到属于自己的行。
+ */
 public class DruidInsertParser extends DefaultDruidParser {
 	@Override
 	public void visitorParse(SchemaConfig schema, RouteResultset rrs, SQLStatement stmt, MycatSchemaStatVisitor visitor)
@@ -42,6 +46,7 @@ public class DruidInsertParser extends DefaultDruidParser {
 	}
 	
 	/**
+	 * 按表配置取得分片列，再与 SQL 提供的列名匹配，分片列允许与主键不同。
 	 * 考虑因素：isChildTable、批量、是否分片
 	 */
 	@Override
@@ -116,6 +121,7 @@ public class DruidInsertParser extends DefaultDruidParser {
 		return (insertStmt.getValuesList() != null && insertStmt.getValuesList().size() > 1) || insertStmt.getQuery() != null;
 	}
 	
+	/** 匹配单节点条件的分支直接构造一份节点命令，后续会话可使用单节点处理器。 */
 	private RouteResultset parserChildTable(SchemaConfig schema, RouteResultset rrs,
 			String tableName, MySqlInsertStatement insertStmt) throws SQLNonTransientException {
 		TableConfig tc = schema.getTables().get(tableName);
@@ -170,6 +176,7 @@ public class DruidInsertParser extends DefaultDruidParser {
 	}
 	
 	/**
+	 * 定位分片列对应的值后计算一个节点。缺列或无法映射的值会在发往数据库前暴露。
 	 * 单条insert（非批量）
 	 * @param schema
 	 * @param rrs
@@ -220,6 +227,7 @@ public class DruidInsertParser extends DefaultDruidParser {
 	}
 	
 	/**
+	 * 对每行 VALUES 独立计算目标，再按节点组装分批 SQL。一个前端 INSERT 可以生成多个内容不同的节点命令。
 	 * insert into .... select .... 或insert into table() values (),(),....
 	 * @param schema
 	 * @param rrs
@@ -325,6 +333,7 @@ public class DruidInsertParser extends DefaultDruidParser {
 		}
 	}
 
+	/** 将 VALUES 中分片列的 AST 表达式化为算法输入，区分常量表达式和需要特殊解释的 SQL 函数。 */
 	private String getShardingValue(SQLExpr expr) throws SQLNonTransientException {
 		String shardingValue = null;
 		if(expr instanceof SQLIntegerExpr) {

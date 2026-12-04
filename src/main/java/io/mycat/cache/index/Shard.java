@@ -26,6 +26,7 @@ public class Shard<S> { // S类封装了机器节点的信息 ，如name、passw
         init();
     }
 
+    /** 后续调用可在 Shard.hash 中继续追踪。 */
     private void init() { // 初始化一致性hash环
         nodes = new TreeMap<Long, S>();
         for (int i = 0; i != shards.size(); ++i) { // 每个真实机器节点都需要关联虚拟节点
@@ -38,6 +39,9 @@ public class Shard<S> { // S类封装了机器节点的信息 ，如name、passw
         }
     }
 
+    /**
+     * {@code tail.size() == 0} 成立时直接返回 {@code nodes.get(nodes.firstKey())}，其余输入继续走后面的分支。
+     */
     public S getShardInfo(String key) {
         SortedMap<Long, S> tail = nodes.tailMap(hash(key)); // 沿环的顺时针找到一个虚拟节点
         if (tail.size() == 0) {

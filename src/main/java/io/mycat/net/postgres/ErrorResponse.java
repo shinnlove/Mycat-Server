@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 后端报告错误级别、错误码和说明等字段。此处用类型和字段说明记录报文格式。
  * <pre>
  * ErrorResponse (B) 
  * Byte1('E') Identifies the message as an error. 

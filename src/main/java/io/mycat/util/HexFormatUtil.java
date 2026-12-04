@@ -24,12 +24,14 @@
 package io.mycat.util;
 
 /**
+ * 从 ServerPrepareHandler.visit 可以跟到这里的 bytesToHexString 调用。
  * @author mycat
  */
 public final class HexFormatUtil {
 	
 	private final static char[] hexArray = "0123456789ABCDEF".toCharArray();
 	
+	/** 把本次操作得到的数据封装为新的 String 返回给调用方。 */
 	public static String bytesToHexString(byte[] bytes) {
 	    char[] hexChars = new char[bytes.length * 2];
 	    for ( int j = 0; j < bytes.length; j++ ) {
@@ -49,6 +51,7 @@ public final class HexFormatUtil {
         return b;
     }
 
+    /** 后续调用可在 HexFormatUtil.fromHex 中继续追踪。 */
     public static String fromHex(String hexString, String charset) {
         try {
             byte[] b = fromHex(hexString);

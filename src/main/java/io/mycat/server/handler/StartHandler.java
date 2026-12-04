@@ -29,11 +29,13 @@ import io.mycat.server.parser.ServerParse;
 import io.mycat.server.parser.ServerParseStart;
 
 /**
+ * 从 ServerQueryHandler.query 可以跟到这里的 handle 调用。
  * @author mycat
  */
 public final class StartHandler {
     private static final byte[] AC_OFF = new byte[] { 7, 0, 0, 1, 0, 0, 0, 0,
             0, 0, 0 };
+    /** 先在连接缓冲中组织各响应片段，再提交给网络写出路径。 */
     public static void handle(String stmt, ServerConnection c, int offset) {
         switch (ServerParseStart.parse(stmt, offset)) {
         case ServerParseStart.TRANSACTION:

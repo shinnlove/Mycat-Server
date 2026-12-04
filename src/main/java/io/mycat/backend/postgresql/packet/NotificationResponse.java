@@ -14,6 +14,7 @@ package io.mycat.backend.postgresql.packet;
 //		
 //		String
 //		从通知进程传递过来的额外的信息。（目前，这个特性还未实现，因此这个字段总是一个空字串。）
+/** 返回异步通知的进程、通道和负载。 */
 public class NotificationResponse extends PostgreSQLPacket{
 
 	@Override

@@ -41,6 +41,7 @@ import com.alibaba.druid.util.JdbcUtils;
 import io.mycat.net.mysql.FieldPacket;
 
 /**
+ * 前端预编译语句的描述对象，保存语句标识、参数数量及长参数分片。
  * @author mycat, CrazyPig
  */
 public class PreparedStatement {
@@ -61,6 +62,7 @@ public class PreparedStatement {
      */
     private Map<Long, ByteArrayOutputStream> longDataMap;
 
+    /** 构造时保留 id、statement、parametersNumber，这些值随同一实例传给后续操作。 */
     public PreparedStatement(long id, String statement, int parametersNumber) {
         this.id = id;
         this.statement = statement;
@@ -73,6 +75,9 @@ public class PreparedStatement {
     }
 
     // 获取预处理语句中column的个数
+    /**
+     * 检测到 {@code "*".equalsIgnoreCase( query.getSelectList().get(0).toString())} 时抛出 Exception，该输入不会沿当前分支继续处理。
+     */
     public void constructColumns() {
         String[] columnNames;
         try {
@@ -102,10 +107,16 @@ public class PreparedStatement {
         this.columnNames = new String[] {};
     }
 
+    /**
+     * 在 PreparedStmtResponse.responseCompleteMetaData 中读取 id，可从该调用定位这一状态的使用时机。
+     */
     public long getId() {
         return id;
     }
 
+    /**
+     * 在 ServerPrepareHandler.prepareStmtBindValue 中读取 statement，可从该调用定位这一状态的使用时机。
+     */
     public String getStatement() {
         return statement;
     }
@@ -118,10 +129,14 @@ public class PreparedStatement {
         }
     }
 
+    /**
+     * 在 PreparedStmtResponse.responseCompleteMetaData 中读取 parametersNumber，可从该调用定位这一状态的使用时机。
+     */
     public int getParametersNumber() {
         return parametersNumber;
     }
 
+    /** 在 ExecutePacket.read 中读取 parametersType，可从该调用定位这一状态的使用时机。 */
     public int[] getParametersType() {
         return parametersType;
     }
@@ -130,6 +145,7 @@ public class PreparedStatement {
     	return longDataMap.containsKey(paramId);
     }
 
+    /** 按 paramId 从 longDataMap 查找对应项，返回该集合所保存的值。 */
     public ByteArrayOutputStream getLongData(long paramId) {
     	return longDataMap.get(paramId);
     }
@@ -159,10 +175,14 @@ public class PreparedStatement {
     	}
     }
 
+    /**
+     * 在 PreparedStmtResponse.responseIncompleteMetaData 中读取 columnNames，可从该调用定位这一状态的使用时机。
+     */
     public String[] getColumnNames() {
         return columnNames;
     }
 
+    /** 在 PreparedStmtResponse.response 中读取 params，可从该调用定位这一状态的使用时机。 */
     public FieldPacket[] getParams() {
         return params;
     }
@@ -172,6 +192,7 @@ public class PreparedStatement {
         this.parametersNumber = params == null ? 0 : params.length;
     }
 
+    /** 在 PreparedStmtResponse.response 中读取 fields，可从该调用定位这一状态的使用时机。 */
     public FieldPacket[] getFields() {
         return fields;
     }

@@ -41,6 +41,9 @@ import io.mycat.util.CompareUtil;
 import io.mycat.util.LongUtil;
 
 /**
+ * 处理跨分片的堆内分组合并。
+ * 每个节点的 COUNT 可以相加，AVG 则必须先合并 SUM 和 COUNT。
+ * 若只平均各节点的平均值，节点行数不同就会算错。
  * implement group function select a,count(*),sum(*) from A group by a
  * 
  * @author wuzhih
@@ -56,6 +59,7 @@ public class RowDataPacketGrouper {
 	private boolean isMergAvg=false;
 	private HavingCols havingCols;
 
+	/** 构造时保留 groupColumnIndexs、mergCols、havingCols，这些值随同一实例传给后续操作。 */
 	public RowDataPacketGrouper(int[] groupColumnIndexs, MergeCol[] mergCols,HavingCols havingCols) {
 		super();
 		this.groupColumnIndexs = groupColumnIndexs;
@@ -71,6 +75,7 @@ public class RowDataPacketGrouper {
 		}
 	}
 
+	/** 待各片分组值累计完成后处理 AVG 等衍生值，再交付可供最终输出的行集合。 */
 	public List<RowDataPacket> getResult() {
 		if(!isMergAvg)
 		{
@@ -88,6 +93,9 @@ public class RowDataPacketGrouper {
 		return result;
 	}
 
+	/**
+	 * {@code havingCols.getColMeta() == null || result == null} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。
+	 */
 	private void filterHaving(){
 		if (havingCols.getColMeta() == null || result == null) {
 			return;
@@ -145,21 +153,25 @@ public class RowDataPacketGrouper {
 	 * Using new compare function instead of compareNumberByte 
 	 * Modified by winbill. 20160312.
 	 */
+	/** 判断条件为 {@code -1 != RowDataPacketGrouper.compareObject(l, r, colType)}。 */
 	private boolean lt(byte[] l, byte[] r, final int colType) {
 //		return -1 != ByteUtil.compareNumberByte(l, r);
 		return -1 != RowDataPacketGrouper.compareObject(l, r, colType);
 	}
 
+	/** 判断条件为 {@code 1 != RowDataPacketGrouper.compareObject(l, r, colType)}。 */
 	private boolean gt(byte[] l, byte[] r, final int colType) {
 //		return 1 != ByteUtil.compareNumberByte(l, r, havingCol);
 		return 1 != RowDataPacketGrouper.compareObject(l, r, colType);
 	}
 
+	/** 判断条件为 {@code 0 != RowDataPacketGrouper.compareObject(l, r, colType)}。 */
 	private boolean eq(byte[] l, byte[] r, final int colType) {
 //		return 0 != ByteUtil.compareNumberByte(l, r, havingCol);
 		return 0 != RowDataPacketGrouper.compareObject(l, r, colType);
 	}
 
+	/** 判断条件为 {@code 0 == RowDataPacketGrouper.compareObject(l, r, colType)}。 */
 	private boolean neq(byte[] l, byte[] r, final int colType) {
 //		return 0 == ByteUtil.compareNumberByte(l, r, havingCol);
 		return 0 == RowDataPacketGrouper.compareObject(l, r, colType);
@@ -169,6 +181,7 @@ public class RowDataPacketGrouper {
 	 * Compare with the value of having column
 	 * winbill. 20160312.
 	 */
+    /** 根据列类型选择数值或字节比较逻辑，使 HAVING 等条件按 SQL 类型解释列值。 */
     public static final int compareObject(byte[] left,byte[] right, final int colType) {
         switch (colType) {
         case ColMeta.COL_TYPE_SHORT:
@@ -201,6 +214,7 @@ public class RowDataPacketGrouper {
         return 0;
     }
 
+	/** 后续调用可在 RowDataPacketGrouper.aggregateRow 中继续追踪。 */
 	public void addRow(RowDataPacket rowDataPkg) {
 		for (RowDataPacket row : result) {
 			if (sameGropuColums(rowDataPkg, row)) {
@@ -214,6 +228,7 @@ public class RowDataPacketGrouper {
 
 	}
 
+	/** 把同一分组的下一行并入已有行，只对计划中需要二次聚合的列执行对应的合并。 */
 	private void aggregateRow(RowDataPacket toRow, RowDataPacket newRow) {
 		if (mergCols == null) {
 			return;
@@ -250,6 +265,7 @@ public class RowDataPacketGrouper {
 		}
     }
 
+	/** {@code mergCols == null} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。 */
 	private void mergAvg(RowDataPacket toRow) {
 		if (mergCols == null) {
 			return;
@@ -283,6 +299,7 @@ public class RowDataPacketGrouper {
 
 	}
 
+	/** {@code bs2==null || bs2.length==0} 成立时直接返回 {@code bs}，其余输入继续走后面的分支。 */
 	private byte[] mertFields(byte[] bs, byte[] bs2, int colType, int mergeType) {
 		// System.out.println("mergeType:"+ mergeType+" colType "+colType+
 		// " field:"+Arrays.toString(bs)+ " ->  "+Arrays.toString(bs2));
@@ -358,6 +375,7 @@ public class RowDataPacketGrouper {
 
 	// private static final
 
+	/** {@code groupColumnIndexs == null} 成立时直接返回 {@code true}，其余输入继续走后面的分支。 */
 	private boolean sameGropuColums(RowDataPacket newRow, RowDataPacket existRow) {
 		if (groupColumnIndexs == null) {// select count(*) from aaa , or group
 										// column

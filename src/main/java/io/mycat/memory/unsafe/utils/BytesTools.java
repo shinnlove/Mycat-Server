@@ -34,6 +34,7 @@ import java.nio.charset.UnsupportedCharsetException;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
+ * 从 UnsafeRowGrouper.mergAvg 可以跟到这里的 toBytes 调用。
  * Utility class that handles byte arrays, conversions to/from other types,
  */
 @SuppressWarnings("restriction")
@@ -98,6 +99,7 @@ public class BytesTools {
         return getInt(buf, 0, buf.length);
     }
 
+    /** 在指定字节区间跳过空白、处理符号并累积十进制数值，结果以 int 表示。 */
     public static int getInt(byte[] buf, int offset, int endPos) throws NumberFormatException {
         byte base = 10;
 
@@ -170,6 +172,7 @@ public class BytesTools {
         return getLong(buf, 0, buf.length);
     }
 
+    /** 在指定字节区间跳过空白、处理符号并累积十进制数值，结果以 long 表示。 */
     public static long getLong(byte[] buf, int offset, int endpos) throws NumberFormatException {
         byte base = 10;
 
@@ -242,6 +245,7 @@ public class BytesTools {
         return getShort(buf, 0, buf.length);
     }
 
+    /** 在指定字节区间跳过空白、处理符号并累积十进制数值，结果以 short 表示。 */
     public static short getShort(byte[] buf, int offset, int endpos) throws NumberFormatException {
         byte base = 10;
 
@@ -386,6 +390,7 @@ public class BytesTools {
     }
 
     /**
+     * 后续调用可在 BytesTools.readBytes 中继续追踪。
      * Returns a new byte array, copied from the given {@code buf},
      * from the index 0 (inclusive) to the limit (exclusive),
      * regardless of the current position.
@@ -407,6 +412,7 @@ public class BytesTools {
     }
 
     /**
+     * 完成上述计算后以 {@code toString(b, 0, b.length)} 作为此路径的返回值。
      * @param b Presumed UTF-8 encoded byte array.
      * @return String made from <code>b</code>
      */
@@ -430,6 +436,7 @@ public class BytesTools {
     }
 
     /**
+     * {@code b == null} 成立时直接返回 {@code null}，其余输入继续走后面的分支。
      * This method will convert utf8 encoded bytes into a string. If
      * the given byte array is null, this method will return null.
      *
@@ -468,6 +475,7 @@ public class BytesTools {
     }
 
     /**
+     * 后续调用可在 BytesTools.toStringBinary 中继续追踪。
      * Write a printable representation of a byte array.
      *
      * @param b byte array
@@ -481,6 +489,7 @@ public class BytesTools {
     }
 
     /**
+     * {@code buf == null} 成立时直接返回 {@code "null"}，其余输入继续走后面的分支。
      * Converts the given byte buffer to a printable representation,
      * from the index 0 (inclusive) to the limit (exclusive),
      * regardless of the current position.
@@ -504,6 +513,7 @@ public class BytesTools {
     };
 
     /**
+     * {@code off >= b.length} 成立时直接返回 {@code result.toString()}，其余输入继续走后面的分支。
      * Write a printable representation of a byte array. Non-printable
      * characters are hex escaped in the format \\x%02X, eg:
      * \x00 \x05 etc
@@ -531,6 +541,7 @@ public class BytesTools {
         return result.toString();
     }
 
+    /** 判断条件为 {@code (c >= 'A' && c <= 'F') || (c >= '0' && c <= '9')}。 */
     private static boolean isHexDigit(char c) {
         return
                 (c >= 'A' && c <= 'F') ||
@@ -538,6 +549,7 @@ public class BytesTools {
     }
 
     /**
+     * 完成上述计算后以 {@code (byte) (ch - '0')} 作为此路径的返回值。
      * Takes a ASCII digit in the range A-F0-9 and returns
      * the corresponding integer/ordinal value.
      * @param ch  The hex digit.
@@ -550,6 +562,7 @@ public class BytesTools {
         return (byte) (ch - '0');
     }
 
+    /** 复制时以 b 为来源、b2 为目标，区段由传入的偏移与长度确定。 */
     public static byte [] toBytesBinary(String in) {
         // this may be bigger than we need, but let's be safe.
         byte [] b = new byte[in.length()];
@@ -603,6 +616,7 @@ public class BytesTools {
     }
 
     /**
+     * 完成上述计算后以 {@code b[0] != (byte) 0} 作为此路径的返回值。
      * Reverses {@link #toBytes(boolean)}
      * @param b array
      * @return True or false.
@@ -615,6 +629,7 @@ public class BytesTools {
     }
 
     /**
+     * 在 UnsafeRowGrouper.mergAvg 中可查到这里的实参和返回后的处理。
      * Convert a long value to a byte array using big-endian.
      *
      * @param val value to convert
@@ -702,6 +717,9 @@ public class BytesTools {
         enum PureJavaComparer implements Comparer<byte[]> {
             INSTANCE;
 
+            /**
+             * {@code buffer1 == buffer2 && offset1 == offset2 && length1 == length2} 成立时直接返回 {@code 0}，其余输入继续走后面的分支。
+             */
             @Override
             public int compareTo(byte[] buffer1, int offset1, int length1,
                                  byte[] buffer2, int offset2, int length2) {
@@ -727,6 +745,7 @@ public class BytesTools {
     }
 
     /**
+     * 对象相等性检查中，{@code left == right} 成立时直接返回 {@code true}，其余输入继续走后面的分支。
      * @param left left operand
      * @param right right operand
      * @return True if equal
@@ -747,6 +766,9 @@ public class BytesTools {
         return compareTo(left, right) == 0;
     }
 
+    /**
+     * 对象相等性检查中，{@code left == right && leftOffset == rightOffset && leftLen == rightLen} 成立时直接返回 {@code true}，其余输入继续走后面的分支。
+     */
     public static boolean equals(final byte[] left, int leftOffset, int leftLen,
                                  final byte[] right, int rightOffset, int rightLen) {
         // short circuit case
@@ -774,6 +796,7 @@ public class BytesTools {
 
 
     /**
+     * 对象相等性检查中，{@code a == null} 成立时直接返回 {@code buf == null}，其余输入继续走后面的分支。
      * @param a left operand
      * @param buf right operand
      * @return True if equal
@@ -807,6 +830,7 @@ public class BytesTools {
 
 
     /**
+     * 复制时以 a 为来源、result 为目标，区段由传入的偏移与长度确定。
      * @param a first third
      * @param b second third
      * @param c third third
@@ -863,6 +887,7 @@ public class BytesTools {
     }
 
     /**
+     * 后续调用可在 BytesTools.toBytesBinary 中继续追踪。
      * @param t operands
      * @return Array of binary byte arrays made from passed array of binary strings
      */
@@ -895,6 +920,7 @@ public class BytesTools {
     }
 
 
+    /** 复制时以 a 为来源、b 为目标，区段由传入的偏移与长度确定。 */
     public static byte [] paddingInt(byte [] a){
 
         if(a == null){

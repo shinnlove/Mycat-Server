@@ -27,6 +27,7 @@ import com.alibaba.druid.sql.ast.statement.*;
 import com.alibaba.druid.sql.ast.expr.*;
 import com.alibaba.druid.sql.ast.*;
 /**  
+ * 把收到的 SQL 解析为 SequoiaDB 可执行的查询或修改操作，语句种类与具体条件受本实现支持范围约束。
  * 功能详细描述
  * @author sohudo[http://blog.csdn.net/wind520]
  * @create 2014年12月19日 下午6:50:23 
@@ -67,6 +68,10 @@ public class SequoiaSQLParser {
 	     this._params = params;
 	   }
 	   
+	/**
+	 * {@code !(statement instanceof SQLSelectStatement)} 成立时抛出 IllegalArgumentException，调用方从异常路径取得结果。
+	 * 调用处见 SequoiaStatement.executeQuery。
+	 */
 	public SequoiaData query() throws SequoiaSQLException{
         if (!(statement instanceof SQLSelectStatement)) {
         	//return null;
@@ -163,6 +168,10 @@ public class SequoiaSQLParser {
 		return  mongo;		
 	}
 	
+	/**
+	 * {@code statement instanceof SQLInsertStatement} 成立时直接返回 {@code InsertData((SQLInsertStatement)statement)}，其余输入继续走后面的分支。
+	 * 调用处见 SequoiaPreparedStatement.executeUpdate。
+	 */
 	public int executeUpdate() throws SequoiaSQLException {
         if (statement instanceof SQLInsertStatement) {
         	return InsertData((SQLInsertStatement)statement);
@@ -182,6 +191,9 @@ public class SequoiaSQLParser {
 		return 1;
 		
 	}
+	/**
+	 * {@code state.getValues().getValues().size() ==0} 成立时抛出 RuntimeException，调用方从异常路径取得结果。
+	 */
 	private int InsertData(SQLInsertStatement state) {
 		if (state.getValues().getValues().size() ==0 ){
 			throw new RuntimeException("number of  columns error");
@@ -201,6 +213,7 @@ public class SequoiaSQLParser {
 		coll.insert(o);
 		return 1;
 	}
+	/** 后续调用可在 SequoiaSQLParser.parserWhere 中继续追踪。 */
 	private int UpData(SQLUpdateStatement state) {
 		SQLTableSource table=state.getTableSource();
 		DBCollection coll =this._db.getCollection(table.toString());
@@ -218,6 +231,7 @@ public class SequoiaSQLParser {
 		//System.out.println("changs count:"+coll.getStats().size());
 		return 1;		
 	}
+	/** {@code expr==null} 成立时抛出 RuntimeException，调用方从异常路径取得结果。 */
 	private int DeleteDate(SQLDeleteStatement state) {
 		SQLTableSource table=state.getTableSource();
 		DBCollection coll =this._db.getCollection(table.toString());
@@ -257,6 +271,7 @@ public class SequoiaSQLParser {
 		}
 		return 0;		
 	}
+	/** {@code ASC==null} 成立时直接返回 {@code 1}，其余输入继续走后面的分支。 */
 	private int getSQLExprToAsc(SQLOrderingSpecification ASC){
 		if (ASC==null ) {
 			return 1;
@@ -268,6 +283,7 @@ public class SequoiaSQLParser {
 			return 1;		
 		}
 	}	
+	/** 完成上述计算后以 {@code buffer.toString()} 作为此路径的返回值。 */
 	public String remove(String resource,char ch)   
     {   
         StringBuffer buffer=new StringBuffer();   
@@ -283,6 +299,9 @@ public class SequoiaSQLParser {
         } 
         return buffer.toString();   
     }  
+	/**
+	 * {@code expr instanceof SQLIntegerExpr} 成立时直接返回 {@code ((SQLIntegerExpr)expr).getNumber().intValue()}，其余输入继续走后面的分支。
+	 */
 	private Object getExpValue(SQLExpr expr){
 		if (expr instanceof SQLIntegerExpr){
 			return ((SQLIntegerExpr)expr).getNumber().intValue();
@@ -306,6 +325,7 @@ public class SequoiaSQLParser {
 		return expr;
 		
 	}
+	/** 完成上述计算后以 {@code expr.getMethodName()+"("+field+")"} 作为此路径的返回值。 */
 	private String getExprFieldName(SQLAggregateExpr expr){
 		String field="";
 		for (SQLExpr item :expr.getArguments()){
@@ -321,6 +341,7 @@ public class SequoiaSQLParser {
 	private String getFieldName(SQLSelectItem item){
 		return item.toString();
 	}	
+	/** 递归处理 WHERE 表达式节点，将关系或布尔条件转换成适配器使用的文档查询条件。 */
 	private BSONObject parserWhere(SQLExpr expr){
 	    BasicBSONObject o = new BasicBSONObject();
 	    parserWhere(expr,o);
@@ -354,6 +375,7 @@ public class SequoiaSQLParser {
 	    
 	}
 	
+	/** 后续调用可在 SequoiaSQLParser.parserDBObject 中继续追踪。 */
 	@SuppressWarnings("unused")
 	private void opSQLExpr(SQLBinaryOpExpr expr,BasicBSONObject o) {
 		   SQLExpr exprL=expr.getLeft();
@@ -389,6 +411,7 @@ public class SequoiaSQLParser {
 			  }
 		   }		
 	}
+	/** 递归处理 WHERE 表达式节点，将关系或布尔条件转换成适配器使用的文档查询条件。 */
 	private void parserWhere(SQLExpr aexpr,BasicBSONObject o){   
 	     if(aexpr instanceof SQLBinaryOpExpr){
 		   SQLBinaryOpExpr expr=(SQLBinaryOpExpr)aexpr;  

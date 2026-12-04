@@ -3,6 +3,7 @@ package io.mycat.memory.unsafe.memory.mm;
 import javax.annotation.concurrent.GuardedBy;
 
 /**
+ * 从 MemoryManager 的构造器 可以跟到这里的 incrementPoolSize 调用。
  * Manages bookkeeping for an adjustable-sized region of memory. This class is internal to
  * the [[MemoryManager]]. See subclasses for more details.
  *

@@ -14,6 +14,7 @@ import io.mycat.memory.unsafe.utils.MycatPropertyConf;
 import org.apache.log4j.Logger;
 
 /**
+ * 从 MycatServer.startup 可以跟到这里的构造过程。
  * Created by zagnix on 2016/6/2.
  * Mycat内存管理工具类
  * 规划为三部分内存:结果集处理内存,系统预留内存,网络处理内存
@@ -46,6 +47,7 @@ public class MyCatMemory {
 	private final SystemConfig system;
 
 
+	/** 后续调用可在 JavaUtils.bytesToString2 中继续追踪。 */
 	public MyCatMemory(SystemConfig system,long totalNetWorkBufferSize) throws NoSuchFieldException, IllegalAccessException {
 
 		this.system = system;
@@ -133,6 +135,9 @@ public class MyCatMemory {
 	}
 
 
+	/**
+	 * 构造时保留 system、systemReserveBufferSize、memoryPageSize、spillsFileBufferSize，这些值随同一实例传给后续操作。
+	 */
 	@VisibleForTesting
 	public MyCatMemory() throws NoSuchFieldException, IllegalAccessException {
 		this.system = null;
@@ -174,6 +179,7 @@ public class MyCatMemory {
 
 	}
 
+		/** 在 DataNodeMergeManager 的构造器 中读取 conf，可从该调用定位这一状态的使用时机。 */
 		public MycatPropertyConf getConf() {
 		return conf;
 	}
@@ -182,14 +188,23 @@ public class MyCatMemory {
 		return resultSetBufferSize;
 	}
 
+	/**
+	 * 在 DataNodeMergeManager 的构造器 中读取 resultMergeMemoryManager，可从该调用定位这一状态的使用时机。
+	 */
 	public MemoryManager getResultMergeMemoryManager() {
 		return resultMergeMemoryManager;
 	}
 
+	/**
+	 * 在 UnsafeFixedWidthAggregationMap.destructAndCreateExternalSorter 中读取 serializerManager，可从该调用定位这一状态的使用时机。
+	 */
 	public SerializerManager getSerializerManager() {
 		return serializerManager;
 	}
 
+	/**
+	 * 在 UnsafeFixedWidthAggregationMap.destructAndCreateExternalSorter 中读取 blockManager，可从该调用定位这一状态的使用时机。
+	 */
 	public DataNodeDiskManager getBlockManager() {
 		return blockManager;
 	}

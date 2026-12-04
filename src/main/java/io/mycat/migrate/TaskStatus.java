@@ -3,6 +3,7 @@ package io.mycat.migrate;
 import java.io.Serializable;
 
 /**
+ * 从 SqlExecuteListener.pushMsgToZK 可以跟到这里的 setStatus 调用。
  * Created by nange on 2016/12/7.
  */
 public class TaskStatus implements Serializable {
@@ -16,6 +17,7 @@ public class TaskStatus implements Serializable {
         return status;
     }
 
+    /** SqlExecuteListener.pushMsgToZK 会在此写入 status，随后按当前对象的生命周期保存。 */
     public void setStatus(int status) {
         this.status = status;
     }
@@ -24,6 +26,7 @@ public class TaskStatus implements Serializable {
         return msg;
     }
 
+    /** SqlExecuteListener.pushMsgToZK 会在此写入 msg，随后按当前对象的生命周期保存。 */
     public void setMsg(String msg) {
         this.msg = msg;
     }
@@ -32,6 +35,7 @@ public class TaskStatus implements Serializable {
         return binlogFile;
     }
 
+    /** MigrateDumpRunner.pushMsgToZK 会在此写入 binlogFile，随后按当前对象的生命周期保存。 */
     public void setBinlogFile(String binlogFile) {
         this.binlogFile = binlogFile;
     }
@@ -40,6 +44,7 @@ public class TaskStatus implements Serializable {
         return pos;
     }
 
+    /** MigrateDumpRunner.pushMsgToZK 会在此写入 pos，随后按当前对象的生命周期保存。 */
     public void setPos(long pos) {
         this.pos = pos;
     }

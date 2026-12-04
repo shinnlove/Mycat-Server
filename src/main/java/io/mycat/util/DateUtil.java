@@ -7,6 +7,7 @@ import org.joda.time.DateTime;
 import org.joda.time.format.DateTimeFormat;
 
 /**
+ * 从 ByteUtil.getBytesFromDate 可以跟到这里的 getYear 调用。
  * 使用joda解析date,可以得到date的year,month,day等字段值
  * @author CrazyPig
  *

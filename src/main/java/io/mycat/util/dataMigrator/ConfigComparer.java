@@ -25,6 +25,7 @@ import io.mycat.config.util.ConfigException;
 import io.mycat.route.function.AbstractPartitionAlgorithm;
 
 /**
+ * 从 DataMigrator 的构造器 可以跟到这里的构造过程。
  * 数据迁移新旧配置文件加载、对比
  * @author haonan108
  *
@@ -69,6 +70,7 @@ public class ConfigComparer {
 		loadTablesFile();
 	}
 	
+	/** 在 DataMigrator 的构造器 中读取 migratorTables，可从该调用定位这一状态的使用时机。 */
 	public List<TableMigrateInfo> getMigratorTables(){
 		return migratorTables;
 	}
@@ -98,6 +100,7 @@ public class ConfigComparer {
 	}
 	
 	
+	/** 配置或映射文件经类加载器资源路径寻找，排查缺文件时应核对运行时 classpath。 */
 	private void loadTablesFile() throws Exception{
 		Properties pro = new Properties();
 		if(!isAwaysUseMaster){
@@ -127,6 +130,9 @@ public class ConfigComparer {
 	
 	/*
 	 * 加载迁移表信息，tables大小为0表示迁移schema下所有表
+	 */
+	/**
+	 * {@code !DataMigratorUtil.isKeyExistIgnoreCase(oldSchemas, schemaName)} 成立时抛出 ConfigException，调用方从异常路径取得结果。
 	 */
 	private void loadMigratorTables(String schemaName,String[] tables){
 		if(!DataMigratorUtil.isKeyExistIgnoreCase(oldSchemas, schemaName)){
@@ -163,6 +169,7 @@ public class ConfigComparer {
 	
 	
 	
+	/** 从表规则取回启动时绑定的算法实例，计算的是表内节点位置。 */
 	private void loadMigratorTable(TableConfig oldTable,TableConfig newTable,String schemaName,String tableName){
 		//禁止配置非拆分表
 		if(oldTable == null || newTable == null){

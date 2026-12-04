@@ -18,6 +18,7 @@ import io.mycat.route.parser.druid.MycatSchemaStatVisitor;
 import io.mycat.server.parser.ServerParse;
 
 /**
+ * 从 ReloadQueryCf.execute 可以跟到这里的 setCf 调用。
  * 特定 SQL 查询条件的统计分析
  * --------------------------------------------------
  * 
@@ -56,11 +57,13 @@ public class QueryConditionAnalyzer implements QueryResultListener {
     
     private QueryConditionAnalyzer() {}
     
+    /** 在 ReloadQueryCf.execute 中读取 instance，可从该调用定位这一状态的使用时机。 */
     public static QueryConditionAnalyzer getInstance() {
         return instance;
     }  
     
 	
+	/** 后续调用可在 QueryConditionAnalyzer.parseConditionValues 中继续追踪。 */
 	@Override
 	public void onQueryResult(QueryResult queryResult) {
 		
@@ -98,6 +101,7 @@ public class QueryConditionAnalyzer implements QueryResultListener {
 //		}
 	}
 	
+	/** 这段逻辑需要协调共享状态，进入和退出临界区的边界由同一把锁确定。 对应调用见 ReloadQueryCf.execute。 */
 	public boolean setCf(String cf) {
 		
 		boolean isOk = false;
@@ -162,6 +166,7 @@ public class QueryConditionAnalyzer implements QueryResultListener {
 		}
 		
 		/**
+		 * 后续调用可在 QueryConditionAnalyzer.fixName 中继续追踪。
 		 * 解析 SQL 获取指定表及条件列的值
 		 * 
 		 * @param sql

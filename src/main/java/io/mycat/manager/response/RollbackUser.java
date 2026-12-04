@@ -30,12 +30,17 @@ import io.mycat.manager.ManagerConnection;
 import io.mycat.net.mysql.OkPacket;
 
 /**
+ * 从 RollbackHandler.handle 可以跟到这里的 execute 调用。
  * @author mycat
  */
 public final class RollbackUser {
 
     private static final Logger logger = LoggerFactory.getLogger(RollbackUser.class);
 
+    /**
+     * 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。
+     * 对应调用见 RollbackHandler.handle。
+     */
     public static void execute(ManagerConnection c) {
         boolean status = false;
         if (status) {

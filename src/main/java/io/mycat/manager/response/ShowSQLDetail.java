@@ -38,6 +38,8 @@ import io.mycat.util.LongUtil;
 import io.mycat.util.StringUtil;
 
 /**
+ * 管理端口查询响应的列布局由本类定义。
+ * 返回字段包括 DATA_SOURCE、EXECUTE、TIME、LAST_EXECUTE_TIMESTAMP、LAST_TIME，行数据按相同次序编码。
  * 查询指定SQL在各个pool中的执行情况
  * 
  * @author mycat
@@ -75,6 +77,7 @@ public final class ShowSQLDetail {
         eof.packetId = ++packetId;
     }
 
+    /** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
     public static void execute(ManagerConnection c, long sql) {
         ByteBuffer buffer = c.allocate();
 
@@ -106,6 +109,7 @@ public final class ShowSQLDetail {
         c.write(buffer);
     }
 
+    /** 按结果头中 DATA_SOURCE、EXECUTE、TIME 等字段的原有顺序组装行值。字段定义与行值需要按位置对应。 */
     private static RowDataPacket getRow(long sql, String charset) {
         RowDataPacket row = new RowDataPacket(FIELD_COUNT);
         row.add("mysql_1".getBytes());

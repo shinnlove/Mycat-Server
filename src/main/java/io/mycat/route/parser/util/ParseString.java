@@ -30,6 +30,7 @@ public final class ParseString {
 
     private static final byte[] EMPTY_BYTE_ARRAY = new byte[0];
 
+    /** 解析 SQL 中十六进制表示的字节数据，按高、低半字节合并。非法十六进制字符走异常分支。 */
     public static byte[] hexString2Bytes(char[] hexString, int offset, int length) {
         if (hexString == null) {
             return null;

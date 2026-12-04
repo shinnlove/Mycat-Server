@@ -41,6 +41,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
+ * 从 XMLSchemaLoader.loadTable 可以跟到这里的 copyObject 调用。
  * @author mycat
  */
 public final class ObjectUtil {
@@ -71,6 +72,7 @@ public final class ObjectUtil {
     }
 
     
+	/** 在 XMLSchemaLoader.loadTable 中可查到这里的实参和返回后的处理。 */
 	public static Object copyObject(Object object) {
 		ByteArrayOutputStream b = new ByteArrayOutputStream();
 		ObjectOutputStream s = null;
@@ -88,6 +90,7 @@ public final class ObjectUtil {
 	}
 	
     /**
+     * 对象相等性检查中，{@code array1 == array2} 成立时直接返回 {@code true}，其余输入继续走后面的分支。
      * 递归地比较两个数组是否相同，支持多维数组。
      * <p>
      * 如果比较的对象不是数组，则此方法的结果同<code>ObjectUtil.equals</code>。
@@ -258,6 +261,7 @@ public final class ObjectUtil {
     }
 
 
+    /** 调用现场见 DruidSelectParser.parseAggGroupCommon，可从那里追踪本次操作所处的流程。 */
     public static void copyProperties(Object fromObj, Object toObj) {
         Class<? extends Object> fromClass = fromObj.getClass();
         Class<? extends Object> toClass = toObj.getClass();

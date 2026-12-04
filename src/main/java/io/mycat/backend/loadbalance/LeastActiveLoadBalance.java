@@ -28,8 +28,10 @@ import io.mycat.backend.datasource.PhysicalDatasource;
 import java.util.ArrayList;
 import java.util.concurrent.ThreadLocalRandom;
 
+/** 比较候选数据源的活动连接数量，负载相同时再按实现的权重或随机选择。 */
 public class LeastActiveLoadBalance implements LoadBalance {
 
+    /** 先挑出活动连接数最少的一组候选，平局时再按权重或随机方式选其中一个实例。 */
     @Override
     public PhysicalDatasource doSelect(String hostName, ArrayList<PhysicalDatasource> okSources) {
         boolean sameWeight = true;

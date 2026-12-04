@@ -28,6 +28,7 @@ import io.mycat.route.parser.util.ParseUtil;
 import io.mycat.util.SplitUtil;
 
 /**
+ * 识别管理协议中的 SWITCH 命令分支及关键字边界，将整型分类结果交给对应命令处理器。
  * @author mycat
  */
 public final class ManagerParseSwitch {
@@ -35,6 +36,7 @@ public final class ManagerParseSwitch {
     public static final int OTHER = -1;
     public static final int DATASOURCE = 1;
 
+    /** 后续调用可在 ParseUtil.comment 中继续追踪。 */
     public static int parse(String stmt, int offset) {
         int i = offset;
         for (; i < stmt.length(); i++) {
@@ -54,6 +56,7 @@ public final class ManagerParseSwitch {
         return OTHER;
     }
 
+    /** 可从 SwitchDataSource.response 跟到本方法，继续追踪 SplitUtil.split 可以看到下一级处理。 */
     public static Pair<String[], Integer> getPair(String stmt) {
         int offset = stmt.indexOf("@@");
         String s = stmt.substring(offset + 12).trim();
@@ -69,6 +72,7 @@ public final class ManagerParseSwitch {
     }
 
     // DATASOURCE
+    /** 按当前偏移继续匹配关键字，对应分支返回 DATASOURCE。遇到未识别的拼写或边界则返回 OTHER。 */
     static int switch2Check(String stmt, int offset) {
         if (stmt.length() > ++offset && stmt.charAt(offset) == '@'
                 && stmt.length() > offset + 10) {

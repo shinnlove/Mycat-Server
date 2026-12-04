@@ -53,6 +53,7 @@ import static io.mycat.server.parser.ServerParseSet.XA_FLAG_OFF;
 import static io.mycat.server.parser.ServerParseSet.XA_FLAG_ON;
 
 /**
+ * 从 ServerQueryHandler.query 可以跟到这里的 handle 调用。
  * SET 语句处理
  * 
  * @author mycat
@@ -64,6 +65,10 @@ public final class SetHandler {
 	
 	private static final byte[] AC_OFF = new byte[] { 7, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0 };
 		
+	/**
+	 * 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。
+	 * 对应调用见 ServerQueryHandler.query。
+	 */
 	public static void handle(String stmt, ServerConnection c, int offset) {
 		// System.out.println("SetHandler: "+stmt);
 		int rs = ServerParseSet.parse(stmt, offset);

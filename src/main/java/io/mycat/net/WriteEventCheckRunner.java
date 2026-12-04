@@ -12,6 +12,7 @@ public class WriteEventCheckRunner implements Runnable {
 		return finshed;
 	}
 
+	/** 在本次处理中把 finshed 置为 {@code false}，再将 finshed 更新为 {@code true}。 */
 	@Override
 	public void run() {
 		finshed = false;

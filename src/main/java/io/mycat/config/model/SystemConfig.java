@@ -29,6 +29,8 @@ import java.io.IOException;
 import io.mycat.config.Isolations;
 
 /**
+ * 接收 server.xml 中的系统属性，影响监听、执行线程、缓冲池和路由策略。
+ * 属性的 Java 默认值与 XML 覆盖值需要结合查看。
  * 系统基础配置项
  *
  * @author mycat
@@ -273,10 +275,14 @@ public final class SystemConfig {
 		return defaultSqlParser;
 	}
 
+	/** 更新启动时用来选择路由策略的解析器名。 */
 	public void setDefaultSqlParser(String defaultSqlParser) {
 		this.defaultSqlParser = defaultSqlParser;
 	}
 
+	/**
+	 * 构造时保留 serverPort、managerPort、charset、processors、bufferPoolPageSize，这些值随同一实例传给后续操作。
+	 */
 	public SystemConfig() {
 		this.serverPort = DEFAULT_PORT;
 		this.managerPort = DEFAULT_MANAGER_PORT;
@@ -329,86 +335,121 @@ public final class SystemConfig {
         this.writeQueueRecoverThreshold = 512;
 	}
 
+	/**
+	 * 配置属性 maxPreparedStmtCount 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setMaxPreparedStmtCount(int maxPreparedStmtCount){
 		this.maxPreparedStmtCount = maxPreparedStmtCount;
 	}
 
+	/**
+	 * 在 ServerConnectionFactory.getConnection 中读取 maxPreparedStmtCount，可从该调用定位这一状态的使用时机。
+	 */
 	public int getMaxPreparedStmtCount(){
 		return this.maxPreparedStmtCount;
 	}
 
+	/** 在 MyCatMemory 的构造器 中读取 dataNodeSortedTempDir，可从该调用定位这一状态的使用时机。 */
 	public String getDataNodeSortedTempDir() {
 		return dataNodeSortedTempDir;
 	}
 
+	/** 读取是否启用堆外结果归并路径。 */
 	public int getUseOffHeapForMerge() {
 		return useOffHeapForMerge;
 	}
 
+	/** 更新是否启用堆外结果归并路径。 */
 	public void setUseOffHeapForMerge(int useOffHeapForMerge) {
 		this.useOffHeapForMerge = useOffHeapForMerge;
 	}
 
+	/** 在 MyCatMemory 的构造器 中读取 memoryPageSize，可从该调用定位这一状态的使用时机。 */
 	public String getMemoryPageSize() {
 		return memoryPageSize;
 	}
 
+	/** 配置属性 memoryPageSize 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setMemoryPageSize(String memoryPageSize) {
 		this.memoryPageSize = memoryPageSize;
 	}
 
+	/** 在 MyCatMemory 的构造器 中读取 spillsFileBufferSize，可从该调用定位这一状态的使用时机。 */
 	public String getSpillsFileBufferSize() {
 		return spillsFileBufferSize;
 	}
 
+	/**
+	 * 配置属性 spillsFileBufferSize 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setSpillsFileBufferSize(String spillsFileBufferSize) {
 		this.spillsFileBufferSize = spillsFileBufferSize;
 	}
 
+	/** 在 DataMergeService.onRowMetaData 中读取 useStreamOutput，可从该调用定位这一状态的使用时机。 */
 	public int getUseStreamOutput() {
 		return useStreamOutput;
 	}
 
+	/** 配置属性 useStreamOutput 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setUseStreamOutput(int useStreamOutput) {
 		this.useStreamOutput = useStreamOutput;
 	}
 
+	/** 在 MyCatMemory 的构造器 中读取 systemReserveMemorySize，可从该调用定位这一状态的使用时机。 */
 	public String getSystemReserveMemorySize() {
 		return systemReserveMemorySize;
 	}
 
+	/**
+	 * 配置属性 systemReserveMemorySize 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setSystemReserveMemorySize(String systemReserveMemorySize) {
 		this.systemReserveMemorySize = systemReserveMemorySize;
 	}
 
+	/** 在 MycatServer.isUseZkSwitch 中读取 useZKSwitch，可从该调用定位这一状态的使用时机。 */
 	public boolean isUseZKSwitch() {
 		return useZKSwitch;
 	}
 
+	/** 配置属性 useZKSwitch 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setUseZKSwitch(boolean useZKSwitch) {
 		this.useZKSwitch = useZKSwitch;
 	}
 
+	/** 在 FileSystemRepository.init 中读取 XARecoveryLogBaseDir，可从该调用定位这一状态的使用时机。 */
 	public String getXARecoveryLogBaseDir() {
 		return XARecoveryLogBaseDir;
 	}
 
+	/**
+	 * 配置属性 xARecoveryLogBaseDir 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setXARecoveryLogBaseDir(String XARecoveryLogBaseDir) {
 		this.XARecoveryLogBaseDir = XARecoveryLogBaseDir;
 	}
 
+	/**
+	 * 在 FileSystemRepository.init 中读取 XARecoveryLogBaseName，可从该调用定位这一状态的使用时机。
+	 */
 	public String getXARecoveryLogBaseName() {
 		return XARecoveryLogBaseName;
 	}
 
+	/**
+	 * 配置属性 xARecoveryLogBaseName 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setXARecoveryLogBaseName(String XARecoveryLogBaseName) {
 		this.XARecoveryLogBaseName = XARecoveryLogBaseName;
 	}
 
+	/** 在 MycatServer.startup 中读取 useGlobleTableCheck，可从该调用定位这一状态的使用时机。 */
 	public int getUseGlobleTableCheck() {
 		return useGlobleTableCheck;
 	}
 
+	/** 配置属性 useGlobleTableCheck 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setUseGlobleTableCheck(int useGlobleTableCheck) {
 		this.useGlobleTableCheck = useGlobleTableCheck;
 	}
@@ -417,46 +458,61 @@ public final class SystemConfig {
 		return glableTableCheckPeriod;
 	}
 
+	/**
+	 * 配置属性 glableTableCheckPeriod 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setGlableTableCheckPeriod(long glableTableCheckPeriod) {
 		this.glableTableCheckPeriod = glableTableCheckPeriod;
 	}
 
+	/** 在 MycatServer 的构造器 中读取 sqlInterceptor，可从该调用定位这一状态的使用时机。 */
 	public String getSqlInterceptor() {
 		return sqlInterceptor;
 	}
 
+	/** 配置属性 sqlInterceptor 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setSqlInterceptor(String sqlInterceptor) {
 		this.sqlInterceptor = sqlInterceptor;
 	}
 
+	/** 在 ConfigInitializer 的构造器 中读取 sequenceHandlerType，可从该调用定位这一状态的使用时机。 */
 	public int getSequenceHandlerType() {
 		return sequenceHandlerType;
 	}
 
+	/** 配置属性 sequenceHandlerType 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setSequenceHandlerType(int sequenceHandlerType) {
 		this.sequenceHandlerType = sequenceHandlerType;
 	}
 
+	/** 在 ShowSysParam.execute 中读取 packetHeaderSize，可从该调用定位这一状态的使用时机。 */
 	public int getPacketHeaderSize() {
 		return packetHeaderSize;
 	}
 
+	/** 配置属性 packetHeaderSize 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setPacketHeaderSize(int packetHeaderSize) {
 		this.packetHeaderSize = packetHeaderSize;
 	}
 
+	/** 在 ShowSysParam.execute 中读取 maxPacketSize，可从该调用定位这一状态的使用时机。 */
 	public int getMaxPacketSize() {
 		return maxPacketSize;
 	}
 
+	/** 在 MycatServer 的构造器 中读取 catletClassCheckSeconds，可从该调用定位这一状态的使用时机。 */
 	public int getCatletClassCheckSeconds() {
 		return catletClassCheckSeconds;
 	}
 
+	/**
+	 * 配置属性 catletClassCheckSeconds 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setCatletClassCheckSeconds(int catletClassCheckSeconds) {
 		this.catletClassCheckSeconds = catletClassCheckSeconds;
 	}
 
+	/** 配置属性 maxPacketSize 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setMaxPacketSize(int maxPacketSize) {
 		this.maxPacketSize = maxPacketSize;
 	}
@@ -465,14 +521,17 @@ public final class SystemConfig {
 		return frontWriteQueueSize;
 	}
 
+	/** 配置属性 frontWriteQueueSize 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setFrontWriteQueueSize(int frontWriteQueueSize) {
 		this.frontWriteQueueSize = frontWriteQueueSize;
 	}
 
+	/** 读取前端业务和管理监听器绑定的地址。 */
 	public String getBindIp() {
 		return bindIp;
 	}
 
+	/** 更新前端业务和管理监听器绑定的地址。 */
 	public void setBindIp(String bindIp) {
 		this.bindIp = bindIp;
 	}
@@ -481,10 +540,12 @@ public final class SystemConfig {
 		return defaultMaxLimit;
 	}
 
+	/** 配置属性 defaultMaxLimit 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setDefaultMaxLimit(int defaultMaxLimit) {
 		this.defaultMaxLimit = defaultMaxLimit;
 	}
 
+	/** 在 MycatServer 的构造器 中可查到这里的实参和返回后的处理。 */
 	public static String getHomePath() {
 		String home = System.getProperty(SystemConfig.SYS_HOME);
 		if (home != null
@@ -525,65 +586,80 @@ public final class SystemConfig {
 		return useSqlStat;
 	}
 	
+	/** 更新是否收集 SQL 执行统计的开关。 */
 	public void setUseSqlStat(int useSqlStat) 
 	{
 		this.useSqlStat = useSqlStat;
 	}
 
+	/** 在 MySQLConnection.initClientFlags 中读取 useCompression，可从该调用定位这一状态的使用时机。 */
 	public int getUseCompression()
 	{
 		return useCompression;
 	}
 
+	/** 配置属性 useCompression 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setUseCompression(int useCompression)
 	{
 		this.useCompression = useCompression;
 	}
 
+	/** 在 ShowSysParam.execute 中读取 charset，可从该调用定位这一状态的使用时机。 */
 	public String getCharset() {
 		return charset;
 	}
 
+	/** 配置属性 charset 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setCharset(String charset) {
 		this.charset = charset;
 	}
 
+	/** 在 XMLServerLoader.loadSystem 中读取 fakeMySQLVersion，可从该调用定位这一状态的使用时机。 */
 	public String getFakeMySQLVersion() {
 		return fakeMySQLVersion;
 	}
 
+	/** 配置属性 fakeMySQLVersion 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setFakeMySQLVersion(String mysqlVersion) {
 		this.fakeMySQLVersion = mysqlVersion;
 	}
 
+	/** 读取应用使用 MySQL 客户端连接代理的业务端口。 */
 	public int getServerPort() {
 		return serverPort;
 	}
 
+	/** 更新应用使用 MySQL 客户端连接代理的业务端口。 */
 	public void setServerPort(int serverPort) {
 		this.serverPort = serverPort;
 	}
 
+	/** 读取接收代理管理命令的独立监听端口。 */
 	public int getManagerPort() {
 		return managerPort;
 	}
 
+	/** 更新接收代理管理命令的独立监听端口。 */
 	public void setManagerPort(int managerPort) {
 		this.managerPort = managerPort;
 	}
 
+	/** 读取启动时创建的网络处理器数量。 */
 	public int getProcessors() {
 		return processors;
 	}
 
+	/** 更新启动时创建的网络处理器数量。 */
 	public void setProcessors(int processors) {
 		this.processors = processors;
 	}
 
+	/** 读取业务工作线程池的配置大小。 */
 	public int getProcessorExecutor() {
 		return processorExecutor;
 	}
 
+	/** 更新业务工作线程池的配置大小。 */
 	public void setProcessorExecutor(int processorExecutor) {
 		this.processorExecutor = processorExecutor;
 	}
@@ -592,86 +668,123 @@ public final class SystemConfig {
 		return managerExecutor;
 	}
 
+	/** 配置属性 managerExecutor 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setManagerExecutor(int managerExecutor) {
 		this.managerExecutor = managerExecutor;
 	}
 
+	/** 在 MycatServer.startup 中读取 timerExecutor，可从该调用定位这一状态的使用时机。 */
 	public int getTimerExecutor() {
 		return timerExecutor;
 	}
 
+	/** 配置属性 timerExecutor 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setTimerExecutor(int timerExecutor) {
 		this.timerExecutor = timerExecutor;
 	}
 
+	/** 在 MycatServer.startup 中读取 serverBacklog，可从该调用定位这一状态的使用时机。 */
 	public int getServerBacklog() {
 		return serverBacklog;
 	}
 
+	/** 配置属性 serverBacklog 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setServerBacklog(int serverBacklog) {
 		this.serverBacklog = serverBacklog;
 	}
 
+	/** 读取空闲检查使用的超时设置。 */
 	public long getIdleTimeout() {
 		return idleTimeout;
 	}
 
+	/** 更新空闲检查使用的超时设置。 */
 	public void setIdleTimeout(long idleTimeout) {
 		this.idleTimeout = idleTimeout;
 	}
 
+	/**
+	 * 在 ServerConnectionFactory.getConnection 中读取 authTimeout，可从该调用定位这一状态的使用时机。
+	 */
 	public long getAuthTimeout() {
 		return authTimeout;
 	}
 
+	/** 配置属性 authTimeout 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setAuthTimeout(long authTimeout) {
 		this.authTimeout = authTimeout;
 	}
 
+	/** 在 MycatServer.startup 中读取 processorCheckPeriod，可从该调用定位这一状态的使用时机。 */
 	public long getProcessorCheckPeriod() {
 		return processorCheckPeriod;
 	}
 
+	/**
+	 * 配置属性 processorCheckPeriod 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setProcessorCheckPeriod(long processorCheckPeriod) {
 		this.processorCheckPeriod = processorCheckPeriod;
 	}
 
+	/** 在 MycatServer.startup 中读取 dataNodeIdleCheckPeriod，可从该调用定位这一状态的使用时机。 */
 	public long getDataNodeIdleCheckPeriod() {
 		return dataNodeIdleCheckPeriod;
 	}
 
+	/**
+	 * 配置属性 dataNodeIdleCheckPeriod 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setDataNodeIdleCheckPeriod(long dataNodeIdleCheckPeriod) {
 		this.dataNodeIdleCheckPeriod = dataNodeIdleCheckPeriod;
 	}
 
+	/** 在 MycatServer.startup 中读取 dataNodeHeartbeatPeriod，可从该调用定位这一状态的使用时机。 */
 	public long getDataNodeHeartbeatPeriod() {
 		return dataNodeHeartbeatPeriod;
 	}
 
+	/**
+	 * 配置属性 dataNodeHeartbeatPeriod 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setDataNodeHeartbeatPeriod(long dataNodeHeartbeatPeriod) {
 		this.dataNodeHeartbeatPeriod = dataNodeHeartbeatPeriod;
 	}
 
+	/**
+	 * 在 MycatPrivileges.getPassword 中读取 clusterHeartbeatUser，可从该调用定位这一状态的使用时机。
+	 */
 	public String getClusterHeartbeatUser() {
 		return clusterHeartbeatUser;
 	}
 
+	/**
+	 * 配置属性 clusterHeartbeatUser 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setClusterHeartbeatUser(String clusterHeartbeatUser) {
 		this.clusterHeartbeatUser = clusterHeartbeatUser;
 	}
 
+	/** 在 NIOProcessor.backendCheck 中读取 sqlExecuteTimeout，可从该调用定位这一状态的使用时机。 */
 	public long getSqlExecuteTimeout() {
 		return sqlExecuteTimeout;
 	}
 
+	/** 配置属性 sqlExecuteTimeout 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setSqlExecuteTimeout(long sqlExecuteTimeout) {
 		this.sqlExecuteTimeout = sqlExecuteTimeout;
 	}
 
+	/**
+	 * 在 MycatPrivileges.getPassword 中读取 clusterHeartbeatPass，可从该调用定位这一状态的使用时机。
+	 */
 	public String getClusterHeartbeatPass() {
 		return clusterHeartbeatPass;
 	}
 
+	/**
+	 * 配置属性 clusterHeartbeatPass 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setClusterHeartbeatPass(String clusterHeartbeatPass) {
 		this.clusterHeartbeatPass = clusterHeartbeatPass;
 	}
@@ -680,6 +793,9 @@ public final class SystemConfig {
 		return clusterHeartbeatPeriod;
 	}
 
+	/**
+	 * 配置属性 clusterHeartbeatPeriod 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setClusterHeartbeatPeriod(long clusterHeartbeatPeriod) {
 		this.clusterHeartbeatPeriod = clusterHeartbeatPeriod;
 	}
@@ -688,22 +804,29 @@ public final class SystemConfig {
 		return clusterHeartbeatTimeout;
 	}
 
+	/**
+	 * 配置属性 clusterHeartbeatTimeout 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setClusterHeartbeatTimeout(long clusterHeartbeatTimeout) {
 		this.clusterHeartbeatTimeout = clusterHeartbeatTimeout;
 	}
 
+	/** 读取前端套接字的接收缓冲设置。 */
 	public int getFrontsocketsorcvbuf() {
 		return frontSocketSoRcvbuf;
 	}
 
+	/** 读取前端套接字的发送缓冲设置。 */
 	public int getFrontsocketsosndbuf() {
 		return frontSocketSoSndbuf;
 	}
 
+	/** 读取后端套接字的接收缓冲设置。 */
 	public int getBacksocketsorcvbuf() {
 		return backSocketSoRcvbuf;
 	}
 
+	/** 读取后端套接字的发送缓冲设置。 */
 	public int getBacksocketsosndbuf() {
 		return backSocketSoSndbuf;
 	}
@@ -712,14 +835,19 @@ public final class SystemConfig {
 		return clusterHeartbeatRetry;
 	}
 
+	/**
+	 * 配置属性 clusterHeartbeatRetry 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setClusterHeartbeatRetry(int clusterHeartbeatRetry) {
 		this.clusterHeartbeatRetry = clusterHeartbeatRetry;
 	}
 
+	/** 读取同后端连接同步的事务隔离级别。 */
 	public int getTxIsolation() {
 		return txIsolation;
 	}
 
+	/** 更新同后端连接同步的事务隔离级别。 */
 	public void setTxIsolation(int txIsolation) {
 		this.txIsolation = txIsolation;
 	}
@@ -728,31 +856,40 @@ public final class SystemConfig {
 		return parserCommentVersion;
 	}
 
+	/**
+	 * 配置属性 parserCommentVersion 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setParserCommentVersion(int parserCommentVersion) {
 		this.parserCommentVersion = parserCommentVersion;
 	}
 
+	/** 在 MycatServer 的构造器 中读取 sqlRecordCount，可从该调用定位这一状态的使用时机。 */
 	public int getSqlRecordCount() {
 		return sqlRecordCount;
 	}
 
+	/** 配置属性 sqlRecordCount 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setSqlRecordCount(int sqlRecordCount) {
 		this.sqlRecordCount = sqlRecordCount;
 	}
 
 
+	/** 读取缓冲池页内分配单元大小。 */
 	public short getBufferPoolChunkSize() {
 		return bufferPoolChunkSize;
 	}
 
+	/** 更新缓冲池页内分配单元大小。 */
 	public void setBufferPoolChunkSize(short bufferPoolChunkSize) {
 		this.bufferPoolChunkSize = bufferPoolChunkSize;
 	}
 	
+	/** 在 UserStat.update 中读取 maxResultSet，可从该调用定位这一状态的使用时机。 */
 	public int getMaxResultSet() {
 		return maxResultSet;
 	}
 
+	/** 配置属性 maxResultSet 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setMaxResultSet(int maxResultSet) {
 		this.maxResultSet = maxResultSet;
 	}
@@ -761,6 +898,9 @@ public final class SystemConfig {
 		return bigResultSizeSqlCount;
 	}
 
+	/**
+	 * 配置属性 bigResultSizeSqlCount 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setBigResultSizeSqlCount(int bigResultSizeSqlCount) {
 		this.bigResultSizeSqlCount = bigResultSizeSqlCount;
 	}
@@ -769,6 +909,7 @@ public final class SystemConfig {
 		return bufferUsagePercent;
 	}
 
+	/** 配置属性 bufferUsagePercent 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setBufferUsagePercent(int bufferUsagePercent) {
 		this.bufferUsagePercent = bufferUsagePercent;
 	}
@@ -777,30 +918,41 @@ public final class SystemConfig {
 		return flowControlRejectStrategy;
 	}
 
+	/**
+	 * 配置属性 flowControlRejectStrategy 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setFlowControlRejectStrategy(int flowControlRejectStrategy) {
 		this.flowControlRejectStrategy = flowControlRejectStrategy;
 	}
 
+	/** 在 MycatServer.startup 中读取 clearBigSqLResultSetMapMs，可从该调用定位这一状态的使用时机。 */
 	public long getClearBigSqLResultSetMapMs() {
 		return clearBigSqLResultSetMapMs;
 	}
 
+	/**
+	 * 配置属性 clearBigSqLResultSetMapMs 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setClearBigSqLResultSetMapMs(long clearBigSqLResultSetMapMs) {
 		this.clearBigSqLResultSetMapMs = clearBigSqLResultSetMapMs;
 	}
 
+	/** 读取缓冲池每页大小，按字节计。 */
 	public int getBufferPoolPageSize() {
 		return bufferPoolPageSize;
 	}
 
+	/** 更新缓冲池每页大小，按字节计。 */
 	public void setBufferPoolPageSize(int bufferPoolPageSize) {
 		this.bufferPoolPageSize = bufferPoolPageSize;
 	}
 
+	/** 读取缓冲池创建时分配的页数。 */
 	public short getBufferPoolPageNumber() {
 		return bufferPoolPageNumber;
 	}
 
+	/** 更新缓冲池创建时分配的页数。 */
 	public void setBufferPoolPageNumber(short bufferPoolPageNumber) {
 		this.bufferPoolPageNumber = bufferPoolPageNumber;
 	}
@@ -809,6 +961,7 @@ public final class SystemConfig {
 		return frontSocketSoRcvbuf;
 	}
 
+	/** 更新前端套接字的接收缓冲设置。 */
 	public void setFrontSocketSoRcvbuf(int frontSocketSoRcvbuf) {
 		this.frontSocketSoRcvbuf = frontSocketSoRcvbuf;
 	}
@@ -817,6 +970,7 @@ public final class SystemConfig {
 		return frontSocketSoSndbuf;
 	}
 
+	/** 更新前端套接字的发送缓冲设置。 */
 	public void setFrontSocketSoSndbuf(int frontSocketSoSndbuf) {
 		this.frontSocketSoSndbuf = frontSocketSoSndbuf;
 	}
@@ -825,6 +979,7 @@ public final class SystemConfig {
 		return backSocketSoRcvbuf;
 	}
 
+	/** 更新后端套接字的接收缓冲设置。 */
 	public void setBackSocketSoRcvbuf(int backSocketSoRcvbuf) {
 		this.backSocketSoRcvbuf = backSocketSoRcvbuf;
 	}
@@ -833,22 +988,27 @@ public final class SystemConfig {
 		return backSocketSoSndbuf;
 	}
 
+	/** 更新后端套接字的发送缓冲设置。 */
 	public void setBackSocketSoSndbuf(int backSocketSoSndbuf) {
 		this.backSocketSoSndbuf = backSocketSoSndbuf;
 	}
 
+	/** 在 MycatConfig.setSocketParams 中读取 frontSocketNoDelay，可从该调用定位这一状态的使用时机。 */
 	public int getFrontSocketNoDelay() {
 		return frontSocketNoDelay;
 	}
 
+	/** 配置属性 frontSocketNoDelay 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setFrontSocketNoDelay(int frontSocketNoDelay) {
 		this.frontSocketNoDelay = frontSocketNoDelay;
 	}
 
+	/** 在 MycatConfig.setSocketParams 中读取 backSocketNoDelay，可从该调用定位这一状态的使用时机。 */
 	public int getBackSocketNoDelay() {
 		return backSocketNoDelay;
 	}
 
+	/** 配置属性 backSocketNoDelay 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setBackSocketNoDelay(int backSocketNoDelay) {
 		this.backSocketNoDelay = backSocketNoDelay;
 	}
@@ -857,6 +1017,9 @@ public final class SystemConfig {
 		return maxStringLiteralLength;
 	}
 
+	/**
+	 * 配置属性 maxStringLiteralLength 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setMaxStringLiteralLength(int maxStringLiteralLength) {
 		this.maxStringLiteralLength = maxStringLiteralLength;
 	}
@@ -865,6 +1028,7 @@ public final class SystemConfig {
 		return mutiNodeLimitType;
 	}
 
+	/** 配置属性 mutiNodeLimitType 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setMutiNodeLimitType(int mutiNodeLimitType) {
 		this.mutiNodeLimitType = mutiNodeLimitType;
 	}
@@ -873,14 +1037,21 @@ public final class SystemConfig {
 		return mutiNodePatchSize;
 	}
 
+	/** 配置属性 mutiNodePatchSize 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setMutiNodePatchSize(int mutiNodePatchSize) {
 		this.mutiNodePatchSize = mutiNodePatchSize;
 	}
 
+	/**
+	 * 在 MycatServer.startup 中读取 processorBufferLocalPercent，可从该调用定位这一状态的使用时机。
+	 */
 	public int getProcessorBufferLocalPercent() {
 		return processorBufferLocalPercent;
 	}
 
+	/**
+	 * 配置属性 processorBufferLocalPercent 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setProcessorBufferLocalPercent(int processorBufferLocalPercent) {
 		this.processorBufferLocalPercent = processorBufferLocalPercent;
 	}
@@ -889,6 +1060,7 @@ public final class SystemConfig {
 		return sqlInterceptorType;
 	}
 
+	/** 配置属性 sqlInterceptorType 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setSqlInterceptorType(String sqlInterceptorType) {
 		this.sqlInterceptorType = sqlInterceptorType;
 	}
@@ -897,26 +1069,32 @@ public final class SystemConfig {
 		return sqlInterceptorFile;
 	}
 
+	/** 配置属性 sqlInterceptorFile 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setSqlInterceptorFile(String sqlInterceptorFile) {
 		this.sqlInterceptorFile = sqlInterceptorFile;
 	}
 
+	/** 在 MycatServer.startup 中读取 usingAIO，可从该调用定位这一状态的使用时机。 */
 	public int getUsingAIO() {
 		return usingAIO;
 	}
 
+	/** 配置属性 usingAIO 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setUsingAIO(int usingAIO) {
 		this.usingAIO = usingAIO;
 	}
 
+	/** 读取构造节点级标识时使用的 Mycat 实例编号。 */
 	public int getMycatNodeId() {
 		return mycatNodeId;
 	}
 
+	/** 更新构造节点级标识时使用的 Mycat 实例编号。 */
 	public void setMycatNodeId(int mycatNodeId) {
 		this.mycatNodeId = mycatNodeId;
 	}
 
+	/** 把当前实例实际采用的端口、执行线程和缓冲等配置写入诊断字符串，启动日志可据此核对配置加载结果。 */
 	@Override
 	public String toString() {
 		return "SystemConfig [processorBufferLocalPercent="
@@ -976,112 +1154,178 @@ public final class SystemConfig {
 	}
 
 
+	/** 在 MycatServer.startup 中读取 checkTableConsistency，可从该调用定位这一状态的使用时机。 */
 	public int getCheckTableConsistency() {
 		return checkTableConsistency;
 	}
 
+	/**
+	 * 配置属性 checkTableConsistency 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setCheckTableConsistency(int checkTableConsistency) {
 		this.checkTableConsistency = checkTableConsistency;
 	}
 
+	/**
+	 * 在 MycatServer.startup 中读取 checkTableConsistencyPeriod，可从该调用定位这一状态的使用时机。
+	 */
 	public long getCheckTableConsistencyPeriod() {
 		return checkTableConsistencyPeriod;
 	}
 
+	/**
+	 * 配置属性 checkTableConsistencyPeriod 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setCheckTableConsistencyPeriod(long checkTableConsistencyPeriod) {
 		this.checkTableConsistencyPeriod = checkTableConsistencyPeriod;
 	}
 
+	/** 在 MycatServer.startup 中读取 processorBufferPoolType，可从该调用定位这一状态的使用时机。 */
 	public int getProcessorBufferPoolType() {
 		return processorBufferPoolType;
 	}
 
+	/**
+	 * 配置属性 processorBufferPoolType 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setProcessorBufferPoolType(int processorBufferPoolType) {
 		this.processorBufferPoolType = processorBufferPoolType;
 	}
 
+	/**
+	 * 在 NonBlockingSession.checkDistriTransaxAndExecute 中读取 handleDistributedTransactions，可从该调用定位这一状态的使用时机。
+	 */
 	public int getHandleDistributedTransactions() {
 		return handleDistributedTransactions;
 	}
 
+	/**
+	 * 配置属性 handleDistributedTransactions 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setHandleDistributedTransactions(int handleDistributedTransactions) {
 		this.handleDistributedTransactions = handleDistributedTransactions;
 	}
 
+	/**
+	 * 在 FrontendConnection.getServerCapabilities 中读取 useHandshakeV10，可从该调用定位这一状态的使用时机。
+	 */
 	public int getUseHandshakeV10() {
 		return useHandshakeV10;
 	}
 
+	/** 配置属性 useHandshakeV10 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setUseHandshakeV10(int useHandshakeV10) {
 		this.useHandshakeV10 = useHandshakeV10;
 	}
 
+	/** 在 FrontendAuthenticator.handle 中读取 nonePasswordLogin，可从该调用定位这一状态的使用时机。 */
 	public int getNonePasswordLogin() {
 		return nonePasswordLogin;
 	}
 
+	/** 配置属性 nonePasswordLogin 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setNonePasswordLogin(int nonePasswordLogin) {
 		this.nonePasswordLogin = nonePasswordLogin;
 	}
 
+	/**
+	 * 在 DruidMycatRouteStrategy.checkRuleField 中读取 subqueryRelationshipCheck，可从该调用定位这一状态的使用时机。
+	 */
 	public boolean isSubqueryRelationshipCheck() {
 		return subqueryRelationshipCheck;
 	}
 
+	/**
+	 * 配置属性 subqueryRelationshipCheck 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setSubqueryRelationshipCheck(boolean subqueryRelationshipCheck) {
 		this.subqueryRelationshipCheck = subqueryRelationshipCheck;
 	}
 
+	/**
+	 * 在 NonBlockingSession.releaseConnectionIfSafe 中读取 strictTxIsolation，可从该调用定位这一状态的使用时机。
+	 */
 	public boolean isStrictTxIsolation() {
 		return strictTxIsolation;
 	}
 
+	/** 配置属性 strictTxIsolation 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setStrictTxIsolation(boolean strictTxIsolation) {
 		this.strictTxIsolation = strictTxIsolation;
 	}
 	
+	/**
+	 * 在 SequenceVal.getSequenceByNaitve 中读取 sequnceMySqlRetryCount，可从该调用定位这一状态的使用时机。
+	 */
 	public int getSequnceMySqlRetryCount() {
 		return sequnceMySqlRetryCount;
 	}
 
+	/**
+	 * 配置属性 sequnceMySqlRetryCount 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setSequnceMySqlRetryCount(int sequnceMySqlRetryCount) {
 		this.sequnceMySqlRetryCount = sequnceMySqlRetryCount;
 	}
 
+	/**
+	 * 在 SequenceVal.getSequenceByNaitve 中读取 sequnceMySqlWaitTime，可从该调用定位这一状态的使用时机。
+	 */
 	public long getSequnceMySqlWaitTime() {
 		return sequnceMySqlWaitTime;
 	}
 
+	/**
+	 * 配置属性 sequnceMySqlWaitTime 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setSequnceMySqlWaitTime(long sequnceMySqlWaitTime) {
 		this.sequnceMySqlWaitTime = sequnceMySqlWaitTime;
 	}
 
+	/**
+	 * 计算结果由 {@code sequnceHandlerPattern==null?SEQUENCEHANDLER_PATTERN:sequnceHandlerPattern} 确定。
+	 */
 	public String getSequnceHandlerPattern() {
 		return sequnceHandlerPattern==null?SEQUENCEHANDLER_PATTERN:sequnceHandlerPattern;
 	}
+	/**
+	 * 配置属性 sequnceHandlerPattern 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setSequnceHandlerPattern(String sequnceHandlerPattern) {
 		this.sequnceHandlerPattern = sequnceHandlerPattern;
 	}
 
+	/** 在 DruidSequenceHandler 的构造器 中读取 sequenceHanlderClass，可从该调用定位这一状态的使用时机。 */
 	public  String getSequenceHanlderClass() {
 		return sequenceHanlderClass;
 	}
+	/**
+	 * 配置属性 sequenceHanlderClass 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setSequenceHanlderClass(String value) {
 		 sequenceHanlderClass = value;
 	}
 
+	/**
+	 * 在 FrontendCommandHandler.handle 中读取 ignoreUnknownCommand，可从该调用定位这一状态的使用时机。
+	 */
 	public int getIgnoreUnknownCommand() {
 		return ignoreUnknownCommand;
 	}
 
+	/**
+	 * 配置属性 ignoreUnknownCommand 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+	 */
 	public void setIgnoreUnknownCommand(int ignoreUnknownCommand) {
 		this.ignoreUnknownCommand = ignoreUnknownCommand;
 	}
 
+	/** 在 BatchSQLJob.addJob 中读取 parallExecute，可从该调用定位这一状态的使用时机。 */
 	public int getParallExecute() {
 		return parallExecute;
 	}
 
+	/** 配置属性 parallExecute 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setParallExecute(int parallExecute) {
 		this.parallExecute = parallExecute;
 	}
@@ -1089,30 +1333,49 @@ public final class SystemConfig {
 	public int getRemoveGraveAccent() {
 		return removeGraveAccent;
 	}
+	/** 配置属性 removeGraveAccent 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。 */
 	public void setRemoveGraveAccent(int removeGraveAccent) {
 		this.removeGraveAccent = removeGraveAccent;
 	}
 
+    /**
+     * 在 AbstractConnection 的构造器 中读取 enableWriteQueueFlowControl，可从该调用定位这一状态的使用时机。
+     */
     public boolean isEnableWriteQueueFlowControl() {
         return enableWriteQueueFlowControl;
     }
 
+    /**
+     * 配置属性 enableWriteQueueFlowControl 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+     */
     public void setEnableWriteQueueFlowControl(boolean enableWriteQueueFlowControl) {
         this.enableWriteQueueFlowControl = enableWriteQueueFlowControl;
     }
 
+    /**
+     * 在 AbstractConnection 的构造器 中读取 writeQueueStopThreshold，可从该调用定位这一状态的使用时机。
+     */
     public int getWriteQueueStopThreshold() {
         return writeQueueStopThreshold;
     }
 
+    /**
+     * 配置属性 writeQueueStopThreshold 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+     */
     public void setWriteQueueStopThreshold(int writeQueueStopThreshold) {
         this.writeQueueStopThreshold = writeQueueStopThreshold;
     }
 
+    /**
+     * 在 AbstractConnection 的构造器 中读取 writeQueueRecoverThreshold，可从该调用定位这一状态的使用时机。
+     */
     public int getWriteQueueRecoverThreshold() {
         return writeQueueRecoverThreshold;
     }
 
+    /**
+     * 配置属性 writeQueueRecoverThreshold 的 JavaBean 写入口，装配完成后由使用这份 SystemConfig 的组件读取。
+     */
     public void setWriteQueueRecoverThreshold(int writeQueueRecoverThreshold) {
         this.writeQueueRecoverThreshold = writeQueueRecoverThreshold;
     }

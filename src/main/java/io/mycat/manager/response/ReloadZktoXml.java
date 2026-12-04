@@ -35,6 +35,7 @@ import io.mycat.net.mysql.RowDataPacket;
 import io.mycat.util.StringUtil;
 
 /**
+ * 管理端口查询响应的列布局由本类定义。返回字段包括 STATEMENT，行数据按相同次序编码。
  * 进行reload_zk操作的响应
  * 
  * @author mycat
@@ -58,6 +59,7 @@ public final class ReloadZktoXml {
         eof.packetId = ++packetId;
     }
 
+    /** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
     public static void execute(ManagerConnection c, String rsp) {
         ByteBuffer buffer = c.allocate();
 
@@ -88,6 +90,7 @@ public final class ReloadZktoXml {
         c.write(buffer);
     }
 
+    /** 按结果头中 STATEMENT 等字段的原有顺序组装行值。字段定义与行值需要按位置对应。 */
     private static RowDataPacket getRow(String stmt, String charset) {
         RowDataPacket row = new RowDataPacket(FIELD_COUNT);
         row.add(StringUtil.encode(stmt, charset));

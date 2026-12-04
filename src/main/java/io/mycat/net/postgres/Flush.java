@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 要求后端送出已经积攒的响应。此处用类型和字段说明记录报文格式。
  * <pre>
  * Flush (F) 
  * Byte1('H') Identifies the message as a Flush command. 

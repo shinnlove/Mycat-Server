@@ -9,9 +9,11 @@ import io.mycat.net.mysql.OkPacket;
 import io.mycat.statistic.stat.UserStat;
 import io.mycat.statistic.stat.UserStatAnalyzer;
 
+/** 从 ReloadHandler.handle 可以跟到这里的 execute 调用。 */
 public class ReloadSqlSlowTime {
 	private static final Logger logger = LoggerFactory.getLogger(ReloadSqlSlowTime.class);
 
+    /** 调用现场见 ReloadHandler.handle，可从那里追踪本次操作所处的流程。 */
     public static void execute(ManagerConnection c,long time) {
     	
     	Map<String, UserStat> statMap = UserStatAnalyzer.getInstance().getUserStatMap();

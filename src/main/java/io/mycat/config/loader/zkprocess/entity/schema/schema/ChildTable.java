@@ -11,6 +11,8 @@ import javax.xml.bind.annotation.XmlType;
 import io.mycat.config.loader.zkprocess.entity.Named;
 
 /**
+ * ZooKeeper 配置同步使用的 ChildTable 模型。
+ * XML 绑定涉及 name、joinKey、parentKey、primaryKey、autoIncrement，序列化与还原时沿用这些字段。
  * 
  * <childTable name="order_items" joinKey="order_id" parentKey="id" />
  * 配制子表信息
@@ -48,26 +50,32 @@ public class ChildTable implements Named {
         this.name = name;
     }
 
+    /** 读取子表用于定位父记录的关联列。 */
     public String getJoinKey() {
         return joinKey;
     }
 
+    /** 更新子表用于定位父记录的关联列。 */
     public void setJoinKey(String joinKey) {
         this.joinKey = joinKey;
     }
 
+    /** 读取父表中对应子表 joinKey 的关联列。 */
     public String getParentKey() {
         return parentKey;
     }
 
+    /** 更新父表中对应子表 joinKey 的关联列。 */
     public void setParentKey(String parentKey) {
         this.parentKey = parentKey;
     }
 
+    /** 读取表的主键，在读路由中还可用于查找主键到节点的缓存。 */
     public String getPrimaryKey() {
         return primaryKey;
     }
 
+    /** 更新表的主键，在读路由中还可用于查找主键到节点的缓存。 */
     public void setPrimaryKey(String primaryKey) {
         this.primaryKey = primaryKey;
     }
@@ -91,6 +99,7 @@ public class ChildTable implements Named {
         this.childTable = childTable;
     }
 
+    /** 把当前 ChildTable 的状态整理为日志文本，输出中的字段顺序由本方法的追加顺序决定。 */
     @Override
     public String toString() {
         StringBuilder builder = new StringBuilder();

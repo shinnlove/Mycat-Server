@@ -1,6 +1,7 @@
 package io.mycat.memory.unsafe.storage;
 
 /**
+ * 从 DataNodeFileManager.createTempLocalBlock 可以跟到这里的构造过程。
  * Created by zagnix on 2016/6/3.
  */
 public class TempDataNodeId extends ConnectionId {

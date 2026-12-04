@@ -36,6 +36,7 @@ import io.mycat.server.ServerConnection;
 import io.mycat.util.LongUtil;
 
 /**
+ * 从 SelectHandler.handle 可以跟到这里的 response 调用。
  * @author mycat
  */
 public class SelectLastInsertId {
@@ -48,6 +49,7 @@ public class SelectLastInsertId {
         header.packetId = ++packetId;
     }
 
+    /** 后续调用可在 ParseUtil.parseAlias 中继续追踪。 */
     public static void response(ServerConnection c, String stmt, int aliasIndex) {
         String alias = ParseUtil.parseAlias(stmt, aliasIndex);
         if (alias == null) {

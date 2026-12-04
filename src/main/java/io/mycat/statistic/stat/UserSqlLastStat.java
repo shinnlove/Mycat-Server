@@ -6,6 +6,7 @@ import java.util.concurrent.ConcurrentSkipListSet;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
+ * 从 UserStat 的构造器 可以跟到这里的构造过程。
  * 最后执行的 Sql
  * 
  * @author zhuam
@@ -37,6 +38,7 @@ public class UserSqlLastStat {
 		sqls.clear();
 	}
 
+	/** 分支满足 {@code i == MAX_RECORDS} 时在此结束当前一层的扫描或分派。 */
 	public void recycle(){
 		if(sqls.size() > MAX_RECORDS){
 			SortedSet<SqlLast> sqls2 = new ConcurrentSkipListSet<>();
@@ -72,14 +74,17 @@ public class UserSqlLastStat {
 			this.host = host;
 		}
 
+		/** 在 ShowSQL.getRow 中读取 sql，可从该调用定位这一状态的使用时机。 */
 		public String getSql() {
 			return sql;
 		}
 
+		/** 在 ShowSQL.getRow 中读取 startTime，可从该调用定位这一状态的使用时机。 */
 		public long getStartTime() {
 			return startTime;
 		}
 
+		/** 在 ShowSQL.getRow 中读取 executeTime，可从该调用定位这一状态的使用时机。 */
 		public long getExecuteTime() {
 			return executeTime;
 		}
@@ -88,12 +93,19 @@ public class UserSqlLastStat {
 			return endTime;
 		}
 
+		/**
+		 * 排序或比较以 {@code (int) ( st1 - this.getStartTime())} 的结果决定先后。
+		 * 返回零表示在本比较规则下相等。
+		 */
 		@Override
 		public int compareTo(SqlLast o) {
 			long st1 = o == null ? 0 : o.getStartTime();
 			return (int) ( st1 - this.getStartTime());
 		}
 
+		/**
+		 * 对象相等性检查中，{@code obj instanceof SqlLast} 成立时直接返回 {@code this.compareTo((SqlLast)obj) == 0}，其余输入继续走后面的分支。
+		 */
 		@Override
 		public boolean equals(Object obj) {
 			if(obj instanceof SqlLast) {
@@ -103,6 +115,7 @@ public class UserSqlLastStat {
 			}
 		}
 
+		/** 在 ShowSQL.getRow 中读取 host，可从该调用定位这一状态的使用时机。 */
 		public String getHost() {
 			return host;
 		}

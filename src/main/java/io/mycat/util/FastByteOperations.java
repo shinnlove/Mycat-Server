@@ -31,6 +31,7 @@ import com.google.common.primitives.UnsignedBytes;
 import com.google.common.primitives.UnsignedLongs;
 
 /**
+ * 从 ByteBufferUtil.compareUnsigned 可以跟到这里的 compareUnsigned 调用。
  * Utility code to do optimized byte-array comparison.
  * This is borrowed and slightly modified from Guava's {@link UnsignedBytes}
  * class to be able to compare arrays that start at non-zero offsets.
@@ -98,6 +99,7 @@ public class FastByteOperations
         static final ByteOperations BEST = getBest();
 
         /**
+         * {@code !unaligned} 成立时直接返回 {@code new PureJavaOperations()}，其余输入继续走后面的分支。
          * Returns the Unsafe-using Comparer, or falls back to the pure-Java
          * implementation if unable to do so.
          */
@@ -184,6 +186,7 @@ public class FastByteOperations
 
         static final boolean BIG_ENDIAN = ByteOrder.nativeOrder().equals(ByteOrder.BIG_ENDIAN);
 
+        /** 后续调用可在 FastByteOperations.compareTo 中继续追踪。 */
         public int compare(byte[] buffer1, int offset1, int length1, byte[] buffer2, int offset2, int length2)
         {
             return compareTo(buffer1, BYTE_ARRAY_BASE_OFFSET + offset1, length1,
@@ -214,11 +217,16 @@ public class FastByteOperations
             return compareTo(obj1, offset1, length1, buffer2, BYTE_ARRAY_BASE_OFFSET + offset2, length2);
         }
 
+        /**
+         * 排序或比较以 {@code compareTo(buffer1, buffer2)} 的结果决定先后。
+         * 返回零表示在本比较规则下相等。
+         */
         public int compare(ByteBuffer buffer1, ByteBuffer buffer2)
         {
             return compareTo(buffer1, buffer2);
         }
 
+        /** 后续调用可在 FastByteOperations.copy 中继续追踪。 */
         public void copy(ByteBuffer src, int srcPosition, byte[] trg, int trgPosition, int length)
         {
             if (src.hasArray()) {
@@ -274,6 +282,7 @@ public class FastByteOperations
         private static final long UNSAFE_COPY_THRESHOLD = 1 << 20;
         private static final long MIN_COPY_THRESHOLD = 6;
 
+        /** 直接在源和目标内存区域之间搬运字节。长度与偏移决定本次读写的边界。 */
         public static void copy(Object src, long srcOffset, Object dst, long dstOffset, long length)
         {
             while (length > 0) {
@@ -287,6 +296,10 @@ public class FastByteOperations
         }
 
 
+        /**
+         * 排序或比较以 {@code compareTo(obj1, offset1, length1, buffer2)} 的结果决定先后。
+         * 返回零表示在本比较规则下相等。
+         */
         public static int compareTo(ByteBuffer buffer1, ByteBuffer buffer2)
         {
             Object obj1;
@@ -308,6 +321,10 @@ public class FastByteOperations
         }
 
 
+        /**
+         * 排序或比较以 {@code compareTo(buffer1, offset1, length1, obj2, offset2, length2)} 的结果决定先后。
+         * 返回零表示在本比较规则下相等。
+         */
         public static int compareTo(Object buffer1, long offset1, int length1, ByteBuffer buffer)
         {
             Object obj2;
@@ -332,6 +349,7 @@ public class FastByteOperations
         }
 
         /**
+         * 完成上述计算后以 {@code length1 - length2} 作为此路径的返回值。
          * Lexicographically compare two arrays.
          *
          * @param buffer1 left operand: a byte[] or null
@@ -386,6 +404,9 @@ public class FastByteOperations
     @SuppressWarnings("unused")
     public static final class PureJavaOperations implements ByteOperations
     {
+        /**
+         * {@code buffer1 == buffer2 && offset1 == offset2 && length1 == length2} 成立时直接返回 {@code 0}，其余输入继续走后面的分支。
+         */
         @Override
         public int compare(byte[] buffer1, int offset1, int length1,
                            byte[] buffer2, int offset2, int length2)
@@ -409,6 +430,9 @@ public class FastByteOperations
             return length1 - length2;
         }
 
+        /**
+         * 完成上述计算后以 {@code compare(buffer1, ByteBuffer.wrap(buffer2, offset2, length2))} 作为此路径的返回值。
+         */
         public int compare(ByteBuffer buffer1, byte[] buffer2, int offset2, int length2)
         {
             if (buffer1.hasArray()) {
@@ -418,6 +442,7 @@ public class FastByteOperations
             return compare(buffer1, ByteBuffer.wrap(buffer2, offset2, length2));
         }
 
+        /** 完成上述计算后以 {@code buffer1.remaining() - buffer2.remaining()} 作为此路径的返回值。 */
         public int compare(ByteBuffer buffer1, ByteBuffer buffer2)
         {
             int end1 = buffer1.limit();
@@ -446,6 +471,9 @@ public class FastByteOperations
             src.get(trg, trgPosition, length);
         }
 
+        /**
+         * 在本次处理中把 src 置为 {@code src.duplicate()}，再将 trg 更新为 {@code trg.duplicate()}。
+         */
         public void copy(ByteBuffer src, int srcPosition, ByteBuffer trg, int trgPosition, int length)
         {
             if (src.hasArray() && trg.hasArray())

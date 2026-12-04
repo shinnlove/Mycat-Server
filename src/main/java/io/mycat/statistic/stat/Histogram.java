@@ -2,6 +2,7 @@ package io.mycat.statistic.stat;
 
 import java.util.concurrent.atomic.AtomicLongArray;
 
+/** 从 UserSqlRWStat.add 可以跟到这里的 record 调用。 */
 public class Histogram {
 
     private final long[] ranges;
@@ -18,6 +19,7 @@ public class Histogram {
         }
     }
 
+    /** 调用现场见 UserSqlRWStat.add，可从那里追踪本次操作所处的流程。 */
     public void record(long range) {
         int index = rangeCounters.length();
         for (int i = 0; i < ranges.length; i++) {
@@ -30,6 +32,7 @@ public class Histogram {
         rangeCounters.incrementAndGet(index);
     }
 
+    /** 按 index 从 rangeCounters 查找对应项，返回该集合所保存的值。 */
     public long get(int index) {
         return rangeCounters.get(index);
     }
@@ -67,6 +70,7 @@ public class Histogram {
         return sum;
     }
 
+    /** 把当前 Histogram 的状态整理为日志文本，输出中的字段顺序由本方法的追加顺序决定。 */
     public String toString() {
         StringBuilder buf = new StringBuilder();
         buf.append('[');

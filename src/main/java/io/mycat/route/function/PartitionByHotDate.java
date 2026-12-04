@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import io.mycat.config.model.rule.RuleAlgorithm;
 
 /**
+ * 用时间窗口把热数据与历史日期段分开，根据待路由日期相对当前时间的位置选择分区。
  * 根据日期查询日志数据 冷热数据分布 ，最近n个月的到实时交易库查询，超过n个月的按照m天分片
  * 
  * @author sw
@@ -42,10 +43,12 @@ public class PartitionByHotDate extends AbstractPartitionAlgorithm implements Ru
 
 	private static final long oneDay = 86400000;
 
+	/** 把本次操作得到的数据封装为新的 SimpleDateFormat 返回给调用方。 */
 	@Override
 	public void init() {
 		try {
 			formatter = new ThreadLocal<SimpleDateFormat>() {
+				/** 每次调用都构造新的 SimpleDateFormat，返回对象的生命周期由接收方管理。 */
 				@Override
 				protected SimpleDateFormat initialValue() {
 					return new SimpleDateFormat(dateFormat);
@@ -58,6 +61,7 @@ public class PartitionByHotDate extends AbstractPartitionAlgorithm implements Ru
 		}
 	}
 
+	/** 点查从此进入。用时间窗口把热数据与历史日期段分开，根据待路由日期相对当前时间的位置选择分区。返回的位置由绑定此函数的表解释。 */
 	@Override
 	public Integer calculate(String columnValue)  {
 		Integer targetPartition = -1;
@@ -82,6 +86,7 @@ public class PartitionByHotDate extends AbstractPartitionAlgorithm implements Ru
 		}
 	}
 
+	/** 后续调用可在 StringUtil.removeBackquote 中继续追踪。 */
 	@Override
 	public Integer[] calculateRange(String beginValue, String endValue)  {
 		Integer[] targetPartition = null;
@@ -138,6 +143,7 @@ public class PartitionByHotDate extends AbstractPartitionAlgorithm implements Ru
 	public void setsPartionDay(String sPartionDay) {
 		this.sPartionDay = sPartionDay;
 	}
+	/** 更新解析分片键时采用的日期文本格式。 */
 	public void setDateFormat(String dateFormat) {
 		this.dateFormat = dateFormat;
 	}

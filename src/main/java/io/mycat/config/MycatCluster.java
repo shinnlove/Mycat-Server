@@ -31,6 +31,7 @@ import io.mycat.config.model.ClusterConfig;
 import io.mycat.config.model.MycatNodeConfig;
 
 /**
+ * 从 ConfigInitializer.initCobarCluster 可以跟到这里的构造过程。
  * @author mycat
  */
 public final class MycatCluster {
@@ -38,6 +39,7 @@ public final class MycatCluster {
     private final Map<String, MycatNode> nodes;
     private final Map<String, List<String>> groups;
 
+    /** 在 ConfigInitializer.initCobarCluster 中可查到这里的实参和返回后的处理。 */
     public MycatCluster(ClusterConfig clusterConf) {
         this.nodes = new HashMap<String, MycatNode>(clusterConf.getNodes().size());
         this.groups = clusterConf.getGroups();
@@ -48,6 +50,7 @@ public final class MycatCluster {
         }
     }
 
+    /** 读取该路由计划交给后端执行的节点命令集合。 */
     public Map<String, MycatNode> getNodes() {
         return nodes;
     }

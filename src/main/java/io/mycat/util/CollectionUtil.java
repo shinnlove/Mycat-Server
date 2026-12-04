@@ -34,6 +34,7 @@ import java.util.Set;
  */
 public class CollectionUtil {
     /**
+     * {@code orig == null} 成立时直接返回 {@code intersect}，其余输入继续走后面的分支。
      * @param orig
      *            if null, return intersect
      */
@@ -52,9 +53,11 @@ public class CollectionUtil {
         }
         return set;
     }
+    /** 判断条件为 {@code collection==null || collection.isEmpty()}。 */
     public static boolean isEmpty(Collection<?> collection){
     	return collection==null || collection.isEmpty();
     }
+    /** 判断条件为 {@code map==null || map.isEmpty()}。 */
     public static boolean isEmpty(Map<?,?> map){
     	return map==null || map.isEmpty();
     }

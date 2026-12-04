@@ -24,6 +24,7 @@
 package io.mycat.config.util;
 
 /**
+ * 从 BeanConfig.create 可以跟到这里的 init 调用。
  * @author mycat
  */
 public interface Initializable {

@@ -40,12 +40,14 @@ import io.mycat.util.SplitUtil;
  * 字符集属性设置
  */
 /**
+ * 从 SetHandler.handle 可以跟到这里的 response 调用。
  * @author mycat
  */
 public class CharacterSet {
 
     private static final Logger logger = LoggerFactory.getLogger(CharacterSet.class);
 
+    /** 后续调用可在 CharacterSet.oneSetResponse 中继续追踪。 */
     public static void response(String stmt, ServerConnection c, int rs) {
         if (-1 == stmt.indexOf(',')) {
             /* 单个属性 */
@@ -56,6 +58,7 @@ public class CharacterSet {
         }
     }
 
+    /** 先在连接缓冲中组织各响应片段，再提交给网络写出路径。 */
     private static void oneSetResponse(String stmt, ServerConnection c, int rs) {
         if ((rs & 0xff) == CHARACTER_SET_CLIENT) {
             /* 忽略client属性设置 */
@@ -77,6 +80,7 @@ public class CharacterSet {
         }
     }
 
+    /** 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。 */
     private static void multiSetResponse(String stmt, ServerConnection c, int rs) {
         String charResult = "null";
         String charConnection = "null";

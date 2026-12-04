@@ -9,6 +9,7 @@
 	under the License. -->
 <!DOCTYPE mycat:server SYSTEM "server.dtd">
 <mycat:server xmlns:mycat="http://io.mycat/">
+	<!-- XMLServerLoader 将这些属性注入 SystemConfig；未覆盖时业务端口和管理端口的 Java 默认值分别为 8066 和 9066。 -->
 	<system>
 	<property name="nonePasswordLogin">0</property> <!-- 0为需要密码登陆、1为不需要密码登陆 ,默认为0，设置为1则需要指定默认账户-->
 	<property name="ignoreUnknownCommand">0</property><!-- 0遇上没有实现的报文(Unknown command:),就会报错、1为忽略该报文，返回ok报文。
@@ -107,6 +108,7 @@
 	</firewall>
 	-->
 
+	<!-- 账号允许使用的逻辑库必须在 schema.xml 中存在，启动时由 ConfigInitializer.selfChecking0 校验引用。 -->
 	<user name="root" defaultAccount="true">
 		<property name="password">123456</property>
 		<property name="schemas">TESTDB</property>

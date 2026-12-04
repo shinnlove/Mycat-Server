@@ -33,6 +33,7 @@ package io.mycat.memory.unsafe.utils.sort;
  */
 // TODO: Making Buffer a real trait would be a better abstraction, but adds some complexity.
 
+/** 从 TimSort.binarySort 可以跟到这里的 newKey 调用。 */
 public  abstract class SortDataFormat<K,Buffer> {
 
   /**

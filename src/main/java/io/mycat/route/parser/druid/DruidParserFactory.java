@@ -32,6 +32,8 @@ import io.mycat.route.parser.druid.impl.DruidSelectSqlServerParser;
 import io.mycat.route.parser.druid.impl.DruidUpdateParser;
 
 /**
+ * 按语句 AST 类型选择 SELECT、INSERT、UPDATE 等解析器。
+ * 同是 SELECT，涉及的数据库方言也会影响实际实例。
  * DruidParser的工厂类
  *
  * @author wdw
@@ -39,6 +41,7 @@ import io.mycat.route.parser.druid.impl.DruidUpdateParser;
 public class DruidParserFactory
 {
 
+    /** 在 DruidMycatRouteStrategy.routeNormalSqlWithAST0 中可查到这里的实参和返回后的处理。 */
     public static DruidParser create(SchemaConfig schema, SQLStatement statement, SchemaStatVisitor visitor)
     {
         DruidParser parser = null;
@@ -79,6 +82,7 @@ public class DruidParserFactory
         return parser;
     }
 
+    /** 本方法的后续处理可从 DruidParserFactory.parseTables 继续跟踪。 */
     private static DruidParser getDruidParserForMultiDB(SchemaConfig schema, SQLStatement statement, SchemaStatVisitor visitor)
     {
         DruidParser parser=null;

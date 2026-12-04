@@ -4,6 +4,7 @@ import java.nio.ByteBuffer;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
+ * 从 BufferArray.write 可以跟到这里的 allocate 调用。
  * 缓冲池
  *
  * @author Hash Zhang

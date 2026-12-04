@@ -24,6 +24,7 @@
 package io.mycat.config.model;
 
 /**
+ * 保存一个 XML 节点名到 dataHost 和 database 的绑定，是 PhysicalDBNode 的配置原型。
  * 用于描述一个数据节点的配置
  * 
  * @author mycat
@@ -41,14 +42,17 @@ public final class DataNodeConfig {
 		this.dataHost = dataHost;
 	}
 
+	/** 在 XMLSchemaLoader.createDataNode 中读取 name，可从该调用定位这一状态的使用时机。 */
 	public String getName() {
 		return name;
 	}
 
+	/** 读取dataNode 所映射的后端库名。 */
 	public String getDatabase() {
 		return database;
 	}
 
+	/** 读取dataNode 引用的物理主机组。 */
 	public String getDataHost() {
 		return dataHost;
 	}

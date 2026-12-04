@@ -32,6 +32,9 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 /**
+ * 表在路由层的核心模型。
+ * primaryKey 用于主键相关优化，partitionColumn 来自规则列。
+ * 算法返回的整数按 dataNodes 的既定顺序解释。
  * @author mycat
  */
 public class TableConfig {
@@ -63,6 +66,10 @@ public class TableConfig {
     private volatile Map<String, List<String>> dataNodeTableStructureSQLMap;
     private ReentrantReadWriteLock reentrantReadWriteLock = new ReentrantReadWriteLock(false);
 
+    /**
+     * {@code tableName == null} 成立时抛出 IllegalArgumentException，调用方从异常路径取得结果。
+     * 调用处见 XMLSchemaLoader.loadTable。
+     */
     public TableConfig(String tableName, String primaryKey, boolean autoIncrement, boolean needAddLimit, int tableType,
                        String dataNode, Set<String> dbType, RuleConfig rule, boolean ruleRequired,
                        TableConfig parentTC, boolean isChildTable, String joinKey,
@@ -122,34 +129,44 @@ public class TableConfig {
         }
     }
 
+    /** 读取表的主键，在读路由中还可用于查找主键到节点的缓存。 */
     public String getPrimaryKey() {
         return primaryKey;
     }
 
+    /** 在 XMLSchemaLoader.isHasMultiDbType 中读取 dbTypes，可从该调用定位这一状态的使用时机。 */
     public Set<String> getDbTypes() {
         return dbTypes;
     }
 
+    /** 在 RouterUtil.processERChildTable 中读取 autoIncrement，可从该调用定位这一状态的使用时机。 */
     public boolean isAutoIncrement() {
         return autoIncrement;
     }
 
+    /** 在 DruidSelectParser.isNeedAddLimit 中读取 needAddLimit，可从该调用定位这一状态的使用时机。 */
     public boolean isNeedAddLimit() {
         return needAddLimit;
     }
 
+    /** 在 RouterUtil.tryRouteForOneTable 中读取 secondLevel，可从该调用定位这一状态的使用时机。 */
     public boolean isSecondLevel() {
         return secondLevel;
     }
 
+    /**
+     * 在 RouterUtil.processERChildTable 中读取 locateRTableKeySql，可从该调用定位这一状态的使用时机。
+     */
     public String getLocateRTableKeySql() {
         return locateRTableKeySql;
     }
 
+    /** 判断条件为 {@code this.tableType == TableConfig.TYPE_GLOBAL_TABLE}。 */
     public boolean isGlobalTable() {
         return this.tableType == TableConfig.TYPE_GLOBAL_TABLE;
     }
 
+    /** 追溯父表关系并生成定位根父记录的 SQL，为无法直接计算子表分片的插入路径准备查询。 */
     public String genLocateRootParentSQL() {
         TableConfig tb = this;
         StringBuilder tableSb = new StringBuilder();
@@ -194,6 +211,7 @@ public class TableConfig {
 
     }
 
+    /** 读取供路由条件与分片规则比对的列名。 */
     public String getPartitionColumn() {
         return partitionColumn;
     }
@@ -203,6 +221,7 @@ public class TableConfig {
     }
 
     /**
+     * {@code parentTC == null} 成立时直接返回 {@code null}，其余输入继续走后面的分支。
      * get root parent
      *
      * @return
@@ -221,29 +240,35 @@ public class TableConfig {
         return preParent;
     }
 
+    /** 读取当前 ER 子表所依附的父表配置。 */
     public TableConfig getParentTC() {
         return parentTC;
     }
 
+    /** 在 RouterUtil.processERChildTable 中读取 childTable，可从该调用定位这一状态的使用时机。 */
     public boolean isChildTable() {
         return childTable;
     }
 
+    /** 读取子表用于定位父记录的关联列。 */
     public String getJoinKey() {
         return joinKey;
     }
 
+    /** 读取父表中对应子表 joinKey 的关联列。 */
     public String getParentKey() {
         return parentKey;
     }
 
     /**
+     * 在 XMLSchemaLoader.loadTable 中读取 name，可从该调用定位这一状态的使用时机。
      * @return upper-case
      */
     public String getName() {
         return name;
     }
 
+    /** 在 XMLSchemaLoader.loadTable 中读取 dataNodes，可从该调用定位这一状态的使用时机。 */
     public ArrayList<String> getDataNodes() {
         return dataNodes;
     }
@@ -253,10 +278,12 @@ public class TableConfig {
         return dataNodes.get(index);
     }
 
+    /** 在 RouterUtil.checkRuleRequired 中读取 ruleRequired，可从该调用定位这一状态的使用时机。 */
     public boolean isRuleRequired() {
         return ruleRequired;
     }
 
+    /** 在 XMLSchemaLoader.loadTable 中读取 rule，可从该调用定位这一状态的使用时机。 */
     public RuleConfig getRule() {
         return rule;
     }
@@ -265,6 +292,7 @@ public class TableConfig {
         return partionKeyIsPrimaryKey;
     }
 
+    /** 在 RouterUtil.tryRouteForTables 中读取 distTables，可从该调用定位这一状态的使用时机。 */
     public ArrayList<String> getDistTables() {
         return this.distTables;
     }
@@ -284,6 +312,9 @@ public class TableConfig {
         this.tableElementList = tableElementList;
     }
 
+    /**
+     * 在 MySQLTableStructureDetector.onResult 中读取 reentrantReadWriteLock，可从该调用定位这一状态的使用时机。
+     */
     public ReentrantReadWriteLock getReentrantReadWriteLock() {
         return reentrantReadWriteLock;
     }
@@ -300,6 +331,9 @@ public class TableConfig {
         this.tableStructureSQL = tableStructureSQL;
     }
 
+    /**
+     * 在 MySQLTableStructureDetector.onResult 中读取 dataNodeTableStructureSQLMap，可从该调用定位这一状态的使用时机。
+     */
     public Map<String, List<String>> getDataNodeTableStructureSQLMap() {
         return dataNodeTableStructureSQLMap;
     }
@@ -308,6 +342,7 @@ public class TableConfig {
         this.dataNodeTableStructureSQLMap = dataNodeTableStructureSQLMap;
     }
 
+    /** 读取间接定位 ER 子表时是否使用 JDBC 查找父记录所在节点。 */
     public boolean getFetchStoreNodeByJdbc() {
         return this.fetchStoreNodeByJdbc;
     }

@@ -21,6 +21,7 @@ import java.nio.ByteBuffer;
 //
 // Int32
 // 此后端的密钥（secret key ）。
+/** 服务器返回进程标识和取消查询所需的键。 */
 public class BackendKeyData extends PostgreSQLPacket {
 	/**
 	 * 长度
@@ -41,6 +42,9 @@ public class BackendKeyData extends PostgreSQLPacket {
 		return pid;
 	}
 
+	/**
+	 * 在 PostgreSQLBackendConnectionHandler.doConnecting 中读取 secretKey，可从该调用定位这一状态的使用时机。
+	 */
 	public int getSecretKey() {
 		return secretKey;
 	}
@@ -50,6 +54,7 @@ public class BackendKeyData extends PostgreSQLPacket {
 		return length;
 	}
 
+	/** 报文类型标记为 {@code PacketMarker.B_BackendKey.getValue()}，用于协议流中识别这一消息。 */
 	@Override
 	public char getMarker() {
 		return PacketMarker.B_BackendKey.getValue();

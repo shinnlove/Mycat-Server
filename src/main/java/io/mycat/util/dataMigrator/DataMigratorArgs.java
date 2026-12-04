@@ -9,6 +9,7 @@ import io.mycat.util.cmd.CmdArgs;
 
 
 /**
+ * 从 DataMigrator 的构造器 可以跟到这里的构造过程。
  * 数据迁移工具依赖参数
  * @author haonan108
  *
@@ -64,6 +65,7 @@ public class DataMigratorArgs {
 		return cmdArgs.getString(name);
 	}
 	
+	/** {@code result ==null} 成立时直接返回 {@code ""}，其余输入继续走后面的分支。 */
 	public String getMysqlBin(){
 		String result = getString(MYSQL_BIN);
 		if(result ==null) {
@@ -75,6 +77,9 @@ public class DataMigratorArgs {
 		return result;
 	}
 	
+	/**
+	 * {@code null == path || path.trim().isEmpty()} 成立时直接返回 {@code SystemConfig.getHomePath()+File.separator+"temp"}，其余输入继续走后面的分支。
+	 */
 	public String getTempFileDir(){
 		String path = getString(TEMP_FILE_DIR);
 		if(null == path || path.trim().isEmpty()){
@@ -83,6 +88,9 @@ public class DataMigratorArgs {
 		return path;
 	}
 	
+	/**
+	 * {@code null == count||count.isEmpty()|| count.equals("0")} 成立时直接返回 {@code DEFAULT_THREAD_COUNT}，其余输入继续走后面的分支。
+	 */
 	public int getThreadCount(){
 		String count =getString(THREAD_COUNT);
 		if(null == count||count.isEmpty()|| count.equals("0") ){
@@ -91,6 +99,9 @@ public class DataMigratorArgs {
 		return Integer.valueOf(count);
 	}
 	
+	/**
+	 * {@code null == count||count.isEmpty()|| count.equals("0")} 成立时直接返回 {@code DEFAULT_DEL_THRAD_COUNT}，其余输入继续走后面的分支。
+	 */
 	public int getDelThreadCount(){
 		String count =getString(DEL_THRAD_COUNT);
 		if(null == count||count.isEmpty()|| count.equals("0") ){
@@ -99,6 +110,9 @@ public class DataMigratorArgs {
 		return Integer.valueOf(count);
 	}
 	
+	/**
+	 * {@code null == result||result.isEmpty()||result.equals("true")} 成立时直接返回 {@code true}，其余输入继续走后面的分支。
+	 */
 	public boolean isAwaysUseMaster(){
 		String result = getString(IS_AWAYS_USE_MASTER);
 		if(null == result||result.isEmpty()||result.equals("true")){
@@ -107,6 +121,9 @@ public class DataMigratorArgs {
 	    return false;
 	}
 	
+	/**
+	 * {@code null == result||result.isEmpty()} 成立时直接返回 {@code DEFAULT_CMD_LENGTH}，其余输入继续走后面的分支。
+	 */
 	public int getCmdLength(){
 		String result = getString(MYSQL_DUMP_CMD_LENGTH);
 		if(null  == result||result.isEmpty()){
@@ -123,6 +140,9 @@ public class DataMigratorArgs {
 		return Integer.valueOf(result);
 	}
 	
+	/**
+	 * {@code null == result||result.isEmpty()} 成立时直接返回 {@code DEFAULT_PAGE_SIZE}，其余输入继续走后面的分支。
+	 */
 	public int getQueryPageSize(){
 		String result = getString(QUERY_PAGE_SIZE);
 		if(null == result||result.isEmpty()){
@@ -131,6 +151,9 @@ public class DataMigratorArgs {
 		return Integer.valueOf(result);
 	}
 	
+	/**
+	 * {@code null == result||result.isEmpty()} 成立时直接返回 {@code DEFAULT_CHARSET}，其余输入继续走后面的分支。
+	 */
 	public String getCharSet(){
 		String result = getString(CHARSET);
 		if(null == result||result.isEmpty()){
@@ -139,6 +162,9 @@ public class DataMigratorArgs {
 		return result;
 	}
 
+	/**
+	 * {@code null == result||result.isEmpty()} 成立时直接返回 {@code true}，其余输入继续走后面的分支。
+	 */
 	public boolean isGtidPurged(){
 		String result = getString(GTID_PURGED);
 		if(null == result||result.isEmpty()){

@@ -45,6 +45,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
+ * 堆内结果合并器。按列定义解释各分片返回的行，依据路由计划建立分组或排序结构，输出前可执行 HAVING 过滤。
  * Data merge service handle data Min,Max,AVG group 、order by 、limit
  * 
  * @author wuzhih /modify by coder_czp/2015/11/2
@@ -71,6 +72,7 @@ public class DataMergeService extends AbstractDataNodeMerge {
 
 
 	/**
+	 * 把分组、排序和聚合中使用的列名解析成后端字段序号。后续收行只需按序号取值。
 	 * @param columToIndx
 	 * @param fieldCount
      */
@@ -179,6 +181,7 @@ public class DataMergeService extends AbstractDataNodeMerge {
 
 
 	/**
+	 * 在本次处理中把 grouper 置为 {@code null}，再将 sorter 更新为 {@code null}。
 	 * release resources
 	 */
 	public void clear() {
@@ -187,6 +190,7 @@ public class DataMergeService extends AbstractDataNodeMerge {
 		sorter = null;
 	}
 
+	/** 用比较并更新决定哪个并发调用取得本轮状态转换，观察返回值可定位竞争分支。 */
 	@Override
 	public void run() {
 		// sort-or-group: no need for us to using multi-threads, because
@@ -262,6 +266,7 @@ public class DataMergeService extends AbstractDataNodeMerge {
 
 
 	/**
+	 * 结束收行后提取已分组或已排序的数据，返回最终输出阶段消费的行集合。
 	 * return merged data
 	 * @return (最多i*(offset+size)行数据)
 	 */

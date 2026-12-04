@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import io.mycat.sqlengine.mpp.OrderCol;
 import io.mycat.util.StringUtil;
 /**  
+ * 从 JoinParser.opSQLExpr 可以跟到这里的 addWhere 调用。
  * 功能详细描述:分片join,单独的语句
  * @author sohudo[http://blog.csdn.net/wind520]
  * @create 2015年02月01日 
@@ -83,6 +84,7 @@ public class TableFilter {
 		}
 	}
 	
+	/** 调用现场见 JoinParser.setField，可从那里追踪本次操作所处的流程。 */
 	public void addField(String fieldName,String fieldAlia){
 		String atable=getTablefrom(fieldName); //表名称
 		String afield=getFieldfrom(fieldName); //字段
@@ -109,6 +111,7 @@ public class TableFilter {
 		}
 	}
 	//解析字段
+	/** 后续调用可在 TableFilter.addField 中继续追踪。 */
 	public void addField(String fieldName,String fieldAlia,String expr){
 		String atable=getTablefrom(fieldName);
 		String afield=getFieldfrom(fieldName);
@@ -137,6 +140,7 @@ public class TableFilter {
 	}
 	
 	
+	/** 后续调用可在 TableFilter.unionsql 中继续追踪。 */
 	public void addWhere(String fieldName,String value,String Operator,String and){
 		String atable=getTablefrom(fieldName);
 		String afield=getFieldfrom(fieldName);
@@ -177,6 +181,7 @@ public class TableFilter {
     }
     
     LinkedHashMap<String, Integer> orderByCols = new LinkedHashMap<String, Integer>();
+    /** 后续调用可在 TableFilter.fieldInTable 中继续追踪。 */
     public void addOrders(int index, String fieldName,String des){
 //		String atable=getTablefrom(fieldName);
 		String afield=getFieldfrom(fieldName);
@@ -197,6 +202,7 @@ public class TableFilter {
     /*
      * 判断字段是否在表中。
      * */
+    /** {@code atable.equals(tAlia)} 成立时直接返回 {@code true}，其余输入继续走后面的分支。 */
     private boolean fieldInTable(String fieldName) {
 		String atable=getTablefrom(fieldName);
 		if(atable.equals(tAlia) ){
@@ -214,6 +220,7 @@ public class TableFilter {
     	return false;
     }
     
+	/** 读取按其顺序和方向执行结果排序的列。 */
 	public LinkedHashMap<String, Integer> getOrderByCols(){
 		return orderByCols;
 	}	
@@ -221,6 +228,7 @@ public class TableFilter {
 		this.offset=offset;
 		this.rowCount=rowCount;
 	}
+	/** 可从 JoinParser.opSQLExpr 跟到本方法，继续追踪 TableFilter.joinLkey 可以看到下一级处理。 */
 	public void setJoinKey(String fieldName,String value){
 		if (parent==null){
 			if (join!=null)	{
@@ -267,6 +275,7 @@ public class TableFilter {
 	public String getJoinKey(boolean left){
 		return getChildJoinKey(left);
 	}
+    /** {@code key1.equals(tAlia)} 成立时直接返回 {@code 1}，其余输入继续走后面的分支。 */
     private int joinLkey(String fieldName,String value){
     	String key1=getTablefrom(fieldName);
     	String key2=getTablefrom(value);    	
@@ -300,6 +309,7 @@ public class TableFilter {
 		tName=value;
 	}
 	
+	/** 在 JoinParser.parserMasterTable 中读取 tAlia，可从该调用定位这一状态的使用时机。 */
 	public String getTableAlia(){
 		return tAlia;
 	}	
@@ -322,6 +332,7 @@ public class TableFilter {
 		allField=value;
 	}	
 	
+	/** 在 JoinParser.setTableFilter 中读取 join，可从该调用定位这一状态的使用时机。 */
 	public TableFilter getTableJoin(){
 		return join;
 	}	
@@ -347,6 +358,7 @@ public class TableFilter {
     	return key;
     }
     
+	/** 可从 JoinParser.getChildSQL 跟到本方法，继续追踪 TableFilter.unionsql 可以看到下一级处理。 */
 	public String getSQL(){
 		String sql="";
 		Iterator<Entry<String, String>> iter = fieldAliasMap.entrySet().iterator();
@@ -408,22 +420,27 @@ public class TableFilter {
 		return sql; 
 	}
 		
+	/** 在 JoinParser.getOffset 中读取 offset，可从该调用定位这一状态的使用时机。 */
 	public int getOffset() {
 		return offset;
 	}
 
 	
+	/** 在 JoinParser.getRowCount 中读取 rowCount，可从该调用定位这一状态的使用时机。 */
 	public int getRowCount() {
 		return rowCount;
 	}
 	
+	/** 计算结果由 {@code index << 1 | orderType} 确定。 */
 	public static int encodeOrignOrderType(int index , int orderType) {
 		return index << 1 | orderType;
 	}
 	
+	/** 计算结果由 {@code orignOrderType & 1} 确定。 */
 	public static int decodeOrderType(int orignOrderType){
 		return orignOrderType & 1;
 	}
+	/** 计算结果由 {@code orignOrderType >> 1} 确定。 */
 	public static int decodeOrignOrder(int orignOrderType){
 		return orignOrderType >> 1;
 	}

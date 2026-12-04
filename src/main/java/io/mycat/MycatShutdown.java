@@ -26,6 +26,7 @@ package io.mycat;
 import java.util.Date;
 
 /**
+ * 进程关闭入口，供服务包装器请求停止代理。正常启动和首次配置装配从 MycatStartup 进入。
  * @author mycat
  */
 public final class MycatShutdown {

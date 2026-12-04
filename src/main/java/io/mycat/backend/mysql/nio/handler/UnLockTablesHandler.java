@@ -14,6 +14,7 @@ import io.mycat.server.NonBlockingSession;
 import io.mycat.server.parser.ServerParse;
 
 /**
+ * 在之前参与锁表的连接上解除锁定，随后按响应结果处理会话资源。
  * unlock tables 语句处理器
  * @author songdabin
  *
@@ -33,6 +34,10 @@ public class UnLockTablesHandler extends MultiNodeHandler implements ResponseHan
 		this.srcStatement = sql;
 	}
 
+	/**
+	 * 在后端连接上登记接收者，后续的字段、数据或错误由登记的处理器接收。
+	 * 对应调用见 NonBlockingSession.unLockTable。
+	 */
 	public void execute() {
 		Map<RouteResultsetNode, BackendConnection> lockedConns = session.getTargetMap();
 		Set<RouteResultsetNode> dnSet = lockedConns.keySet();
@@ -62,6 +67,7 @@ public class UnLockTablesHandler extends MultiNodeHandler implements ResponseHan
 		}
 	}
 
+	/** 取得后端连接失败，将该事件继续转交给下一级响应处理器。 */
 	@Override
 	public void connectionError(Throwable e, BackendConnection conn) {
 		super.connectionError(e, conn);
@@ -72,11 +78,13 @@ public class UnLockTablesHandler extends MultiNodeHandler implements ResponseHan
 		LOGGER.error("unexpected invocation: connectionAcquired from unlock tables");
 	}
 
+	/** 后端返回 MySQL 错误包，将该事件继续转交给下一级响应处理器。 */
 	@Override
 	public void errorResponse(byte[] err, BackendConnection conn) {
 		super.errorResponse(err, conn);
 	}
 
+	/** 后端返回命令成功包，先区分会话状态同步回执与实际业务响应，只有后者才应推动本次命令完成。 */
 	@Override
 	public void okResponse(byte[] data, BackendConnection conn) {
 		boolean executeResponse = conn.syncAndExcute();

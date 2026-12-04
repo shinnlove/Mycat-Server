@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 服务器请求客户端提交明文口令。此处用类型和字段说明记录报文格式。
  * <pre>
  * AuthenticationCleartextPassword (B)
  * Byte1('R') Identifies the message as an authentication request. 

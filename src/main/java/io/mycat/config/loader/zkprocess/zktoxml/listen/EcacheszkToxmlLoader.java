@@ -27,6 +27,8 @@ import io.mycat.config.loader.zkprocess.zookeeper.process.ZkDirectoryImpl;
 import io.mycat.config.loader.zkprocess.zookeeper.process.ZkMultLoader;
 
 /**
+ * 接收 ZooKeeper 中的配置变化。
+ * 本类负责的资源包含 cacheservice.properties、ehcache.xml。
  * 进行从ecache.xml加载到zk中加载
 * 源文件名：SchemasLoader.java
 * 文件版本：1.0.0
@@ -81,6 +83,7 @@ public class EcacheszkToxmlLoader extends ZkMultLoader implements NotiflyService
     */
     private ZookeeperProcessListen zookeeperListen;
 
+    /** 在 ZktoXmlMain.loadZktoFile 中可查到这里的实参和返回后的处理。 */
     public EcacheszkToxmlLoader(ZookeeperProcessListen zookeeperListen, CuratorFramework curator,
             XmlProcessBase xmlParseBase) {
 
@@ -100,6 +103,7 @@ public class EcacheszkToxmlLoader extends ZkMultLoader implements NotiflyService
         parseEcacheXMl = new EhcacheParseXmlImpl(xmlParseBase);
     }
 
+    /** 后续调用可在 EcacheszkToxmlLoader.zktoEhcacheWrite 中继续追踪。 */
     @Override
     public boolean notiflyProcess() throws Exception {
 
@@ -120,6 +124,7 @@ public class EcacheszkToxmlLoader extends ZkMultLoader implements NotiflyService
     }
 
     /**
+     * 后续调用可在 ZookeeperProcessListen.watchPath 中继续追踪。
      * 将zk上面的信息转换为javabean对象
     * 方法描述
     * @param zkDirectory

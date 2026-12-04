@@ -64,6 +64,7 @@ import java.sql.SQLNonTransientException;
 import java.util.*;
 
 /**
+ * 接收客户端导入的数据并依分片键重新分组，各后端只收到属于本节点的内容。
  * mysql命令行客户端也需要启用local file权限，加参数--local-infile=1
  * jdbc则正常，不用设置
  * load data sql中的CHARACTER SET 'gbk'   其中的字符集必须引号括起来，否则druid解析出错
@@ -119,6 +120,7 @@ public final class ServerLoadDataInfileHandler implements LoadDataInfileHandler 
     }
 
 
+    /** 从 LOAD DATA 语句取出列分隔、行终止和转义设置，拆输入行时必须使用客户端声明的同一套规则。 */
     private void parseLoadDataPram() {
         loadData = new LoadData();
         SQLTextLiteralExpr rawLineEnd = (SQLTextLiteralExpr) statement.getLinesTerminatedBy();
@@ -142,6 +144,7 @@ public final class ServerLoadDataInfileHandler implements LoadDataInfileHandler 
     }
 
 
+    /** 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。 */
     @Override
     public void start(String sql) {
         clear();
@@ -223,6 +226,7 @@ public final class ServerLoadDataInfileHandler implements LoadDataInfileHandler 
     }
 
     /**
+     * 遍历时，{@code setExpr.getAttribute(HAS_FILTERED) != null} 成立便跳过当前项。
      *
      * load data infile使用set子句时将用户变量改成真实的列名
      * 比如下面语句LOAD DATA INFILE 'file.txt'
@@ -332,6 +336,7 @@ public final class ServerLoadDataInfileHandler implements LoadDataInfileHandler 
     }
 
 
+    /** 回填逐节点执行计划，之后可在 RouteResultset.nodes 查看该分支产生的目标。 */
     private RouteResultset tryDirectRoute(String sql, String[] lineList) {
 
         RouteResultset rrs = new RouteResultset(sql, ServerParse.INSERT);
@@ -401,6 +406,7 @@ public final class ServerLoadDataInfileHandler implements LoadDataInfileHandler 
     }
 
 
+    /** 后续调用可在 ServerConnection.routeSQL 中继续追踪。 */
     private void parseOneLine(List<SQLExpr> columns, String tableName, String[] line, boolean toFile, String lineEnd) {
 
         RouteResultset rrs = tryDirectRoute(sql, line);
@@ -449,6 +455,7 @@ public final class ServerLoadDataInfileHandler implements LoadDataInfileHandler 
         }
     }
 
+    /** 后续调用可在 ServerLoadDataInfileHandler.saveDataToFile 中继续追踪。 */
     private void flushDataToFile() {
         for (Map.Entry<String, LoadData> stringLoadDataEntry : routeResultMap.entrySet()) {
             LoadData value = stringLoadDataEntry.getValue();
@@ -459,6 +466,7 @@ public final class ServerLoadDataInfileHandler implements LoadDataInfileHandler 
 
     }
 
+    /** 后续调用可在 ServerLoadDataInfileHandler.joinLine 中继续追踪。 */
     private void saveDataToFile(LoadData data, String dnName) {
         if (data.getFileName() == null) {
             String dnPath = tempPath + dnName + ".txt";
@@ -510,6 +518,7 @@ public final class ServerLoadDataInfileHandler implements LoadDataInfileHandler 
     }
 
 
+    /** 写入已确定的节点并标记路由完成，外层策略据此识别可跳过的重复计算。 */
     private RouteResultset buildResultSet(Map<String, LoadData> routeMap) {
         statement.setLocal(true);//强制local
         SQLLiteralExpr fn = new SQLCharExpr(fileName);    //默认druid会过滤掉路径的分隔符，所以这里重新设置下
@@ -549,6 +558,7 @@ public final class ServerLoadDataInfileHandler implements LoadDataInfileHandler 
     }
 
 
+    /** 后续调用可在 ServerLoadDataInfileHandler.parseFieldString 中继续追踪。 */
     private String makeSimpleInsert(List<SQLExpr> columns, String[] fields, String table, boolean isAddEncose) {
         StringBuilder sb = new StringBuilder();
         sb.append(LoadData.loadDataHint).append("insert into ").append(table.toUpperCase());
@@ -580,6 +590,9 @@ public final class ServerLoadDataInfileHandler implements LoadDataInfileHandler 
         return sb.toString();
     }
 
+    /**
+     * {@code encose == null || "".equals(encose) || value == null} 成立时直接返回 {@code value}，其余输入继续走后面的分支。
+     */
     private String parseFieldString(String value, String encose) {
         if (encose == null || "".equals(encose) || value == null) {
             return value;
@@ -590,6 +603,7 @@ public final class ServerLoadDataInfileHandler implements LoadDataInfileHandler 
     }
 
 
+    /** 后续调用可在 NonBlockingSession.execute 中继续追踪。 */
     @Override
     public void end(byte packID) {
         isStartLoadData = false;
@@ -649,6 +663,7 @@ public final class ServerLoadDataInfileHandler implements LoadDataInfileHandler 
     }
 
 
+    /** 后续调用可在 ServerLoadDataInfileHandler.parseOneLine 中继续追踪。 */
     private void parseFileByLine(String file, String encode, String split) {
         List<SQLExpr> columns = statement.getColumns();
         CsvParserSettings settings = new CsvParserSettings();
@@ -708,6 +723,7 @@ public final class ServerLoadDataInfileHandler implements LoadDataInfileHandler 
     }
 
 
+    /** 后续调用可在 ServerLoadDataInfileHandler.deleteFile 中继续追踪。 */
     public void clear() {
         isStartLoadData = false;
         tableId2DataNodeCache = null;
@@ -746,6 +762,7 @@ public final class ServerLoadDataInfileHandler implements LoadDataInfileHandler 
         return isStartLoadData;
     }
 
+    /** 按表配置取得分片列，再与 SQL 提供的列名匹配，分片列允许与主键不同。 */
     private String getPartitionColumn() {
         String pColumn;
         if (tableConfig.isSecondLevel()

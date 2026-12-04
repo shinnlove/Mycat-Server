@@ -23,6 +23,7 @@
  */
 package io.mycat.sqlengine.mpp;
 
+/** 从 DataNodeMergeManager.onRowMetaData 可以跟到这里的构造过程。 */
 public class OrderCol {
 	public final int orderType;
 	public final ColMeta colMeta;
@@ -35,10 +36,14 @@ public class OrderCol {
 		this.orderType = orderType;
 	}
 
+	/**
+	 * 在 DataNodeMergeManager.getPrefixComparator 中读取 orderType，可从该调用定位这一状态的使用时机。
+	 */
 	public int getOrderType() {
 		return orderType;
 	}
 
+	/** 在 RowDataPacketSorter.compareObject 中读取 colMeta，可从该调用定位这一状态的使用时机。 */
 	public ColMeta getColMeta() {
 		return colMeta;
 	}

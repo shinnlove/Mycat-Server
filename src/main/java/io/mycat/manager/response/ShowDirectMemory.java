@@ -28,6 +28,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
+ * 管理端口查询响应的列布局由本类定义。
+ * 返回字段包括 THREAD_ID、MEM_USE_TYPE、  SIZE  、MDIRECT_MEMORY_MAXED、DIRECT_MEMORY_USED 等，行数据按相同次序编码。
  * 实现show@@directmemory功能
  *
  * @author zagnix
@@ -91,6 +93,7 @@ public class ShowDirectMemory {
     }
 
 
+    /** 后续调用可在 ShowDirectMemory.showDirectMemoryTotal 中继续追踪。 */
     public static void execute(ManagerConnection c, int showtype) {
         useOffHeapForMerge = MycatServer.getInstance().getConfig().
                 getSystem().getUseOffHeapForMerge();
@@ -106,6 +109,7 @@ public class ShowDirectMemory {
     }
 
 
+    /** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
     public static void showDirectMemoryDetail(ManagerConnection c) {
 
         ByteBuffer buffer = c.allocate();

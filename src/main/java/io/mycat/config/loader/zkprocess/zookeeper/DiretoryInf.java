@@ -3,6 +3,7 @@ package io.mycat.config.loader.zkprocess.zookeeper;
 import java.util.List;
 
 /**
+ * 从 ServerzkToxmlLoader.notiflyProcess 可以跟到这里的 getSubordinateInfo 调用。
  * 目录接口信息
 * 源文件名：DiretoryInf.java
 * 文件版本：1.0.0

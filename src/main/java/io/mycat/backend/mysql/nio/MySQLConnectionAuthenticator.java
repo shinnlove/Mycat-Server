@@ -39,6 +39,7 @@ import io.mycat.net.mysql.OkPacket;
 import io.mycat.net.mysql.Reply323Packet;
 
 /**
+ * 处理后端握手和认证应答。认证成功后更换处理器，业务结果才由 MySQLConnectionHandler 解包。
  * MySQL 验证处理器
  * 
  * @author mycat
@@ -55,10 +56,12 @@ public class MySQLConnectionAuthenticator implements NIOHandler {
 		this.listener = listener;
 	}
 
+	/** 取得后端连接失败，将该事件继续转交给下一级响应处理器。 */
 	public void connectionError(MySQLConnection source, Throwable e) {
 		listener.connectionError(e, source);
 	}
 
+	/** 后续调用可在 MySQLConnection.authenticate 中继续追踪。 */
 	@Override
 	public void handle(byte[] data) {
 		try {
@@ -117,6 +120,7 @@ public class MySQLConnectionAuthenticator implements NIOHandler {
 		}
 	}
 
+	/** 后续调用可在 HandshakePacket.read 中继续追踪。 */
 	private void processHandShakePacket(byte[] data) {
 		// 设置握手数据包
 		HandshakePacket packet= new HandshakePacket();
@@ -134,6 +138,7 @@ public class MySQLConnectionAuthenticator implements NIOHandler {
 		}
 	}
 
+	/** 后续调用可在 SecurityUtil.scramble323 中继续追踪。 */
 	private void auth323(byte packetId) {
 		// 发送323响应认证数据包
 		Reply323Packet r323 = new Reply323Packet();

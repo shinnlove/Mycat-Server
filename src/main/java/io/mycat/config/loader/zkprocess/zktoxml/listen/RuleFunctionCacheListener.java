@@ -42,10 +42,12 @@ import java.util.Map;
 import static com.google.common.base.Preconditions.checkNotNull;
 
 /**
+ * 接收 ZooKeeper 中的配置变化。本类负责的资源包含 rule.xml。
  * Created by magicdoom on 2016/10/27.
  */
 public class RuleFunctionCacheListener implements PathChildrenCacheListener {
     private static final Logger LOGGER = LoggerFactory.getLogger(RuleFunctionCacheListener.class);
+    /** 后续调用可在 RuleFunctionCacheListener.addOrUpdate 中继续追踪。 */
     @Override public void childEvent(CuratorFramework client, PathChildrenCacheEvent event) throws Exception {
         ChildData data = event.getData();
         switch (event.getType()) {
@@ -61,6 +63,7 @@ public class RuleFunctionCacheListener implements PathChildrenCacheListener {
         }
     }
 
+    /** 后续调用可在 XmlProcessBase.initJaxbClass 中继续追踪。 */
     public RuleFunctionCacheListener() {
         XmlProcessBase xmlProcessBase = new XmlProcessBase();
 
@@ -72,6 +75,7 @@ public class RuleFunctionCacheListener implements PathChildrenCacheListener {
         }
     }
 
+    /** 后续调用可在 ReloadConfig.reload 中继续追踪。 */
     private void addOrUpdate()
   {
       Rules Rules = null;
@@ -127,6 +131,7 @@ public class RuleFunctionCacheListener implements PathChildrenCacheListener {
     private ParseJsonServiceInf<List<Function>> parseJsonFunctionService = new FunctionJsonParse();
 
 
+    /** 操作目标由 ZooKeeper 路径确定，需连同此处分配的子路径一起核对监听或读写对象。 */
     private Rules zktoRulesBean() throws Exception {
         Rules Rules = new Rules();
 
@@ -151,6 +156,7 @@ public class RuleFunctionCacheListener implements PathChildrenCacheListener {
 
 
     /**
+     * 后续调用可在 RuleFunctionCacheListener.writeMapFile 中继续追踪。
      *  读取序列配制文件便利店
      * 方法描述
      * @param functionList

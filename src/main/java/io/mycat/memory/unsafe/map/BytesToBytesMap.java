@@ -41,6 +41,7 @@ import java.util.Iterator;
 import java.util.LinkedList;
 
 /**
+ * 从 UnsafeFixedWidthAggregationMap 的构造器 可以跟到这里的构造过程。
  * An append-only hash map where keys and values are contiguous regions of bytes.
  *
  * This is backed by a power-of-2-sized hash table, using quadratic probing with triangular numbers,
@@ -173,6 +174,9 @@ public final class BytesToBytesMap extends MemoryConsumer {
   private volatile MapIterator destructiveIterator = null;
   private LinkedList<UnsafeSorterSpillWriter> spillWriters = new LinkedList<UnsafeSorterSpillWriter>();
 
+  /**
+   * {@code initialCapacity <= 0} 成立时抛出 IllegalArgumentException，调用方从异常路径取得结果。
+   */
   public BytesToBytesMap(
       DataNodeMemoryManager dataNodeMemoryManager,
       DataNodeDiskManager blockManager,
@@ -210,6 +214,7 @@ public final class BytesToBytesMap extends MemoryConsumer {
     this(dataNodeMemoryManager, initialCapacity, pageSizeBytes, false);
   }
 
+  /** 在 UnsafeFixedWidthAggregationMap 的构造器 中可查到这里的实参和返回后的处理。 */
   public BytesToBytesMap(
       DataNodeMemoryManager dataNodeMemoryManager,
       int initialCapacity,
@@ -259,6 +264,7 @@ public final class BytesToBytesMap extends MemoryConsumer {
       }
     }
 
+    /** 把已不再使用的页交回内存管理器，使后续分配可以复用该空间。 */
     private void advanceToNextPage() {
       synchronized (this) {
         int nextIdx = dataPages.indexOf(currentPage) + 1;
@@ -299,6 +305,10 @@ public final class BytesToBytesMap extends MemoryConsumer {
       }
     }
 
+    /**
+     * 完成上述计算后以 {@code numRecords > 0} 作为此路径的返回值。
+     * 调用方见 UnsafeFixedWidthAggregationMap.next。
+     */
     @Override
     public boolean hasNext() {
       if (numRecords == 0) {
@@ -315,6 +325,7 @@ public final class BytesToBytesMap extends MemoryConsumer {
       return numRecords > 0;
     }
 
+    /** 后续调用可在 UnsafeSorterSpillReader.loadNext 中继续追踪。 */
     @Override
     public Location next() {
       if (recordsInPage == 0) {
@@ -354,6 +365,7 @@ public final class BytesToBytesMap extends MemoryConsumer {
       }
     }
 
+    /** 按当前迭代状态尝试将页数据溢写到外部存储，返回此次操作实际释放的内存量。 */
     public long spill(long numBytes) throws IOException {
       synchronized (this) {
         if (!destructive || dataPages.size() == 1) {
@@ -405,6 +417,7 @@ public final class BytesToBytesMap extends MemoryConsumer {
   }
 
   /**
+   * 每次调用都构造新的 MapIterator，返回对象的生命周期由接收方管理。
    * Returns an iterator for iterating over the entries of this map.
    *
    * For efficiency, all calls to `next()` will return the same {@link Location} object.
@@ -431,6 +444,7 @@ public final class BytesToBytesMap extends MemoryConsumer {
   }
 
   /**
+   * 后续调用可在 Murmur3_x86_32.hashUnsafeWords 中继续追踪。
    * Looks up a key, and return a {@link Location} handle that can be used to map existence
    * and read/write values.
    *
@@ -443,6 +457,7 @@ public final class BytesToBytesMap extends MemoryConsumer {
   }
 
   /**
+   * 后续调用可在 BytesToBytesMap.safeLookup 中继续追踪。
    * Looks up a key, and return a {@link Location} handle that can be used to map existence
    * and read/write values.
    *
@@ -454,6 +469,7 @@ public final class BytesToBytesMap extends MemoryConsumer {
   }
 
   /**
+   * 后续调用可在 LongArray.get 中继续追踪。
    * Looks up a key, and saves the result in provided `loc`.
    *
    * This is a thread-safe version of `lookup`, could be used by multiple threads.
@@ -542,6 +558,7 @@ public final class BytesToBytesMap extends MemoryConsumer {
     @Nullable
     private MemoryBlock memoryPage;
 
+    /** 后续调用可在 BytesToBytesMap.updateAddressesAndSizes 中继续追踪。 */
     private void updateAddressesAndSizes(long fullKeyAddress) {
       updateAddressesAndSizes(
         dataNodeMemoryManager.getPage(fullKeyAddress),
@@ -579,6 +596,7 @@ public final class BytesToBytesMap extends MemoryConsumer {
     }
 
     /**
+     * 在本次处理中把 isDefined 置为 {@code true}，再将 memoryPage 更新为 {@code null}。
      * This is only used for spilling
      */
     private Location with(Object base, long offset, int length) {
@@ -593,6 +611,7 @@ public final class BytesToBytesMap extends MemoryConsumer {
     }
 
     /**
+     * {@code nextAddr == 0} 成立时直接返回 {@code false}，其余输入继续走后面的分支。
      * Find the next pair that has the same key as current one.
      */
     public boolean nextValue() {
@@ -607,6 +626,7 @@ public final class BytesToBytesMap extends MemoryConsumer {
     }
 
     /**
+     * 在 UnsafeKVExternalSorter 的构造器 中读取 memoryPage，可从该调用定位这一状态的使用时机。
      * Returns the memory page that contains the current record.
      * This is only valid if this is returned by {@link BytesToBytesMap#iterator()}.
      */
@@ -615,6 +635,7 @@ public final class BytesToBytesMap extends MemoryConsumer {
     }
 
     /**
+     * 在 UnsafeFixedWidthAggregationMap.put 中读取 isDefined，可从该调用定位这一状态的使用时机。
      * Returns true if the key is defined at this position, and false otherwise.
      */
     public boolean isDefined() {
@@ -672,6 +693,9 @@ public final class BytesToBytesMap extends MemoryConsumer {
     }
 
     /**
+     * 直接在源和目标内存区域之间搬运字节。
+     * 长度与偏移决定本次读写的边界。
+     * 对应调用见 UnsafeFixedWidthAggregationMap.put。
      * Append a new value for the key. This method could be called multiple times for a given key.
      * The return value indicates whether the put succeeded or whether it failed because additional
      * memory could not be acquired.
@@ -767,6 +791,7 @@ public final class BytesToBytesMap extends MemoryConsumer {
   }
 
   /**
+   * 从执行内存管理器取得页空间。调用方以页和偏移维护数据位置。
    * Acquire a new page from the memory manager.
    * @return whether there is enough space to allocate the new page.
    */
@@ -782,6 +807,7 @@ public final class BytesToBytesMap extends MemoryConsumer {
     return true;
   }
 
+  /** 按当前迭代状态尝试将页数据溢写到外部存储，返回此次操作实际释放的内存量。 */
   @Override
   public long spill(long size, MemoryConsumer trigger) throws IOException {
     if (trigger != this && destructiveIterator != null) {
@@ -791,6 +817,7 @@ public final class BytesToBytesMap extends MemoryConsumer {
   }
 
   /**
+   * 后续调用可在 MemoryConsumer.allocateLongArray 中继续追踪。
    * Allocate new data structures for this map. When calling this outside of the constructor,
    * make sure to keep references to the old data structures so that you can free them.
    *
@@ -808,6 +835,8 @@ public final class BytesToBytesMap extends MemoryConsumer {
   }
 
   /**
+   * 把已不再使用的页交回内存管理器，使后续分配可以复用该空间。
+   * 对应调用见 UnsafeFixedWidthAggregationMap.free。
    * Free all allocated memory associated with this map, including the storage for keys and values
    * as well as the hash map array itself.
    *
@@ -841,11 +870,15 @@ public final class BytesToBytesMap extends MemoryConsumer {
     return dataNodeMemoryManager;
   }
 
+  /**
+   * 在 UnsafeFixedWidthAggregationMap.destructAndCreateExternalSorter 中读取 pageSizeBytes，可从该调用定位这一状态的使用时机。
+   */
   public long getPageSizeBytes() {
     return pageSizeBytes;
   }
 
   /**
+   * 在 UnsafeFixedWidthAggregationMap.printPerfMetrics 中可查到这里的实参和返回后的处理。
    * Returns the total amount of memory, in bytes, consumed by this map's managed structures.
    */
   public long getTotalMemoryConsumption() {
@@ -872,6 +905,7 @@ public final class BytesToBytesMap extends MemoryConsumer {
   }
 
   /**
+   * 检测到 {@code !enablePerfMetrics} 时抛出 IllegalStateException，该输入不会沿当前分支继续处理。
    * Returns the total amount of time spent resizing this map (in nanoseconds).
    */
   public long getTimeSpentResizingNs() {
@@ -882,6 +916,8 @@ public final class BytesToBytesMap extends MemoryConsumer {
   }
 
   /**
+   * 完成上述计算后以 {@code (1.0 * numProbes) / numKeyLookups} 作为此路径的返回值。
+   * 调用方见 UnsafeFixedWidthAggregationMap.printPerfMetrics。
    * Returns the average number of probes per key lookup.
    */
   public double getAverageProbesPerLookup() {
@@ -912,6 +948,8 @@ public final class BytesToBytesMap extends MemoryConsumer {
   }
 
   /**
+   * 把已不再使用的页交回内存管理器，使后续分配可以复用该空间。
+   * 对应调用见 UnsafeKVExternalSorter 的构造器。
    * Reset this map to initialized state.
    */
   public void reset() {
@@ -928,6 +966,7 @@ public final class BytesToBytesMap extends MemoryConsumer {
   }
 
   /**
+   * 扩容哈希槽表并按新的容量重建探测位置，原记录仍通过已保存的页地址定位。
    * Grows the size of the hash table and re-hash everything.
    */
   @VisibleForTesting

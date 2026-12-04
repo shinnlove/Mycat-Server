@@ -45,6 +45,8 @@ import io.mycat.server.handler.UseHandler;
 import io.mycat.server.parser.ServerParse;
 
 /**
+ * 业务端口文本 SQL 的分类入口。
+ * 会话指令和部分服务器变量在代理本地回答，读业务表的 SELECT 继续经 SelectHandler 进入 ServerConnection。
  * @author mycat
  */
 public class ServerQueryHandler implements FrontendQueryHandler {
@@ -62,6 +64,10 @@ public class ServerQueryHandler implements FrontendQueryHandler {
 		this.source = source;
 	}
 
+	/**
+	 * ServerParse 的低八位表示语句类别，高位可携带后续解析偏移。
+	 * 普通查表和本地函数查询会在 SelectHandler 内再次分流。
+	 */
 	@Override
 	public void query(String sql) {
 

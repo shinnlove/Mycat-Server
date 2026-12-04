@@ -41,6 +41,7 @@ import io.mycat.config.util.ConfigUtil;
 import io.mycat.util.SplitUtil;
 
 /**
+ * 从 XMLServerLoader.load 可以跟到这里的构造过程。
  * @author mycat
  */
 public class ClusterConfig {
@@ -52,14 +53,17 @@ public class ClusterConfig {
         groups = Collections.unmodifiableMap(loadGroup(root, nodes));
     }
 
+    /** 读取该路由计划交给后端执行的节点命令集合。 */
     public Map<String, MycatNodeConfig> getNodes() {
         return nodes;
     }
 
+    /** 在 MycatCluster 的构造器 中读取 groups，可从该调用定位这一状态的使用时机。 */
     public Map<String, List<String>> getGroups() {
         return groups;
     }
 
+    /** 按 XML 标签遍历配置元素，相关引用在对象装配时解析。 */
     private static Map<String, MycatNodeConfig> loadNode(Element root, int port) {
         Map<String, MycatNodeConfig> nodes = new HashMap<String, MycatNodeConfig>();
         NodeList list = root.getElementsByTagName("node");
@@ -99,6 +103,7 @@ public class ClusterConfig {
         return nodes;
     }
 
+    /** 从集群配置读取分组成员，检查引用的节点并组成按组查找的运行视图。 */
     private static Map<String, List<String>> loadGroup(Element root, Map<String, MycatNodeConfig> nodes) {
         Map<String, List<String>> groups = new HashMap<String, List<String>>();
         NodeList list = root.getElementsByTagName("group");

@@ -10,6 +10,7 @@ import io.mycat.memory.unsafe.ringbuffer.utils.Util;
 import java.util.concurrent.atomic.AtomicReferenceFieldUpdater;
 
 /**
+ * 从 MultiProducerSequencer 的构造器 可以跟到这里的构造过程。
  * @author lmax.Disruptor
  * @version 3.3.5
  * @date 2016/7/24
@@ -24,6 +25,7 @@ public abstract class AbstractSequencer implements Sequencer {
     protected final Sequence cursor = new Sequence(Sequencer.INITIAL_CURSOR_VALUE);
     protected volatile Sequence[] gatingSequences = new Sequence[0];
 
+    /** {@code bufferSize < 1} 成立时抛出 IllegalArgumentException，调用方从异常路径取得结果。 */
     public AbstractSequencer(int bufferSize, WaitStrategy waitStrategy)
     {
         if (bufferSize < 1)
@@ -46,17 +48,22 @@ public abstract class AbstractSequencer implements Sequencer {
     }
 
 
+    /**
+     * 在 MultiProducerSequencer.remainingCapacity 中读取 bufferSize，可从该调用定位这一状态的使用时机。
+     */
     @Override
     public final int getBufferSize()
     {
         return bufferSize;
     }
 
+    /** 后续调用可在 SequenceGroups.addSequences 中继续追踪。 */
     @Override
     public void addGatingSequences(Sequence... gatingSequences) {
         SequenceGroups.addSequences(this, SEQUENCE_UPDATER, this, gatingSequences);
     }
 
+    /** 后续调用可在 SequenceGroups.removeSequence 中继续追踪。 */
     @Override
     public boolean removeGatingSequence(Sequence sequence) {
         return SequenceGroups.removeSequence(this, SEQUENCE_UPDATER, sequence);

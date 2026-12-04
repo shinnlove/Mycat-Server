@@ -17,6 +17,7 @@ import io.mycat.route.RouteResultsetNode;
 import io.mycat.server.NonBlockingSession;
 
 /**
+ * 把逻辑锁表指令分发到涉及的节点，记录连接以便后续解锁使用。
  * lock tables 语句处理器
  * @author songdabin
  * 
@@ -36,6 +37,10 @@ public class LockTablesHandler extends MultiNodeHandler {
 		this.lock = new ReentrantLock();
 	}
 	
+	/**
+	 * 先核对本会话绑定的后端连接能否复用，再处理重新借连接的分支。
+	 * 对应调用见 NonBlockingSession.lockTable。
+	 */
 	public void execute() throws Exception {
 		super.reset(this.rrs.getNodes().length);
 		MycatConfig conf = MycatServer.getInstance().getConfig();
@@ -51,6 +56,7 @@ public class LockTablesHandler extends MultiNodeHandler {
 		}
 	}
 	
+	/** 在后端连接上登记接收者，后续的字段、数据或错误由登记的处理器接收。 */
 	private void _execute(BackendConnection conn, RouteResultsetNode node) {
 		if (clearIfSessionClosed(session)) {
 			return;
@@ -63,6 +69,7 @@ public class LockTablesHandler extends MultiNodeHandler {
 		}
 	}
 
+	/** 数据源已交付可用连接，将它绑定到会话中的路由节点，后续事务命令可继续找到同一连接。 */
 	@Override
 	public void connectionAcquired(BackendConnection conn) {
 		final RouteResultsetNode node = (RouteResultsetNode) conn.getAttachment();
@@ -70,6 +77,7 @@ public class LockTablesHandler extends MultiNodeHandler {
 		_execute(conn, node);
 	}
 
+	/** 后端返回命令成功包，先区分会话状态同步回执与实际业务响应，只有后者才应推动本次命令完成。 */
 	@Override
 	public void okResponse(byte[] data, BackendConnection conn) {
 		boolean executeResponse = conn.syncAndExcute();

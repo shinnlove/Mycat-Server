@@ -24,6 +24,7 @@
 package io.mycat.util;
 
 /**
+ * 从 StopHeartbeat.execute 可以跟到这里的 formatTime 调用。
  * 格式化工具
  * 
  * @author mycat
@@ -81,6 +82,7 @@ public final class FormatUtil {
     }
 
     /**
+     * 以 {@code align} 选择分支，本实现分别处理 {@code ALIGN_RIGHT}、{@code ALIGN_LEFT} 等取值。
      * @param s
      *            需要格式化的原始字符串
      * @param fillLength
@@ -121,6 +123,8 @@ public final class FormatUtil {
     }
 
     /**
+     * 完成上述计算后以 {@code buf.toString()} 作为此路径的返回值。
+     * 调用方见 StopHeartbeat.execute。
      * 格式化时间输出
      * <p>
      * 1d 15h 4m 15s 987ms

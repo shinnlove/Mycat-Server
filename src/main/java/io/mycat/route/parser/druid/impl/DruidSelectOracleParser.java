@@ -26,8 +26,10 @@ import com.alibaba.druid.util.JdbcConstants;
 import io.mycat.config.model.SchemaConfig;
 import io.mycat.route.RouteResultset;
 
+/** 在通用 SELECT 解析上处理 Oracle 方言，分页和结果集合并仍需与 RouteResultset 的语义配合。 */
 public class DruidSelectOracleParser extends DruidSelectParser {
 
+    /** 后续调用可在 DruidSelectParser.parseOrderAggGroupMysql 中继续追踪。 */
     @Override
 	public void statementParse(SchemaConfig schema, RouteResultset rrs, SQLStatement stmt) {
 		SQLSelectStatement selectStmt = (SQLSelectStatement)stmt;
@@ -67,6 +69,7 @@ public class DruidSelectOracleParser extends DruidSelectParser {
 	}
 
 
+	/** 后续调用可在 DruidSelectParser.parseAggGroupCommon 中继续追踪。 */
 	protected void parseOrderAggGroupOracle(SQLStatement stmt, RouteResultset rrs, OracleSelectQueryBlock mysqlSelectQuery, SchemaConfig schema)
 	{
 		Map<String, String> aliaColumns = parseAggGroupCommon(schema, stmt,rrs, mysqlSelectQuery);
@@ -80,6 +83,7 @@ public class DruidSelectOracleParser extends DruidSelectParser {
 	}
 
 
+	/** 后续调用可在 DruidSelectOracleParser.parseOrderAggGroupOracle 中继续追踪。 */
 	protected void parseNativePageSql(SQLStatement stmt, RouteResultset rrs, OracleSelectQueryBlock mysqlSelectQuery, SchemaConfig schema)
 	{
 		//第一层子查询

@@ -27,10 +27,12 @@ import io.mycat.config.ErrorCode;
 import io.mycat.server.ServerConnection;
 
 /**
+ * 从 ServerQueryHandler.query 可以跟到这里的 handle 调用。
  * @author mycat
  */
 public final class SavepointHandler {
 
+    /** 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。 */
     public static void handle(String stmt, ServerConnection c) {
         c.writeErrMessage(ErrorCode.ER_UNKNOWN_COM_ERROR, "Unsupported statement");
     }

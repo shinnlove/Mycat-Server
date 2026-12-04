@@ -33,6 +33,7 @@ import io.mycat.net.BackendAIOConnection;
 import io.mycat.net.FrontendConnection;
 
 /**
+ * 保留原始包体与包头信息，供尚未解释具体字段的路径转交。
  * @author mycat
  */
 public class BinaryPacket extends MySQLPacket {
@@ -46,6 +47,7 @@ public class BinaryPacket extends MySQLPacket {
 
     public byte[] data;
 
+    /** 按协议位置解出 packetLength、packetId，各字段依次消耗读指针后的字节。 */
     public void read(InputStream in) throws IOException {
         packetLength = StreamUtil.readUB3(in);
         packetId = StreamUtil.read(in);
@@ -54,6 +56,7 @@ public class BinaryPacket extends MySQLPacket {
         data = ab;
     }
 
+    /** 先以三个小端字节写入包体长度，再写包序号及本报文字段，与 MySQL 前端按长度拆包的顺序相配合。 */
     @Override
     public ByteBuffer write(ByteBuffer buffer, FrontendConnection c,boolean writeSocketIfFull) {
         buffer = c.checkWriteBuffer(buffer, c.getPacketHeaderSize(),writeSocketIfFull);
@@ -72,6 +75,7 @@ public class BinaryPacket extends MySQLPacket {
         c.write(buffer);
     }
 
+    /** 计算该报文有效载荷的长度，供写包时填写包头或预留缓冲。包头字节需按调用方约定另行处理。 */
     @Override
     public int calcPacketSize() {
         return data == null ? 0 : data.length;

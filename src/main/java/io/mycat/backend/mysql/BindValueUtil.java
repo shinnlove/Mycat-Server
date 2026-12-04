@@ -33,10 +33,12 @@ import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 
 /**
+ * 按 MySQL 字段类型从消息中读出一个绑定值，写入 BindValue 对应的数据槽。
  * @author mycat
  */
 public class BindValueUtil {
 
+    /** 后续调用可在 MySQLMessage.readUB2 中继续追踪。 */
     public static final void read(MySQLMessage mm, BindValue bv, String charsetName) throws UnsupportedEncodingException {
         switch (bv.type & 0xff) {
         case Fields.FIELD_TYPE_BIT:

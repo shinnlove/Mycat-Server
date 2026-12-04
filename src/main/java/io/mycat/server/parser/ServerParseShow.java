@@ -28,6 +28,7 @@ import java.util.regex.Pattern;
 import io.mycat.route.parser.util.ParseUtil;
 
 /**
+ * 继续分析 SHOW 后的关键字或变量，将本地可回答的子命令与需要访问后端的语句分开。
  * @author mycat
  */
 public final class ServerParseShow {
@@ -43,6 +44,7 @@ public final class ServerParseShow {
 			"^\\s*(SHOW)(\\s+(full|all))?\\s+(TABLES)(\\s+(FROM)\\s+([a-zA-Z_0-9]+))?((\\s+(like)\\s+'((. *)*)'\\s*)|(\\s+(where)\\s+((. *)*)\\s*))?",
             Pattern.CASE_INSENSITIVE);
 
+	/** 后续调用可在 ParseUtil.comment 中继续追踪。 */
 	public static int parse(String stmt, int offset) {
 		int i = offset;
 		for (; i < stmt.length(); i++) {
@@ -73,6 +75,7 @@ public final class ServerParseShow {
 	}
 
 	// SHOW MYCAT_
+	/** 后续调用可在 ServerParseShow.showMyCatStatus 中继续追踪。 */
 	static int mycatCheck(String stmt, int offset) {
 		if (stmt.length() > offset + "ycat_?".length()) {
 			char c1 = stmt.charAt(++offset);
@@ -99,6 +102,7 @@ public final class ServerParseShow {
 	}
 
 	// SHOW MyCat_STATUS
+	/** 按当前偏移继续匹配关键字，对应分支返回 MYCAT_STATUS。遇到未识别的拼写或边界则返回 OTHER。 */
 	static int showMyCatStatus(String stmt, int offset) {
 		if (stmt.length() > offset + "tatus".length()) {
 			char c1 = stmt.charAt(++offset);
@@ -120,6 +124,7 @@ public final class ServerParseShow {
 	}
 
 	// SHOW MyCat_CLUSTER
+	/** 按当前偏移继续匹配关键字，对应分支返回 MYCAT_CLUSTER。遇到未识别的拼写或边界则返回 OTHER。 */
 	static int showMyCatCluster(String stmt, int offset) {
 		if (stmt.length() > offset + "luster".length()) {
 			char c1 = stmt.charAt(++offset);
@@ -143,6 +148,7 @@ public final class ServerParseShow {
 	}
 
 	// SHOW DATA
+	/** 后续调用可在 ServerParseShow.showDatabases 中继续追踪。 */
 	static int dataCheck(String stmt, int offset) {
 		if (stmt.length() > offset + "ata?".length()) {
 			char c1 = stmt.charAt(++offset);
@@ -181,6 +187,7 @@ public final class ServerParseShow {
 	}
 
 	// SHOW DATABASES
+	/** 按当前偏移继续匹配关键字，对应分支返回 DATABASES。遇到未识别的拼写或边界则返回 OTHER。 */
 	static int showDatabases(String stmt, int offset) {
 		if (stmt.length() > offset + "ases".length()) {
 			char c1 = stmt.charAt(++offset);
@@ -200,6 +207,7 @@ public final class ServerParseShow {
 	}
 
 	// SHOW DATASOURCES
+	/** 按当前偏移继续匹配关键字，对应分支返回 DATASOURCES。遇到未识别的拼写或边界则返回 OTHER。 */
 	static int showDataSources(String stmt, int offset) {
 		if (stmt.length() > offset + "ources".length()) {
 			char c1 = stmt.charAt(++offset);

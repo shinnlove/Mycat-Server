@@ -41,11 +41,16 @@ import io.mycat.manager.ManagerConnection;
 import io.mycat.net.mysql.OkPacket;
 
 /**
+ * 从 RollbackHandler.handle 可以跟到这里的 execute 调用。
  * @author mycat
  */
 public final class RollbackConfig {
 	private static final Logger LOGGER = LoggerFactory.getLogger(RollbackConfig.class);
 
+	/**
+	 * 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。
+	 * 对应调用见 RollbackHandler.handle。
+	 */
 	public static void execute(ManagerConnection c) {
 		final ReentrantLock lock = MycatServer.getInstance().getConfig()
 				.getLock();
@@ -69,6 +74,7 @@ public final class RollbackConfig {
 		}
 	}
 
+	/** {@code !conf.canRollback()} 成立时直接返回 {@code false}，其余输入继续走后面的分支。 */
 	private static boolean rollback() {
 		MycatConfig conf = MycatServer.getInstance().getConfig();
 		Map<String, UserConfig> users = conf.getBackupUsers();

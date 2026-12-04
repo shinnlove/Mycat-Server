@@ -35,12 +35,14 @@ import io.mycat.server.ServerConnection;
 import io.mycat.util.StringUtil;
 
 /**
+ * 从 SelectHandler.handle 可以跟到这里的 response 调用。
  * 构建select 1语句返回包：
  * 客户端连接池给mycat发送select 1或select 1 from dual心跳语句,mycat拦截，用该类直接返回包
  */
 public class ClientHeartbeatResponse {
     private static byte[] RESPONSE_DATA = null;
 
+    /** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
     public static void response(ServerConnection c) {
         if (RESPONSE_DATA == null) {
             synchronized (ClientHeartbeatResponse.class) {
@@ -55,6 +57,7 @@ public class ClientHeartbeatResponse {
         c.write(buffer);
     }
 
+    /** 依 MySQL 结果集协议先确定结果字段，数据行随后按相同列顺序生成。 */
     private static byte[] buildPacket(ServerConnection c) {
         byte packetId = 0;
         final int FIELD_COUNT = 1;

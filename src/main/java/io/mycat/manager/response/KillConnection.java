@@ -37,12 +37,14 @@ import io.mycat.net.mysql.OkPacket;
 import io.mycat.util.SplitUtil;
 
 /**
+ * 从 ManagerQueryHandler.query 可以跟到这里的 response 调用。
  * @author mycat
  */
 public final class KillConnection {
 
     private static final Logger logger = LoggerFactory.getLogger(KillConnection.class);
 
+    /** 调用现场见 ManagerQueryHandler.query，可从那里追踪本次操作所处的流程。 */
     public static void response(String stmt, int offset, ManagerConnection mc) {
         int count = 0;
         List<FrontendConnection> list = getList(stmt, offset, mc);
@@ -61,6 +63,7 @@ public final class KillConnection {
         packet.write(mc);
     }
 
+    /** 本方法的后续处理可从 SplitUtil.split 继续跟踪。 */
     private static List<FrontendConnection> getList(String stmt, int offset, ManagerConnection mc) {
         String ids = stmt.substring(offset).trim();
         if (ids.length() > 0) {

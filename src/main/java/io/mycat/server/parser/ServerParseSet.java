@@ -26,6 +26,7 @@ package io.mycat.server.parser;
 import io.mycat.route.parser.util.ParseUtil;
 
 /**
+ * 解析的是 SET 后的会话设置项。事务隔离级别、自动提交、字符集等各自拥有后续处理路径，生效位置在前端会话或后端状态同步处。
  * @author mycat
  */
 public final class ServerParseSet {
@@ -48,6 +49,7 @@ public final class ServerParseSet {
 	public static final int TX_READWRITE = 14;
 	public static final int SQL_SELECT_LIMIT = 15;
 
+	/** 后续调用可在 ParseUtil.comment 中继续追踪。 */
 	public static int parse(String stmt, int offset) {
 		if (stmt.contains("@@session.")){
 			stmt = stmt.replaceAll("@@session.","");
@@ -90,6 +92,10 @@ public final class ServerParseSet {
 	}
 
 	// set xa=1
+	/**
+	 * 按当前偏移继续匹配关键字，对应分支返回 XA_FLAG_ON、XA_FLAG_OFF。
+	 * 遇到未识别的拼写或边界则返回 OTHER。
+	 */
 	private static int xaFlag(String stmt, int offset) {
 		if (stmt.length() > offset + 1) {
 			char c1 = stmt.charAt(++offset);
@@ -120,6 +126,7 @@ public final class ServerParseSet {
 	}
 
 	// SET AUTOCOMMIT(' '=)
+	/** 后续调用可在 ServerParseSet.autocommitValue 中继续追踪。 */
 	private static int autocommit(String stmt, int offset) {
 		if (stmt.length() > offset + 9) {
 			char c1 = stmt.charAt(++offset);
@@ -154,6 +161,10 @@ public final class ServerParseSet {
 		return OTHER;
 	}
 
+	/**
+	 * 按当前偏移继续匹配关键字，对应分支返回 AUTOCOMMIT_ON、AUTOCOMMIT_OFF。
+	 * 遇到未识别的拼写或边界则返回 OTHER。
+	 */
 	private static int autocommitValue(String stmt, int offset) {
 		for (;;) {
 			offset++;
@@ -189,6 +200,7 @@ public final class ServerParseSet {
 		}
 	}
 
+	/** 按当前偏移继续匹配关键字，对应分支返回 AUTOCOMMIT_ON。遇到未识别的拼写或边界则返回 OTHER。 */
 	private static int autocommitOn(String stmt, int offset) {
 		if (stmt.length() > ++offset) {
 			switch (stmt.charAt(offset)) {
@@ -211,6 +223,7 @@ public final class ServerParseSet {
 	}
 
 	// SET AUTOCOMMIT = OFF
+	/** 按当前偏移继续匹配关键字，对应分支返回 AUTOCOMMIT_OFF。遇到未识别的拼写或边界则返回 OTHER。 */
 	private static int autocommitOff(String stmt, int offset) {
 		if (stmt.length() > ++offset) {
 			switch (stmt.charAt(offset)) {
@@ -230,6 +243,7 @@ public final class ServerParseSet {
 	}
 
 	// SET NAMES' '
+	/** 从传入的字符偏移识别命令子句，命中时按 NAMES 等分类值向上层分派。 */
 	private static int names(String stmt, int offset) {
 		if (stmt.length() > offset + 5) {
 			char c1 = stmt.charAt(++offset);
@@ -246,6 +260,7 @@ public final class ServerParseSet {
 	}
 
 	// SET CHARACTER_SET_
+	/** 后续调用可在 ServerParseSet.characterSetResults 中继续追踪。 */
 	private static int characterSet(String stmt, int offset, int depth) {
 		if (stmt.length() > offset + 14) {
 			char c1 = stmt.charAt(++offset);
@@ -285,6 +300,7 @@ public final class ServerParseSet {
 	}
 
 	// SET CHARACTER_SET_RESULTS =
+	/** 从传入的字符偏移识别命令子句，命中时按 CHARACTER_SET_RESULTS 等分类值向上层分派。 */
 	private static int characterSetResults(String stmt, int offset) {
 		if (stmt.length() > offset + 6) {
 			char c1 = stmt.charAt(++offset);
@@ -326,6 +342,7 @@ public final class ServerParseSet {
 	}
 
 	// SET CHARACTER_SET_C
+	/** 后续调用可在 ServerParseSet.characterSetConnection 中继续追踪。 */
 	private static int characterSetC(String stmt, int offset) {
 		if (stmt.length() > offset + 1) {
 			char c1 = stmt.charAt(++offset);
@@ -344,6 +361,7 @@ public final class ServerParseSet {
 	}
 
 	// SET CHARACTER_SET_CONNECTION =
+	/** 从传入的字符偏移识别命令子句，命中时按 CHARACTER_SET_CONNECTION 等分类值向上层分派。 */
 	private static int characterSetConnection(String stmt, int offset) {
 		if (stmt.length() > offset + 8) {
 			char c1 = stmt.charAt(++offset);
@@ -388,6 +406,7 @@ public final class ServerParseSet {
 	}
 
 	// SET CHARACTER_SET_CLIENT =
+	/** 从传入的字符偏移识别命令子句，命中时按 CHARACTER_SET_CLIENT 等分类值向上层分派。 */
 	private static int characterSetClient(String stmt, int offset) {
 		if (stmt.length() > offset + 4) {
 			char c1 = stmt.charAt(++offset);
@@ -425,6 +444,7 @@ public final class ServerParseSet {
 		return OTHER;
 	}
 
+	/** 后续调用可在 ServerParseSet.session 中继续追踪。 */
 	private static int parseS(String stmt, int offset) {
 		if (stmt.length() > offset + 1) {
 			char c1 = stmt.charAt(offset + 1);
@@ -440,6 +460,7 @@ public final class ServerParseSet {
 
 
 	// SET SQL_SELECT_LIMIT=N|DEFAULT
+	/** 按当前偏移继续匹配关键字，对应分支返回 SQL_SELECT_LIMIT。遇到未识别的拼写或边界则返回 OTHER。 */
 	private static int sqlSelectLimit(String stmt, int offset) {
 		// SET SQL_SELECT_LIMIT=N|DEFAULT
 		if (stmt.length() > offset + 15) {
@@ -453,6 +474,7 @@ public final class ServerParseSet {
 
 	// SET SESSION' '
 	// SET SQL_SELECT_LIMIT=N|DEFAULT
+	/** 后续调用可在 ServerParseSet.transaction 中继续追踪。 */
 	private static int session(String stmt, int offset) {
 		if (stmt.length() > offset + 7) {
 			char c1 = stmt.charAt(++offset);
@@ -488,6 +510,7 @@ public final class ServerParseSet {
 	}
 
 	// SET [SESSION] TRANSACTION ISOLATION LEVEL
+	/** 后续调用可在 ServerParseSet.isolation 中继续追踪。 */
 	private static int transaction(String stmt, int offset) {
 		if (stmt.length() > offset + 11) {
 			char c1 = stmt.charAt(++offset);
@@ -532,6 +555,7 @@ public final class ServerParseSet {
 	}
 
 	// SET [SESSION] TRANSACTION READ WRITE|ONLY
+	/** 后续调用可在 ServerParseSet.transactionReadWrite 中继续追踪。 */
 	private static int transactionRead(String stmt, int offset) {
 		if (stmt.length() > offset + 4) {
 			char c1 = stmt.charAt(++offset);
@@ -565,6 +589,7 @@ public final class ServerParseSet {
 	}
 
 	// SET [SESSION] TRANSACTION READ WRITE
+	/** 按当前偏移继续匹配关键字，对应分支返回 TX_READWRITE。遇到未识别的拼写或边界则返回 OTHER。 */
 	private static int transactionReadWrite(String stmt, int offset) {
 		if (stmt.length() > offset + 4) {
 			char c1 = stmt.charAt(++offset);
@@ -584,6 +609,7 @@ public final class ServerParseSet {
 		return OTHER;
 	}
 	// SET [SESSION] TRANSACTION READ ONLY
+	/** 按当前偏移继续匹配关键字，对应分支返回 TX_READONLY。遇到未识别的拼写或边界则返回 OTHER。 */
 	private static int transactionReadOnly(String stmt, int offset) {
 		if (stmt.length() > offset + 3) {
 			char c1 = stmt.charAt(++offset);
@@ -602,6 +628,7 @@ public final class ServerParseSet {
 	}
 
 	// SET [SESSION] TRANSACTION ISOLATION LEVEL
+	/** 本方法的后续处理可从 ServerParseSet.level 继续跟踪。 */
 	private static int isolation(String stmt, int offset) {
 		if (stmt.length() > offset + 9) {
 			char c1 = stmt.charAt(++offset);
@@ -640,6 +667,7 @@ public final class ServerParseSet {
 	}
 
 	// SET [SESSION] TRANSACTION ISOLATION LEVEL' '
+	/** 后续调用可在 ServerParseSet.rCheck 中继续追踪。 */
 	private static int level(String stmt, int offset) {
 		if (stmt.length() > offset + 5) {
 			char c1 = stmt.charAt(++offset);
@@ -675,6 +703,7 @@ public final class ServerParseSet {
 	}
 
 	// SET [SESSION] TRANSACTION ISOLATION LEVEL SERIALIZABLE
+	/** 按当前偏移继续匹配关键字，对应分支返回 TX_SERIALIZABLE。遇到未识别的拼写或边界则返回 OTHER。 */
 	private static int serializable(String stmt, int offset) {
 		if (stmt.length() > offset + 11) {
 			char c1 = stmt.charAt(++offset);
@@ -708,6 +737,7 @@ public final class ServerParseSet {
 	}
 
 	// READ' '|REPEATABLE
+	/** 后续调用可在 ServerParseSet.eCheck 中继续追踪。 */
 	private static int rCheck(String stmt, int offset) {
 		if (stmt.length() > ++offset) {
 			switch (stmt.charAt(offset)) {
@@ -722,6 +752,7 @@ public final class ServerParseSet {
 	}
 
 	// READ' '|REPEATABLE
+	/** 后续调用可在 ServerParseSet.aCheck 中继续追踪。 */
 	private static int eCheck(String stmt, int offset) {
 		if (stmt.length() > ++offset) {
 			switch (stmt.charAt(offset)) {
@@ -739,6 +770,7 @@ public final class ServerParseSet {
 	}
 
 	// READ' '
+	/** 后续调用可在 ServerParseSet.committed 中继续追踪。 */
 	private static int aCheck(String stmt, int offset) {
 		if (stmt.length() > offset + 2) {
 			char c1 = stmt.charAt(++offset);
@@ -769,6 +801,7 @@ public final class ServerParseSet {
 	}
 
 	// COMMITTED
+	/** 按当前偏移继续匹配关键字，对应分支返回 TX_READ_COMMITTED。遇到未识别的拼写或边界则返回 OTHER。 */
 	private static int committed(String stmt, int offset) {
 		if (stmt.length() > offset + 8) {
 			char c1 = stmt.charAt(++offset);
@@ -796,6 +829,7 @@ public final class ServerParseSet {
 	}
 
 	// UNCOMMITTED
+	/** 按当前偏移继续匹配关键字，对应分支返回 TX_READ_UNCOMMITTED。遇到未识别的拼写或边界则返回 OTHER。 */
 	private static int uncommitted(String stmt, int offset) {
 		if (stmt.length() > offset + 10) {
 			char c1 = stmt.charAt(++offset);
@@ -827,6 +861,7 @@ public final class ServerParseSet {
 	}
 
 	// REPEATABLE
+	/** 后续调用可在 ServerParseSet.prCheck 中继续追踪。 */
 	private static int pCheck(String stmt, int offset) {
 		if (stmt.length() > offset + 8) {
 			char c1 = stmt.charAt(++offset);
@@ -863,6 +898,7 @@ public final class ServerParseSet {
 	}
 
 	// READ
+	/** 按当前偏移继续匹配关键字，对应分支返回 TX_REPEATED_READ。遇到未识别的拼写或边界则返回 OTHER。 */
 	private static int prCheck(String stmt, int offset) {
 		if (stmt.length() > offset + 3) {
 			char c1 = stmt.charAt(++offset);

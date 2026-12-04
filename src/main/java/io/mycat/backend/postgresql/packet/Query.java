@@ -18,16 +18,19 @@ import io.mycat.backend.postgresql.utils.PIOUtils;
 //
 // String
 // 查询字串自身。
+/** 简单查询消息，将 SQL 文本发往后端。 */
 public class Query extends PostgreSQLPacket {
 
 	private String sql;
 
+	/** 计算结果由 {@code 4 + (sql == null ? 0 : (sql.getBytes(UTF8).length))} 确定。 */
 	@Override
 	public int getLength() {
 		return 4 + (sql == null ? 0 : (sql.getBytes(UTF8).length)); // length + string
 															// length
 	}
 
+	/** 报文类型标记为 {@code PacketMarker.F_Query.getValue()}，用于协议流中识别这一消息。 */
 	@Override
 	public char getMarker() {
 		return PacketMarker.F_Query.getValue();
@@ -37,6 +40,7 @@ public class Query extends PostgreSQLPacket {
 		this.sql = sql.trim() + "\0";
 	}
 
+	/** 后续调用可在 PIOUtils.SendInteger4 中继续追踪。 */
 	public void write(ByteBuffer buffer) {
 		PIOUtils.SendChar(getMarker(), buffer);
 		PIOUtils.SendInteger4(getLength(), buffer);

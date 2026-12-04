@@ -24,6 +24,7 @@ import com.mongodb.DB;
 import com.mongodb.MongoClient;
 import com.mongodb.MongoClientURI;
 /**  
+ * 将 MongoDB 会话包装为 JDBC Connection，使 Mycat 的 JDBC 数据源可取得语句执行对象。
  * 功能详细描述
  * @author sohudo[http://blog.csdn.net/wind520]
  * @create 2014年12月19日 下午6:50:23 
@@ -95,6 +96,7 @@ public class MongoConnection implements Connection {
 		//throw new RuntimeException("can't rollback");
 	}
 
+	/** 在本次处理中把 mc 置为 {@code null}，再将 isClosed 更新为 {@code true}。 */
 	@Override
 	public void close() throws SQLException {
 		
@@ -211,6 +213,7 @@ public class MongoConnection implements Connection {
 		
 	}
 
+	/** 后续调用可在 MongoConnection.createStatement 中继续追踪。 */
 	@Override
 	public Statement createStatement() throws SQLException {
 		// 创建一个 Statement 对象来将 SQL 语句发送到数据库。
@@ -224,6 +227,7 @@ public class MongoConnection implements Connection {
 		return createStatement(resultSetType, resultSetConcurrency, 0);
 	}	
 	
+	/** 把本次操作得到的数据封装为新的 MongoStatement 返回给调用方。 */
 	@Override
 	public Statement createStatement(int resultSetType,
 			int resultSetConcurrency, int resultSetHoldability)
@@ -232,6 +236,7 @@ public class MongoConnection implements Connection {
 		return new MongoStatement(this, resultSetType, resultSetConcurrency, resultSetHoldability);
 	}
 	
+	/** 后续调用可在 MongoConnection.prepareCall 中继续追踪。 */
 	@Override
 	public CallableStatement prepareCall(String sql) throws SQLException {
 		
@@ -254,6 +259,7 @@ public class MongoConnection implements Connection {
 		throw new RuntimeException("CallableStatement not supported");
 	}
 	
+	/** 后续调用可在 MongoConnection.prepareStatement 中继续追踪。 */
 	@Override
 	public PreparedStatement prepareStatement(String sql) throws SQLException {
 		
@@ -267,6 +273,7 @@ public class MongoConnection implements Connection {
 		return prepareStatement(sql, resultSetType, resultSetConcurrency, 0);
 	}
 
+	/** 把本次操作得到的数据封装为新的 MongoPreparedStatement 返回给调用方。 */
 	@Override
 	public PreparedStatement prepareStatement(String sql, int resultSetType,
 			int resultSetConcurrency, int resultSetHoldability)
@@ -320,12 +327,14 @@ public class MongoConnection implements Connection {
 		return null;
 	}
 
+	/** 判断条件为 {@code this.mc.getDB(_schema) != null}。 */
 	@Override
 	public boolean isValid(int timeout) throws SQLException {
 		
 		return this.mc.getDB(_schema) != null;
 	}
 
+	/** 在 this._clientInfo 上执行 put，操作参数为 {@code name, value}。 */
 	@Override
 	public void setClientInfo(String name, String value)
 			throws SQLClientInfoException {
@@ -372,6 +381,7 @@ public class MongoConnection implements Connection {
 		//this._schema=schema;
 	}
 
+	/** 在 MongoStatement.executeQuery 中读取 _schema，可从该调用定位这一状态的使用时机。 */
 	@Override
 	public String getSchema() throws SQLException {
 		

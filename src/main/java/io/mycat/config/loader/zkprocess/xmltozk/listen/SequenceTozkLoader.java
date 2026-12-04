@@ -18,6 +18,7 @@ import io.mycat.config.loader.zkprocess.parse.XmlProcessBase;
 import io.mycat.config.loader.zkprocess.zookeeper.process.ZkMultLoader;
 
 /**
+ * 把本地配置发布到 ZooKeeper。监听的路径和回调决定哪些配置项会被同步。
  * 进行从sequence加载到zk中加载
 * 源文件名：SchemasLoader.java
 * 文件版本：1.0.0
@@ -87,6 +88,7 @@ public class SequenceTozkLoader extends ZkMultLoader implements NotiflyService {
 
     }
 
+    /** 后续调用可在 SequenceTozkLoader.sequenceTozk 中继续追踪。 */
     @Override
     public boolean notiflyProcess() throws Exception {
 
@@ -116,6 +118,7 @@ public class SequenceTozkLoader extends ZkMultLoader implements NotiflyService {
     }
 
     /**
+     * 后续调用可在 ZkMultLoader.checkAndwriteString 中继续追踪。
      * 将xml文件的信息写入到zk中
     * 方法描述
     * @param basePath 基本路径
@@ -159,6 +162,7 @@ public class SequenceTozkLoader extends ZkMultLoader implements NotiflyService {
     }
 
     /**
+     * 配置或映射文件经类加载器资源路径寻找，排查缺文件时应核对运行时 classpath。
      * 读取 sequence配制文件的信息
     * 方法描述
     * @param name 名称信息

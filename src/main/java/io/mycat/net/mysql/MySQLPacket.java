@@ -29,6 +29,7 @@ import io.mycat.net.BackendAIOConnection;
 import io.mycat.net.FrontendConnection;
 
 /**
+ * 各种协议包共用包长、序号及命令常量，具体包实现各自的编解码。
  * @author mycat
  */
 public abstract class MySQLPacket {
@@ -218,6 +219,7 @@ public abstract class MySQLPacket {
      */
     protected abstract String getPacketInfo();
 
+    /** 把本次操作得到的数据封装为新的 StringBuilder 返回给调用方。 */
     @Override
     public String toString() {
         return new StringBuilder().append(getPacketInfo()).append("{length=").append(packetLength).append(",id=")

@@ -33,6 +33,7 @@ import com.google.common.collect.Iterables;
 import io.mycat.backend.datasource.PhysicalDBPool;
 
 /**
+ * 描述一个 dataHost 组的驱动、读写均衡、切换策略及各主机连接信息，运行时转为 PhysicalDBPool。
  * Datahost is a group of DB servers which is synchronized with each other
  *
  * @author wuzhih
@@ -72,6 +73,7 @@ public class DataHostConfig {
 
 	private String notSwitch = CAN_SWITCH_DS;
 	
+	/** 构造时保留 name、dbType、dbDriver、writeHosts、readHosts，这些值随同一实例传给后续操作。 */
 	public DataHostConfig(String name, String dbType, String dbDriver,
 			DBHostConfig[] writeHosts, Map<Integer, DBHostConfig[]> readHosts,int switchType,int slaveThreshold, boolean tempReadHostAvailable) {
 		super();
@@ -86,40 +88,51 @@ public class DataHostConfig {
 		this.dataNodes = new HashSet<>();
 	}
 
+	/**
+	 * 在 PhysicalDBPool.getAllActiveRWSources 中读取 tempReadHostAvailable，可从该调用定位这一状态的使用时机。
+	 */
 	public boolean isTempReadHostAvailable() {
 		return this.tempReadHostAvailable;
 	}
 
+	/** 读取判断复制延迟是否可接受的配置阈值。 */
 	public int getSlaveThreshold() {
 		return slaveThreshold;
 	}
 
+	/** 更新判断复制延迟是否可接受的配置阈值。 */
 	public void setSlaveThreshold(int slaveThreshold) {
 		this.slaveThreshold = slaveThreshold;
 	}
 
+	/** 读取数据源故障处理使用的切换策略。 */
 	public int getSwitchType() {
 		return switchType;
 	}
 
+	/** 在 JDBCDatasource.getConnection 中读取 connectionInitSql，可从该调用定位这一状态的使用时机。 */
 	public String getConnectionInitSql()
 	{
 		return connectionInitSql;
 	}
 
+	/** XMLSchemaLoader.loadDataHosts 会在此写入 connectionInitSql，随后按当前对象的生命周期保存。 */
 	public void setConnectionInitSql(String connectionInitSql)
 	{
 		this.connectionInitSql = connectionInitSql;
 	}
 
+	/** 读取主机组选择写源的策略配置。 */
 	public int getWriteType() {
 		return writeType;
 	}
 
+	/** 更新主机组选择写源的策略配置。 */
 	public void setWriteType(int writeType) {
 		this.writeType = writeType;
 	}
 
+	/** 在 XMLSchemaLoader.loadDataHosts 中读取 name，可从该调用定位这一状态的使用时机。 */
 	public String getName() {
 		return name;
 	}
@@ -128,6 +141,7 @@ public class DataHostConfig {
 		this.name = name;
 	}
 
+    /** 在 PostgreSQLDetector.onResult 中读取 isShowSlaveSql，可从该调用定位这一状态的使用时机。 */
     public boolean isShowSlaveSql()
     {
         return isShowSlaveSql;
@@ -137,62 +151,77 @@ public class DataHostConfig {
 		return maxCon;
 	}
 
+	/** XMLSchemaLoader.loadDataHosts 会在此写入 maxCon，随后按当前对象的生命周期保存。 */
 	public void setMaxCon(int maxCon) {
 		this.maxCon = maxCon;
 	}
 
+	/** 在 PhysicalDatasource.heatBeatCheck 中读取 minCon，可从该调用定位这一状态的使用时机。 */
 	public int getMinCon() {
 		return minCon;
 	}
 
+	/** XMLSchemaLoader.loadDataHosts 会在此写入 minCon，随后按当前对象的生命周期保存。 */
 	public void setMinCon(int minCon) {
 		this.minCon = minCon;
 	}
 
+	/** 在 ConfigInitializer.getPhysicalDBPool 中读取 slaveIDs，可从该调用定位这一状态的使用时机。 */
 	public String getSlaveIDs() {
 		return slaveIDs;
 	}
 
+	/** XMLSchemaLoader.loadDataHosts 会在此写入 slaveIDs，随后按当前对象的生命周期保存。 */
 	public void setSlaveIDs(String slaveIDs) {
 		this.slaveIDs = slaveIDs;
 	}
 
+	/** 在 ConfigInitializer.getPhysicalDBPool 中读取 balance，可从该调用定位这一状态的使用时机。 */
 	public int getBalance() {
 		return balance;
 	}
 
+	/** XMLSchemaLoader.loadDataHosts 会在此写入 balance，随后按当前对象的生命周期保存。 */
 	public void setBalance(int balance) {
 		this.balance = balance;
 	}
 
+	/** 在 PhysicalDBPool 的构造器 中读取 balanceType，可从该调用定位这一状态的使用时机。 */
 	public int getBalanceType() {
 		return balanceType;
 	}
 
+	/** XMLSchemaLoader.loadDataHosts 会在此写入 balanceType，随后按当前对象的生命周期保存。 */
 	public void setBalanceType(int balanceType) {
 		this.balanceType = balanceType;
 	}
 
+	/** 在 XMLSchemaLoader.loadSchemas 中读取 dbType，可从该调用定位这一状态的使用时机。 */
 	public String getDbType() {
 		return dbType;
 	}
 
+	/** 在 ConfigInitializer.getPhysicalDBPool 中读取 dbDriver，可从该调用定位这一状态的使用时机。 */
 	public String getDbDriver() {
 		return dbDriver;
 	}
 
+	/** 在 ConfigInitializer.getPhysicalDBPool 中读取 writeHosts，可从该调用定位这一状态的使用时机。 */
 	public DBHostConfig[] getWriteHosts() {
 		return writeHosts;
 	}
 
+	/** 在 ConfigInitializer.getPhysicalDBPool 中读取 readHosts，可从该调用定位这一状态的使用时机。 */
 	public Map<Integer, DBHostConfig[]> getReadHosts() {
 		return readHosts;
 	}
 
+	/** 在 MySQLHeartbeat 的构造器 中读取 hearbeatSQL，可从该调用定位这一状态的使用时机。 */
 	public String getHearbeatSQL() {
 		return hearbeatSQL;
 	}
 
+	/** 调用现场见 XMLSchemaLoader.loadDataHosts，可从那里追踪本次操作所处的流程。 */
 	public void setHearbeatSQL(String heartbeatSQL) {
 		this.hearbeatSQL = heartbeatSQL;
         Matcher matcher = pattern.matcher(heartbeatSQL);
@@ -211,6 +240,7 @@ public class DataHostConfig {
 		return filters;
 	}
 
+	/** XMLSchemaLoader.loadDataHosts 会在此写入 filters，随后按当前对象的生命周期保存。 */
 	public void setFilters(String filters) {
 		this.filters = filters;
 	}
@@ -219,10 +249,12 @@ public class DataHostConfig {
 		return logTime;
 	}
 
+	/** 在 MySQLDetector.heartbeat 中读取 isShowClusterSql，可从该调用定位这一状态的使用时机。 */
 	public boolean isShowClusterSql() {
 		return this.isShowClusterSql;
 	}
 
+	/** XMLSchemaLoader.loadDataHosts 会在此写入 logTime，随后按当前对象的生命周期保存。 */
 	public void setLogTime(long logTime) {
 		this.logTime = logTime;
 	}
@@ -240,18 +272,22 @@ public class DataHostConfig {
         return dataNodes.contains(randomDn);
     }
 
+	/** 在 MySQLHeartbeat 的构造器 中读取 maxRetryCount，可从该调用定位这一状态的使用时机。 */
 	public int getMaxRetryCount() {
 		return maxRetryCount;
 	}
 
+	/** XMLSchemaLoader.loadDataHosts 会在此写入 maxRetryCount，随后按当前对象的生命周期保存。 */
 	public void setMaxRetryCount(int maxRetryCount) {
 		this.maxRetryCount = maxRetryCount;
 	}
 
+	/** 在 MySQLHeartbeat.switchSourceIfNeed 中读取 notSwitch，可从该调用定位这一状态的使用时机。 */
 	public String getNotSwitch() {
 		return notSwitch;
 	}
 
+	/** XMLSchemaLoader.loadDataHosts 会在此写入 notSwitch，随后按当前对象的生命周期保存。 */
 	public void setNotSwitch(String notSwitch) {
 		this.notSwitch = notSwitch;
 	}

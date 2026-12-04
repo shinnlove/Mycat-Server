@@ -39,6 +39,7 @@ public class HeapMemoryAllocator implements MemoryAllocator {
   private static final int POOLING_THRESHOLD_BYTES = 1024 * 1024;
 
   /**
+   * 判断条件为 {@code size >= POOLING_THRESHOLD_BYTES}。
    * Returns true if allocations of the given size should go through the pooling mechanism and
    * false otherwise.
    */
@@ -47,6 +48,9 @@ public class HeapMemoryAllocator implements MemoryAllocator {
     return size >= POOLING_THRESHOLD_BYTES;
   }
 
+  /**
+   * 完成上述计算后以 {@code new MemoryBlock(array, Platform.LONG_ARRAY_OFFSET, size)} 作为此路径的返回值。
+   */
   @Override
   public MemoryBlock allocate(long size) throws OutOfMemoryError {
     if (shouldPool(size)) {

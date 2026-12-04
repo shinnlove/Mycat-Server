@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 服务器确认预编译解析完成。此处用类型和字段说明记录报文格式。
  * <pre>
  * ParseComplete (B) 
  * Byte1('1') Identifies the message as a Parse-complete indicator. 

@@ -24,6 +24,7 @@
 package io.mycat.backend;
 
 /**
+ * 在借后端连接前携带目标库、字符集、事务隔离级别与自动提交等会话条件。
  * connection metadata info
  * 
  * @author wuzhih
@@ -35,6 +36,7 @@ public class ConnectionMeta {
 	private final int txIsolation;
 	private final boolean autocommit;
 
+	/** 构造时保留 schema、charset、txIsolation、autocommit，这些值随同一实例传给后续操作。 */
 	public ConnectionMeta(String schema, String charset, int txIsolation,
 			boolean autocommit) {
 		super();

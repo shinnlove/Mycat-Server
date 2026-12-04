@@ -23,6 +23,7 @@
  */
 package io.mycat.route.parser.util;
 /**
+ * 从 ServerParseSelect.skipAlias 可以跟到这里的 isIdentifierChar 调用。
  * @author mycat
  * @author mycat
  */
@@ -40,10 +41,12 @@ public class CharTypes {
         }
     }
 
+    /** 判断条件为 {@code c < 256 && hexFlags[c]}。 */
     public static boolean isHex(char c) {
         return c < 256 && hexFlags[c];
     }
 
+    /** 判断条件为 {@code c >= '0' && c <= '9'}。 */
     public static boolean isDigit(char c) {
         return c >= '0' && c <= '9';
     }
@@ -64,6 +67,7 @@ public class CharTypes {
         identifierFlags['$'] = true;
     }
 
+    /** 判断条件为 {@code c > identifierFlags.length || identifierFlags[c]}。 */
     public static boolean isIdentifierChar(char c) {
         return c > identifierFlags.length || identifierFlags[c];
     }
@@ -79,6 +83,7 @@ public class CharTypes {
     }
 
     /**
+     * 判断条件为 {@code c <= whitespaceFlags.length && whitespaceFlags[c]}。
      * @return false if {@link MySQLLexer#EOI}
      */
     public static boolean isWhitespace(char c) {

@@ -3,11 +3,16 @@ package io.mycat.backend;
 import java.util.ArrayList;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
+/** 同一数据库下区分自动提交和手动提交的空闲连接队列，减小复用连接时重新同步会话状态的开销。 */
 public class ConQueue {
 	private final ConcurrentLinkedQueue<BackendConnection> autoCommitCons = new ConcurrentLinkedQueue<BackendConnection>();
 	private final ConcurrentLinkedQueue<BackendConnection> manCommitCons = new ConcurrentLinkedQueue<BackendConnection>();
 	private long executeCount;
 
+	/**
+	 * {@code con == null || con.isClosedOrQuit()} 成立时直接返回 {@code null}，其余输入继续走后面的分支。
+	 * 调用处见 ConMap.tryTakeCon。
+	 */
 	public BackendConnection takeIdleCon(boolean autoCommit) {
 		ConcurrentLinkedQueue<BackendConnection> f1 = autoCommitCons;
 		ConcurrentLinkedQueue<BackendConnection> f2 = manCommitCons;
@@ -35,6 +40,9 @@ public class ConQueue {
 
 	}
 
+	/**
+	 * 在 PhysicalDatasource.getExecuteCount 中读取 executeCount，可从该调用定位这一状态的使用时机。
+	 */
 	public long getExecuteCount() {
 		return executeCount;
 	}
@@ -43,6 +51,9 @@ public class ConQueue {
 		this.executeCount++;
 	}
 
+	/**
+	 * {@code !removed} 成立时直接返回 {@code manCommitCons.remove(con)}，其余输入继续走后面的分支。
+	 */
 	public boolean removeCon(BackendConnection con) {
 		boolean removed = autoCommitCons.remove(con);
 		if (!removed) {
@@ -51,6 +62,9 @@ public class ConQueue {
 		return removed;
 	}
 
+	/**
+	 * {@code autoCommitCons.contains(con)} 成立时直接返回 {@code true}，其余输入继续走后面的分支。
+	 */
 	public boolean isSameCon(BackendConnection con) {
 		if (autoCommitCons.contains(con)) {
 			return true;
@@ -60,14 +74,19 @@ public class ConQueue {
 		return false;
 	}
 
+	/**
+	 * 在 PhysicalDatasource.heatBeatCheck 中读取 autoCommitCons，可从该调用定位这一状态的使用时机。
+	 */
 	public ConcurrentLinkedQueue<BackendConnection> getAutoCommitCons() {
 		return autoCommitCons;
 	}
 
+	/** 在 PhysicalDatasource.heatBeatCheck 中读取 manCommitCons，可从该调用定位这一状态的使用时机。 */
 	public ConcurrentLinkedQueue<BackendConnection> getManCommitCons() {
 		return manCommitCons;
 	}
 
+	/** 在 PhysicalDatasource.closeByIdleMany 中可查到这里的实参和返回后的处理。 */
 	public ArrayList<BackendConnection> getIdleConsToClose(int count) {
 		ArrayList<BackendConnection> readyCloseCons = new ArrayList<BackendConnection>(
 				count);

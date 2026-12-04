@@ -26,6 +26,7 @@ package io.mycat.net.handler;
 import java.util.Set;
 
 /**
+ * 从 FrontendConnection.query 可以跟到这里的 checkFirewallSQLPolicy 调用。
  * 权限提供者
  * 
  * @author mycat

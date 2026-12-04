@@ -31,6 +31,8 @@ import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
+ * 一份逻辑库的路由视图。
+ * 表名查找得到 TableConfig，库级默认节点、最大返回行数等信息也随当前 SQL 的逻辑库传给路由器。
  * @author mycat
  */
 public class SchemaConfig {
@@ -59,6 +61,10 @@ public class SchemaConfig {
 
 	private  Map<String,String> dataNodeDbTypeMap=new HashMap<>();
 
+	/**
+	 * {@code noSharding && dataNode == null} 成立时抛出 RuntimeException，调用方从异常路径取得结果。
+	 * 调用处见 XMLSchemaLoader.loadSchemas。
+	 */
 	public SchemaConfig(String name, String dataNode,
 			Map<String, TableConfig> tables, int defaultMaxLimit,
 			boolean checkSQLschema,String randomDataNode) {
@@ -86,24 +92,35 @@ public class SchemaConfig {
 		this.randomDataNode =randomDataNode;
 	}
 
+	/**
+	 * 在 RouterUtil.routeToDDLNode 中读取 defaultDataNodeDbType，可从该调用定位这一状态的使用时机。
+	 */
 	public String getDefaultDataNodeDbType()
 	{
 		return defaultDataNodeDbType;
 	}
 
+	/**
+	 * XMLSchemaLoader.loadSchemas 会在此写入 defaultDataNodeDbType，随后按当前对象的生命周期保存。
+	 */
 	public void setDefaultDataNodeDbType(String defaultDataNodeDbType)
 	{
 		this.defaultDataNodeDbType = defaultDataNodeDbType;
 	}
 
+	/** 在 ServerConnection.execute 中读取 checkSQLSchema，可从该调用定位这一状态的使用时机。 */
 	public boolean isCheckSQLSchema() {
 		return checkSQLSchema;
 	}
 
+	/** 在 DruidSelectParser.changeSql 中读取 defaultMaxLimit，可从该调用定位这一状态的使用时机。 */
 	public int getDefaultMaxLimit() {
 		return defaultMaxLimit;
 	}
 
+	/**
+	 * {@code tables == null || tables.isEmpty()} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。
+	 */
 	private void buildJoinMap(Map<String, TableConfig> tables2) {
 
 		if (tables == null || tables.isEmpty()) {
@@ -125,11 +142,17 @@ public class SchemaConfig {
 
 	}
 
+	/**
+	 * 在 DruidMycatRouteStrategy.routeNormalSqlWithAST0 中读取 needSupportMultiDBType，可从该调用定位这一状态的使用时机。
+	 */
 	public boolean isNeedSupportMultiDBType()
 	{
 		return needSupportMultiDBType;
 	}
 
+	/**
+	 * XMLSchemaLoader.loadSchemas 会在此写入 needSupportMultiDBType，随后按当前对象的生命周期保存。
+	 */
 	public void setNeedSupportMultiDBType(boolean needSupportMultiDBType)
 	{
 		this.needSupportMultiDBType = needSupportMultiDBType;
@@ -139,40 +162,55 @@ public class SchemaConfig {
 		return joinRel2TableMap;
 	}
 
+	/** 在 RouterUtil.tryRouteForTables 中读取 name，可从该调用定位这一状态的使用时机。 */
 	public String getName() {
 		return name;
 	}
 
+	/** 读取逻辑节点名或当前配置指定的节点集合。 */
 	public String getDataNode() {
 		return dataNode;
 	}
 
+	/** 在 RouterUtil.tryRouteForTables 中读取 tables，可从该调用定位这一状态的使用时机。 */
 	public Map<String, TableConfig> getTables() {
 		return tables;
 	}
 
+	/** 在 RouterUtil.tryRouteForTables 中读取 noSharding，可从该调用定位这一状态的使用时机。 */
 	public boolean isNoSharding() {
 		return noSharding;
 	}
 
+	/**
+	 * 在 DruidMycatRouteStrategy.analyseShowSQL 中读取 metaDataNodes，可从该调用定位这一状态的使用时机。
+	 */
 	public Set<String> getMetaDataNodes() {
 		return metaDataNodes;
 	}
 
+	/** 在 ConfigInitializer.selfChecking0 中读取 allDataNodes，可从该调用定位这一状态的使用时机。 */
 	public Set<String> getAllDataNodes() {
 		return allDataNodes;
 	}
 
+	/**
+	 * 在 RouteResultset.changeNodeSqlAfterAddLimit 中读取 dataNodeDbTypeMap，可从该调用定位这一状态的使用时机。
+	 */
 	public Map<String, String> getDataNodeDbTypeMap()
 	{
 		return dataNodeDbTypeMap;
 	}
 
+	/** XMLSchemaLoader.loadSchemas 会在此写入 dataNodeDbTypeMap，随后按当前对象的生命周期保存。 */
 	public void setDataNodeDbTypeMap(Map<String, String> dataNodeDbTypeMap)
 	{
 		this.dataNodeDbTypeMap = dataNodeDbTypeMap;
 	}
 
+	/**
+	 * {@code this.randomDataNode != null&&!"".equalsIgnoreCase(this.randomDataNode)} 成立时直接返回 {@code this.randomDataNode}，其余输入继续走后面的分支。
+	 */
 	public String getRandomDataNode() {
 		if (this.randomDataNode != null&&!"".equalsIgnoreCase(this.randomDataNode)){
 			return this.randomDataNode;
@@ -217,6 +255,7 @@ public class SchemaConfig {
 		return set;
 	}
 
+	/** 判断条件为 {@code ((str == null) || (str.length() == 0))}。 */
 	private static boolean isEmpty(String str) {
 		return ((str == null) || (str.length() == 0));
 	}

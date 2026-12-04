@@ -22,12 +22,17 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
+ * 从 ZktoXmlMain.loadZktoFile 可以跟到这里的 start 调用。
  * ......./migrate/schemal/taskid/datahost   [任务数据]
  * Created by magicdoom on 2016/9/28.
  */
 public class MigrateTaskWatch {
     private static final Logger LOGGER = LoggerFactory.getLogger(MigrateTaskWatch.class);
 
+    /**
+     * 操作目标由 ZooKeeper 路径确定，需连同此处分配的子路径一起核对监听或读写对象。
+     * 对应调用见 ZktoXmlMain.loadZktoFile。
+     */
     public static void start() {
         String migratePath = ZKUtils.getZKBasePath() + "migrate";
         // modify by jian.xie,cjw,zwy 如果migrate 启动的时候不存在，无法监听，需要这里监听一次
@@ -41,6 +46,7 @@ public class MigrateTaskWatch {
             throw new RuntimeException(e);
         }
         ZKUtils.addChildPathCache(migratePath, new PathChildrenCacheListener() {
+            /** 按 {@code fevent.getType} 分派处理，分支包括 CHILD_ADDED。 */
             @Override
             public void childEvent(CuratorFramework curatorFramework,
                                    PathChildrenCacheEvent fevent) throws Exception {
@@ -60,6 +66,7 @@ public class MigrateTaskWatch {
 
 
     private static class TaskPathChildrenCacheListener implements PathChildrenCacheListener {
+        /** 操作目标由 ZooKeeper 路径确定，需连同此处分配的子路径一起核对监听或读写对象。 */
         @Override
         public void childEvent(CuratorFramework curatorFramework,
                                PathChildrenCacheEvent event) throws Exception {

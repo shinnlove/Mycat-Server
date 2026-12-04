@@ -80,11 +80,15 @@ import io.mycat.sqlengine.mpp.OrderCol;
 import io.mycat.util.ObjectUtil;
 import io.mycat.util.StringUtil;
 
+/**
+ * 处理查询特有的两件事，确定要访问哪些节点，并记下合并端需要的排序、分组和分页信息。查它可以看到每个节点真正收到的 SQL。
+ */
 public class DruidSelectParser extends DefaultDruidParser {
 
 
 	protected boolean isNeedParseOrderAgg=true;
 
+	/** 分析 SELECT 的排序、聚合与分组，并处理锁定读的读库资格。语法分类成 SELECT 不足以单独决定读写源。 */
 	@Override
 	public void statementParse(SchemaConfig schema, RouteResultset rrs, SQLStatement stmt) {
 		SQLSelectStatement selectStmt = (SQLSelectStatement)stmt;
@@ -106,6 +110,7 @@ public class DruidSelectParser extends DefaultDruidParser {
 //			System.out.println();
 		}
 	}
+	/** {@code !isNeedParseOrderAgg} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。 */
 	protected void parseOrderAggGroupMysql(SchemaConfig schema, SQLStatement stmt, RouteResultset rrs, MySqlSelectQueryBlock mysqlSelectQuery)
 	{
 		MySqlSchemaStatVisitor visitor = new MySqlSchemaStatVisitor();
@@ -124,6 +129,7 @@ public class DruidSelectParser extends DefaultDruidParser {
 		}
 		isNeedParseOrderAgg=false;
 	}
+	/** 检查投影中的聚合与分组要求，将需要二次汇总的列记入路由计划。多个分片的局部 AVG 需要额外的求和与计数信息。 */
 	protected Map<String, String> parseAggGroupCommon(SchemaConfig schema, SQLStatement stmt, RouteResultset rrs, SQLSelectQueryBlock mysqlSelectQuery)
 	{
 		Map<String, String> aliaColumns = new HashMap<String, String>();
@@ -265,6 +271,7 @@ public class DruidSelectParser extends DefaultDruidParser {
 		return aliaColumns;
 	}
 
+	/** {@code having == null} 成立时直接返回 {@code null}，其余输入继续走后面的分支。 */
 	private HavingCols buildGroupByHaving(SQLExpr having,Map<String, String> aliaColumns ){
 		if (having == null) {
 			return null;
@@ -298,6 +305,9 @@ public class DruidSelectParser extends DefaultDruidParser {
 		return new HavingCols(leftValue,rightValue,operator.getName());
 	}
 
+	/**
+	 * {@code rrs.getNodes()!=null&&rrs.getNodes().length>1} 成立时直接返回 {@code true}，其余输入继续走后面的分支。
+	 */
 	private boolean isRoutMultiNode(SchemaConfig schema,  RouteResultset rrs)
 	{
 		if(rrs.getNodes()!=null&&rrs.getNodes().length>1)
@@ -355,6 +365,8 @@ public class DruidSelectParser extends DefaultDruidParser {
 	}
 
 	/**
+	 * 先用 tryRoute 算节点，再决定分页改写。
+	 * 跨分片时每个后端必须提供足够的候选行，原始 offset 和条数保留给最终输出。
 	 * 改写sql：需要加limit的加上
 	 */
 	@Override
@@ -362,6 +374,7 @@ public class DruidSelectParser extends DefaultDruidParser {
 
 		tryRoute(schema, rrs, cachePool);
 
+		// 先把原有分页附到节点计划上，后面的跨片分支才决定是否扩大各片的候选范围。
 		rrs.copyLimitToNodes();
 
 		SQLSelectStatement selectStmt = (SQLSelectStatement)stmt;
@@ -404,6 +417,7 @@ public class DruidSelectParser extends DefaultDruidParser {
 
 				if(isNeedChangeLimit(rrs)) {
 					SQLLimit changedLimit = new SQLLimit();
+					// 例如 LIMIT 2,3 横跨两片时，每片要提供前五行，最终在合并后的序列里跳过两行。
 					changedLimit.setRowCount(new SQLIntegerExpr(limitStart + limitSize));
 
 					if(offset != null) {
@@ -475,6 +489,7 @@ public class DruidSelectParser extends DefaultDruidParser {
 
 	}
 	
+	/** 后续调用可在 WildcardUtil.wildcard 中继续追踪。 */
 	private void repairExpr(SQLTableSource source, RouteResultsetNode node) throws SQLNonTransientException {
         Map<String, String> subTableNames = node.getSubTableNames();
         
@@ -524,6 +539,7 @@ public class DruidSelectParser extends DefaultDruidParser {
         }
     }
 
+	/** 后续调用可在 PageSQLUtil.convertLimitToNativePageSql 中继续追踪。 */
 	private void fixLimit(MySqlSelectQueryBlock mysqlSelectQuery, RouteResultsetNode node) {
 		if(!getCurentDbType().equalsIgnoreCase("mysql")) {
 			SQLLimit _limit = mysqlSelectQuery.getLimit();
@@ -555,6 +571,10 @@ public class DruidSelectParser extends DefaultDruidParser {
 		return map;
 	}
 
+	/**
+	 * 按条件计算单元调用 RouterUtil，候选节点去重后回填 RouteResultset。
+	 * 普通 SELECT 常在这里完成路由，直接跳过外层的第二轮计算。
+	 */
 	private void tryRoute(SchemaConfig schema, RouteResultset rrs, LayerCachePool cachePool) throws SQLNonTransientException {
 		if(rrs.isFinishedRoute())
 		{
@@ -571,6 +591,7 @@ public class DruidSelectParser extends DefaultDruidParser {
 		SortedSet<RouteResultsetNode> nodeSet = new TreeSet<RouteResultsetNode>();
 		boolean isAllGlobalTable = RouterUtil.isAllGlobalTable(ctx, schema);
 		for (RouteCalculateUnit unit : ctx.getRouteCalculateUnits()) {
+			// 一个单元代表一组可同时成立的条件，不同 OR 分支产生的节点随后取并集。
 			RouteResultset rrsTmp = RouterUtil.tryRouteForTables(schema, ctx, unit, rrs, true, cachePool);
 			if (rrsTmp != null&&rrsTmp.getNodes()!=null) {
 				for (RouteResultsetNode node : rrsTmp.getNodes()) {
@@ -639,6 +660,7 @@ public class DruidSelectParser extends DefaultDruidParser {
 
 
 
+	/** 完成上述计算后以 {@code getCtx().getSql()} 作为此路径的返回值。 */
 	protected String getSql( RouteResultset rrs,SQLStatement stmt, boolean isNeedAddLimit)
 	{
 		if(getCurentDbType().equalsIgnoreCase("mysql")&&(isNeedChangeLimit(rrs)||isNeedAddLimit))
@@ -653,6 +675,7 @@ public class DruidSelectParser extends DefaultDruidParser {
 
 
 
+	/** {@code rrs.getNodes() == null} 成立时直接返回 {@code false}，其余输入继续走后面的分支。 */
 	protected boolean isNeedChangeLimit(RouteResultset rrs) {
 		if(rrs.getNodes() == null) {
 			return false;
@@ -665,6 +688,9 @@ public class DruidSelectParser extends DefaultDruidParser {
 		}
 	}
 
+	/**
+	 * {@code ctx.getTables() == null || ctx.getTables().size() == 0} 成立时直接返回 {@code false}，其余输入继续走后面的分支。
+	 */
 	private boolean isNeedCache(SchemaConfig schema, RouteResultset rrs,
 								MySqlSelectQueryBlock mysqlSelectQuery, Map<String, Map<String, Set<ColumnRoutePair>>> allConditions) {
 		if(ctx.getTables() == null || ctx.getTables().size() == 0 ) {
@@ -694,6 +720,7 @@ public class DruidSelectParser extends DefaultDruidParser {
 	}
 
 	/**
+	 * {@code rrs.getLimitSize()>-1} 成立时直接返回 {@code false}，其余输入继续走后面的分支。
 	 * 单表且是全局表
 	 * 单表且rule为空且nodeNodes只有一个
 	 * @param schema
@@ -773,6 +800,7 @@ public class DruidSelectParser extends DefaultDruidParser {
 		}
 	}
 
+	/** 后续调用可在 StringUtil.removeBackquote 中继续追踪。 */
 	private String[] buildGroupByCols(List<SQLExpr> groupByItems,Map<String, String> aliaColumns) {
 		String[] groupByCols = new String[groupByItems.size()];
 		for(int i= 0; i < groupByItems.size(); i++) {
@@ -816,6 +844,9 @@ public class DruidSelectParser extends DefaultDruidParser {
 		return groupByCols;
 	}
 
+	/**
+	 * 在 DruidSelectSqlServerParser.parseOrderAggGroupSqlServer 中可查到这里的实参和返回后的处理。
+	 */
 	protected LinkedHashMap<String, Integer> buildOrderByCols(List<SQLSelectOrderByItem> orderByItems,Map<String, String> aliaColumns) {
 		LinkedHashMap<String, Integer> map = new LinkedHashMap<String, Integer>();
 		for(int i= 0; i < orderByItems.size(); i++) {
@@ -856,6 +887,9 @@ public class DruidSelectParser extends DefaultDruidParser {
 
 	}
 
+	/**
+	 * 可从 DruidSelectDb2Parser.parseNativePageSql 跟到本方法，继续追踪 RouteResultset.changeNodeSqlAfterAddLimit 可以看到下一级处理。
+	 */
 	protected void setLimitIFChange(SQLStatement stmt, RouteResultset rrs, SchemaConfig schema, SQLBinaryOpExpr one, int firstrownum, int lastrownum)
 	{
 		rrs.setLimitStart(firstrownum);

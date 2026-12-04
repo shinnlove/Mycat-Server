@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 执行已绑定参数的 portal，可限制本轮返回行数。此处用类型和字段说明记录报文格式。
  * <pre>
  * Execute (F) 
  * Byte1('E') Identifies the message as an Execute command.

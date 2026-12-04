@@ -9,6 +9,7 @@ import javax.xml.bind.annotation.XmlTransient;
 import javax.xml.bind.annotation.XmlType;
 
 /**
+ * ZooKeeper 配置同步使用的 ReadHost 模型。XML 绑定涉及 weight，序列化与还原时沿用这些字段。
  * <readHost host="" url="" password="" user=""></readHost>
 * 源文件名：ReadHost.java
 * 文件版本：1.0.0
@@ -40,6 +41,7 @@ public class ReadHost extends WriteHost {
         return super.getReadHost();
     }
 
+    /** 把当前 ReadHost 的状态整理为日志文本，输出中的字段顺序由本方法的追加顺序决定。 */
     @Override
     public String toString() {
         StringBuilder builder = new StringBuilder();

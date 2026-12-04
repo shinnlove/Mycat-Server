@@ -26,6 +26,7 @@ package io.mycat.config.model;
 import java.util.Set;
 
 /**
+ * 前端账号的逻辑库范围、默认库和只读等属性，授权判断通过这份配置取得上下文。
  * @author mycat
  */
 public class UserConfig {
@@ -42,40 +43,49 @@ public class UserConfig {
     private boolean defaultAccount = false;
     private boolean readOnly = false;
     
+    /** 在 MycatPrivileges.isReadOnly 中读取 readOnly，可从该调用定位这一状态的使用时机。 */
     public boolean isReadOnly() {
 		return readOnly;
 	}
 
+	/** XMLServerLoader.loadUsers 会在此写入 readOnly，随后按当前对象的生命周期保存。 */
 	public void setReadOnly(boolean readOnly) {
 		this.readOnly = readOnly;
 	}
 
 	private Set<String> schemas;
 
+    /** 在 ConfigInitializer.selfChecking0 中读取 name，可从该调用定位这一状态的使用时机。 */
     public String getName() {
         return name;
     }
 
+    /** XMLServerLoader.loadUsers 会在此写入 name，随后按当前对象的生命周期保存。 */
     public void setName(String name) {
         this.name = name;
     }
 
+    /** 在 MycatPrivileges.getPassword 中读取 password，可从该调用定位这一状态的使用时机。 */
     public String getPassword() {
         return password;
     }
 
+    /** XMLServerLoader.loadUsers 会在此写入 password，随后按当前对象的生命周期保存。 */
     public void setPassword(String password) {
         this.password = password;
     }
 
+	/** 在 MycatPrivileges.getBenchmark 中读取 benchmark，可从该调用定位这一状态的使用时机。 */
 	public int getBenchmark() {
 		return benchmark;
 	}
 
+	/** XMLServerLoader.loadUsers 会在此写入 benchmark，随后按当前对象的生命周期保存。 */
 	public void setBenchmark(int benchmark) {
 		this.benchmark = benchmark;
 	}
 
+	/** 读取当前配置或身份可见的数据库集合。 */
 	public Set<String> getSchemas() {
         return schemas;
     }
@@ -84,35 +94,47 @@ public class UserConfig {
 		return this.encryptPassword;
 	}
 
+	/** XMLServerLoader.loadUsers 会在此写入 encryptPassword，随后按当前对象的生命周期保存。 */
 	public void setEncryptPassword(String encryptPassword) {
 		this.encryptPassword = encryptPassword;
 	}
 
+	/** 更新当前配置或身份可见的数据库集合。 */
 	public void setSchemas(Set<String> schemas) {
         this.schemas = schemas;
     }
 	
+	/**
+	 * 在 MycatPrivileges.checkDmlPrivilege 中读取 privilegesConfig，可从该调用定位这一状态的使用时机。
+	 */
 	public UserPrivilegesConfig getPrivilegesConfig() {
 		return privilegesConfig;
 	}
 	
+	/** XMLServerLoader.loadPrivileges 会在此写入 privilegesConfig，随后按当前对象的生命周期保存。 */
 	public void setPrivilegesConfig(UserPrivilegesConfig privilegesConfig) {
 		this.privilegesConfig = privilegesConfig;
 	}
 
 	
+	/**
+	 * 在 FrontendAuthenticator.setDefaultAccount 中读取 defaultAccount，可从该调用定位这一状态的使用时机。
+	 */
 	public boolean isDefaultAccount() {
 		return defaultAccount;
 	}
 
+	/** XMLServerLoader.loadUsers 会在此写入 defaultAccount，随后按当前对象的生命周期保存。 */
 	public void setDefaultAccount(boolean defaultAccount) {
 		this.defaultAccount = defaultAccount;
 	}
 
+	/** 在 ServerConnection.execute 中读取 defaultSchema，可从该调用定位这一状态的使用时机。 */
 	public String getDefaultSchema() {
 		return defaultSchema;
 	}
 
+	/** XMLServerLoader.loadUsers 会在此写入 defaultSchema，随后按当前对象的生命周期保存。 */
 	public void setDefaultSchema(String defaultSchema) {
 		this.defaultSchema = defaultSchema;
 	}

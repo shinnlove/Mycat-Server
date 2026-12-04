@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 服务器收到空查询并返回空查询指示。此处用类型和字段说明记录报文格式。
  * <pre>
  * EmptyQueryResponse (B) 
  * Byte1('I') Identifies the message as a response to an empty query 

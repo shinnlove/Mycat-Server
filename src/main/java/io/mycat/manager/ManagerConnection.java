@@ -31,6 +31,7 @@ import io.mycat.net.FrontendConnection;
 import io.mycat.util.TimeUtil;
 
 /**
+ * 代表管理端口上的客户端会话，通过 MySQL 协议返回代理运行状态与管理命令结果。
  * @author mycat
  */
 public class ManagerConnection extends FrontendConnection {
@@ -40,6 +41,7 @@ public class ManagerConnection extends FrontendConnection {
 		super(channel);
 	}
 
+	/** 用当前时间与最近一次活动时刻比较，判定本轮空闲或超时检查的结果。 */
 	@Override
 	public boolean isIdleTimeout() {
 		if (isAuthenticated) {
@@ -53,6 +55,9 @@ public class ManagerConnection extends FrontendConnection {
 		return authTimeout;
 	}
 
+	/**
+	 * ManagerConnectionFactory.getConnection 会在此写入 authTimeout，随后按当前对象的生命周期保存。
+	 */
 	public void setAuthTimeout(long authTimeout) {
 		this.authTimeout = authTimeout;
 	}

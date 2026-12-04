@@ -18,10 +18,15 @@ import io.mycat.server.ServerConnection;
 import io.mycat.server.parser.ServerParse;
 import io.mycat.sqlengine.mpp.LoadData;
 
+/**
+ * 定义普通 SQL 进入解析器前的处理顺序。
+ * 序列号、ER 子表插入、DDL 和无分片库各有入口，余下语句才进入 Druid 的 AST 路由。
+ */
 public abstract class AbstractRouteStrategy implements RouteStrategy {
 	
 	private static final Logger LOGGER = LoggerFactory.getLogger(AbstractRouteStrategy.class);
 
+	/** 按语句和 schema 决定是否需要 AST。提前接管的序列或子表插入会转入自己的执行路径，调用方需要识别空返回值。 */
 	@Override
 	public RouteResultset route(SystemConfig sysConfig, SchemaConfig schema, int sqlType, String origSQL,
 			String charset, ServerConnection sc, LayerCachePool cachePool) throws SQLNonTransientException {
@@ -75,6 +80,7 @@ public abstract class AbstractRouteStrategy implements RouteStrategy {
 		/**
 		 * 检查是否有分片
 		 */
+		// 整个逻辑库只有默认落点时可直接构造节点计划，不必为普通 SQL 抽取分片谓词。
 		if (schema.isNoSharding() && ServerParse.SHOW != sqlType) {
 			rrs = RouterUtil.routeToSingleNode(rrs, schema.getDataNode(), stmt);
 		} else {

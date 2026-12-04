@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 以目标后端进程的标识和键请求取消查询。此处用类型和字段说明记录报文格式。
  * <pre>
  * CancelRequest (F) 
  * Int32(16) Length of message contents in bytes,including self. 

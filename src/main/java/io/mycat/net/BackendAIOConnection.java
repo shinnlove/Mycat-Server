@@ -30,6 +30,7 @@ import java.nio.channels.NetworkChannel;
 import io.mycat.backend.BackendConnection;
 
 /**
+ * 从 MySQLConnection 的构造器 可以跟到这里的构造过程。
  * @author mycat
  */
 public abstract class BackendAIOConnection extends AbstractConnection implements
@@ -48,11 +49,13 @@ public abstract class BackendAIOConnection extends AbstractConnection implements
 	}
 
 
+	/** MySQLConnectionFactory.make 会在此写入 host，随后按当前对象的生命周期保存。 */
 	public void setHost(String host) {
 		this.host = host;
 	}
 
 
+	/** MySQLConnectionFactory.make 会在此写入 port，随后按当前对象的生命周期保存。 */
 	public void setPort(int port) {
 		this.port = port;
 	}

@@ -20,6 +20,7 @@ public class MinHeap implements HeapItf {
         this.data = new ArrayList<>();
     }
 
+    /** 后续调用可在 MinHeap.heapify 中继续追踪。 */
     @Override
     public void buildHeap() {
         int len = data.size();
@@ -28,6 +29,7 @@ public class MinHeap implements HeapItf {
         }
     }
 
+    /** {@code i == smallest} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。 */
     private void heapify(int i, int size) {
         int l = left(i);
         int r = right(i);
@@ -45,10 +47,12 @@ public class MinHeap implements HeapItf {
         heapify(smallest, size);
     }
 
+    /** 计算结果由 {@code (i + 1) << 1} 确定。 */
     private int right(int i) {
         return (i + 1) << 1;
     }
 
+    /** 计算结果由 {@code ((i + 1) << 1) - 1} 确定。 */
     private int left(int i) {
         return ((i + 1) << 1) - 1;
     }
@@ -60,6 +64,7 @@ public class MinHeap implements HeapItf {
         data.set(j, tmp);
     }
 
+    /** 按 0 从 data 查找对应项，返回该集合所保存的值。 */
     public RowDataPacket getRoot() {
         return data.get(0);
     }
@@ -77,6 +82,7 @@ public class MinHeap implements HeapItf {
         data.add(row);
     }
 
+    /** 后续调用可在 RowDataCmp.compare 中继续追踪。 */
     @Override
     public boolean addIfRequired(RowDataPacket row) {
         // 淘汰堆里最小的数据
@@ -88,6 +94,7 @@ public class MinHeap implements HeapItf {
         return false;
     }
 
+    /** 后续调用可在 MinHeap.swap 中继续追踪。 */
     @Override
     public void heapSort(int size) {
         final int total = data.size();

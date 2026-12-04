@@ -11,6 +11,7 @@ import java.nio.channels.FileLock;
 import java.nio.channels.OverlappingFileLockException;
 
 /**
+ * 对恢复日志施加文件级互斥，避免多个写入者同时使用同一份日志。
  * Created by zhangchao on 2016/10/17.
  */
 public class LogFileLock {
@@ -25,6 +26,7 @@ public class LogFileLock {
 
     private String fileName;
 
+    /** 构造时保留 dir、fileName，这些值随同一实例传给后续操作。 */
     public LogFileLock(String dir, String fileName) {
         if(!dir.endsWith(FILE_SEPARATOR)) {
             dir += FILE_SEPARATOR;

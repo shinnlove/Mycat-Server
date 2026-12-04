@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 建立会话时传递协议版本、用户名、数据库等启动信息。此处用类型和字段说明记录报文格式。
  * <pre>
  * StartupMessage (F) 
  * Int32 Length of message contents in bytes, including self. 

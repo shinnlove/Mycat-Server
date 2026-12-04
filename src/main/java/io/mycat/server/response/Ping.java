@@ -30,6 +30,7 @@ import io.mycat.net.mysql.ErrorPacket;
 import io.mycat.net.mysql.OkPacket;
 
 /**
+ * 从 ServerConnection.ping 可以跟到这里的 response 调用。
  * 加入了offline状态推送，用于心跳语句。
  * 
  * @author mycat
@@ -38,6 +39,7 @@ public class Ping {
 
     private static final ErrorPacket error = PacketUtil.getShutdown();
 
+    /** 先在连接缓冲中组织各响应片段，再提交给网络写出路径。 */
     public static void response(FrontendConnection c) {
         if (MycatServer.getInstance().isOnline()) {
             c.write(c.writeToBuffer(OkPacket.OK, c.allocate()));

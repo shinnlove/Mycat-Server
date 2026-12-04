@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
+ * 在进程内按事务标识保存协调日志，为事务完成检查与持久化检查点提供快照。
  * Created by zhangchao on 2016/10/18.
  */
 public class InMemoryRepository implements Repository {
@@ -27,6 +28,7 @@ public class InMemoryRepository implements Repository {
         closed=false;
     }
 
+    /** 后续调用可在 InMemoryRepository.clear 中继续追踪。 */
     @Override
     public synchronized void put(String id, CoordinatorLogEntry coordinatorLogEntry) {
     	count++ ;
@@ -55,6 +57,7 @@ public class InMemoryRepository implements Repository {
         	}
         }
     }
+    /** 按 coordinatorId 从 storage 查找对应项，返回该集合所保存的值。 */
     @Override
     public synchronized CoordinatorLogEntry get(String coordinatorId) {
         return storage.get(coordinatorId);

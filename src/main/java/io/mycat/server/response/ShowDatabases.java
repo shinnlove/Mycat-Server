@@ -41,6 +41,7 @@ import io.mycat.server.ServerConnection;
 import io.mycat.util.StringUtil;
 
 /**
+ * MySQL 客户端查询响应的列布局由本类定义。返回字段包括 DATABASE，行数据按相同次序编码。
  * @author mycat
  */
 public class ShowDatabases {
@@ -58,6 +59,7 @@ public class ShowDatabases {
         eof.packetId = ++packetId;
     }
 
+    /** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
     public static void response(ServerConnection c) {
         ByteBuffer buffer = c.allocate();
 

@@ -79,6 +79,7 @@ public class ShareJoin implements Catlet {
 		this.rrs =rrs;
 	}	
 	
+	/** 后续调用可在 ServerParse.parse 中继续追踪。 */
 	public void route(SystemConfig sysConfig, SchemaConfig schema,int sqlType, String realSQL, String charset, ServerConnection sc,	LayerCachePool cachePool) {
 		int rs = ServerParse.parse(realSQL);
 		this.sqltype = rs & 0xff;
@@ -140,6 +141,7 @@ public class ShareJoin implements Catlet {
 		return dataNode;
 	}
 	
+	/** 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。 */
 	public void processSQL(String sql, EngineCtx ctx) {
 		/*
 		 *  获取左边表的sql 获取路由
@@ -172,6 +174,7 @@ public class ShareJoin implements Catlet {
     	EngineCtx.LOGGER.info("Catlet exec:"+getDataNode(getDataNodes())+" sql:" +ssql);
     	final ShareJoin shareJoin = this;
 		ctx.setAllJobFinishedListener(new AllJobFinishedListener() {
+			/** 后续调用可在 EngineCtx.writeHeader 中继续追踪。 */
 			@Override
 			public void onAllJobFinished(EngineCtx ctx) {				
 				 if (!jointTableIsData) {
@@ -193,6 +196,7 @@ public class ShareJoin implements Catlet {
 	
     
 
+	/** 后续调用可在 ShareJoin.createQryJob 中继续追踪。 */
 	public void putDBRow(String id,String nid, byte[] rowData,int findex){
     	rows.put(id, rowData);	// 主键 -> 一行数据
     	ids.put(id, nid);       // 主键 ->  joinkey value
@@ -223,6 +227,7 @@ public class ShareJoin implements Catlet {
    }
    
 	//private void createQryJob(String dataNode,int batchSize) {	
+	/** {@code count == 0} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。 */
 	private void createQryJob(int batchSize) {	
 		int count = 0;
 		Map<String, byte[]> batchRows = new ConcurrentHashMap<String, byte[]>();
@@ -338,6 +343,7 @@ public class ShareJoin implements Catlet {
 	public List<byte[]> getAllFields(){		
 		return allfields;
 	}
+	/** 后续调用可在 EngineCtx.writeRow 中继续追踪。 */
 	public void writeRow(RowDataPacket rowDataPkg){			
 		if(ctx.getIsStreamOutputResult()){
 			ctx.writeRow(rowDataPkg);
@@ -352,6 +358,7 @@ public class ShareJoin implements Catlet {
 		
 	}
 	
+	/** 后续调用可在 EngineCtx.writeEof 中继续追踪。 */
 	protected void writeEof() {		
 		boolean t = jointTableIsData;
 		if(ctx.getIsStreamOutputResult() || (!jointTableIsData)){
@@ -447,6 +454,7 @@ class ShareDBJoinHandler implements SQLJobHandler {
 		return ByteUtil.getString(fieldPacket.name);
 	}
 	*/
+	/** 后续调用可在 ShareJoin.putDBRow 中继续追踪。 */
 	@Override
 	public boolean onRowData(String dataNode, byte[] rowData) {
 		int fid=this.ctx.getFieldIndex(fields,joinkey);
@@ -490,6 +498,7 @@ class ShareRowOutPutDataHandler implements SQLJobHandler {
 		//EngineCtx.LOGGER.info("二次查询:" +arows.size()+ " afields："+FenDBJoinHandler.getFieldNames(afields));
     }
 
+	/** 后续调用可在 ShareJoin.writeHeader 中继续追踪。 */
 	@Override
 	public void onHeader(String dataNode, byte[] header, List<byte[]> bfields) {
 		  this.bfields=bfields;		
@@ -520,6 +529,7 @@ class ShareRowOutPutDataHandler implements SQLJobHandler {
 		return null;
 	}
 
+	/** 后续调用可在 ResultSetUtil.parseRowData 中继续追踪。 */
 	@Override
 	public boolean onRowData(String dataNode, byte[] rowData) {
 		RowDataPacket rowDataPkgold = ResultSetUtil.parseRowData(rowData, bfields);

@@ -51,6 +51,7 @@ import io.mycat.config.model.rule.RuleAlgorithm;
 import io.mycat.util.exception.MurmurHashException;
 
 /**
+ * 使用 Murmur 哈希和虚拟节点构建有序环，按键的哈希寻找顺时针候选桶。权重改变虚拟节点的分布。
  * consistancy hash, murmur hash
  * implemented by Guava
  * @author wuzhih
@@ -70,6 +71,7 @@ public class PartitionByMurmurHash extends AbstractPartitionAlgorithm implements
 	private HashFunction hash;
 	
 	private SortedMap<Integer,Integer> bucketMap;
+	/** 后续调用可在 PartitionByMurmurHash.generateBucketMap 中继续追踪。 */
 	@Override
 	public void init()  {
 		try{
@@ -91,6 +93,9 @@ public class PartitionByMurmurHash extends AbstractPartitionAlgorithm implements
 		}
 	}
 
+	/**
+	 * 在本次处理中把 hash 置为 {@code Hashing.murmur3_32(seed)}，再将 weightMap 更新为 {@code null}。
+	 */
 	private void generateBucketMap(){
 		hash=Hashing.murmur3_32(seed);//计算一致性哈希的对象
 		for(int i=0;i<count;i++){//构造一致性哈希环，用TreeMap表示
@@ -182,6 +187,12 @@ public class PartitionByMurmurHash extends AbstractPartitionAlgorithm implements
 //	public void setBucketMapPath(String bucketMapPath){
 //		this.bucketMapPath=bucketMapPath;
 //	}
+	/**
+	 * 点查从此进入。
+	 * 使用 Murmur 哈希和虚拟节点构建有序环，按键的哈希寻找顺时针候选桶。
+	 * 权重改变虚拟节点的分布。
+	 * 返回的位置由绑定此函数的表解释。
+	 */
 	@Override
 	public Integer calculate(String columnValue) {
 		SortedMap<Integer, Integer> tail = bucketMap.tailMap(hash.hashUnencodedChars(columnValue).asInt());
@@ -191,12 +202,14 @@ public class PartitionByMurmurHash extends AbstractPartitionAlgorithm implements
 		return tail.get(tail.firstKey());
 	}
 
+	/** 将 {@code nPartition} 作为本算法能报告的分区数量，供装配阶段与表配置的可用位置比较。 */
 	@Override
 	public int getPartitionNum() {
 		int nPartition = this.count;
 		return nPartition;
 	}
 
+	/** 后续调用可在 StringUtil.removeBackquote 中继续追踪。 */
 	private static void hashTest() throws IOException{
 		PartitionByMurmurHash hash=new PartitionByMurmurHash();
 		hash.count=10;//分片数

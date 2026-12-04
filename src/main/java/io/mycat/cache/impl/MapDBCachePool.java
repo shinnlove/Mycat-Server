@@ -28,6 +28,7 @@ import org.mapdb.HTreeMap;
 import io.mycat.cache.CachePool;
 import io.mycat.cache.CacheStatic;
 
+/** 把 CachePool 操作适配到 MapDB，供路由缓存等调用方按键读写及统计命中。 */
 public class MapDBCachePool implements CachePool {
 
 	private final HTreeMap<Object, Object> htreeMap;
@@ -39,6 +40,7 @@ public class MapDBCachePool implements CachePool {
 		cacheStati.setMaxSize(maxSize);
 	}
 
+	/** 遇到相同键时保留已存在的条目，避免后到的登记覆盖先前对象。 */
 	@Override
 	public void putIfAbsent(Object key, Object value) {
 		if (htreeMap.putIfAbsent(key, value) == null) {
@@ -47,6 +49,7 @@ public class MapDBCachePool implements CachePool {
 
 	}
 
+	/** 本方法的后续处理可从 CacheStatic.incHitTimes 继续跟踪。 */
 	@Override
 	public Object get(Object key) {
 		Object value = htreeMap.get(key);
@@ -59,6 +62,7 @@ public class MapDBCachePool implements CachePool {
 		}
 	}
 
+	/** 后续调用可在 CacheStatic.reset 中继续追踪。 */
 	@Override
 	public void clearCache() {
 		htreeMap.clear();
@@ -78,6 +82,7 @@ public class MapDBCachePool implements CachePool {
 		return maxSize;
 	}
 
+	/** 在 htreeMap 上执行 remove，操作参数为 {@code cacheName}。 */
 	@Override
 	public void clearCache(String cacheName) {
 		htreeMap.remove(cacheName);

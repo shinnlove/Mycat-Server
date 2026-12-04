@@ -11,6 +11,7 @@ import io.mycat.util.TimeUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/** 封装非阻塞 Socket 的读写和写队列，处理一次写操作未能耗尽缓冲的情况。 */
 public class NIOSocketWR extends SocketWR {
 	private SelectionKey processKey;
 	private static final int OP_NOT_READ = ~SelectionKey.OP_READ;
@@ -25,6 +26,7 @@ public class NIOSocketWR extends SocketWR {
 		this.channel = (SocketChannel) con.channel;
 	}
 
+	/** 后续调用可在 NIOSocketWR.clearSelectionKey 中继续追踪。 */
 	public void register(Selector selector) throws IOException {
 		try {
 			processKey = channel.register(selector, SelectionKey.OP_READ, con);
@@ -35,6 +37,7 @@ public class NIOSocketWR extends SocketWR {
 		}
 	}
 
+	/** 用比较并更新决定哪个并发调用取得本轮状态转换，观察返回值可定位竞争分支。 */
 	public void doNextWriteCheck() {
 
 		if (!writing.compareAndSet(false, true)) {
@@ -82,6 +85,7 @@ public class NIOSocketWR extends SocketWR {
 		}
 	}
 
+	/** 后续调用可在 AbstractConnection.close 中继续追踪。 */
 	private boolean write0() throws IOException {
 
 		int written = 0;
@@ -201,6 +205,7 @@ public class NIOSocketWR extends SocketWR {
 		}
 	}
 
+	/** 后续调用可在 AbstractConnection.onReadData 中继续追踪。 */
 	@Override
 	public void asynRead() throws IOException {
 		ByteBuffer theBuffer = con.readBuffer;

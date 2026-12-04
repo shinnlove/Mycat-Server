@@ -25,6 +25,7 @@ import io.mycat.memory.unsafe.array.ByteArrayMethods;
 import io.mycat.memory.unsafe.bitset.BitSetMethods;
 
 /**
+ * 从 UnsafeRowGrouper.initEmptyValueKey 可以跟到这里的构造过程。
  * A helper class to write data into global row buffer using `UnsafeRow` format.
  *
  * It will remember the offset of row buffer which it starts to write, and move the cursor of row
@@ -53,6 +54,7 @@ public class UnsafeRowWriter {
   }
 
   /**
+   * 后续调用可在 BufferHolder.grow 中继续追踪。
    * Resets the `startingOffset` according to the current cursor of row buffer, and clear out null
    * bits.  This should be called before we write a new nested struct to the row buffer.
    */
@@ -87,6 +89,7 @@ public class UnsafeRowWriter {
     return BitSetMethods.isSet(holder.buffer, startingOffset, ordinal);
   }
 
+  /** 按列序号计算固定区偏移，再将 NullAt 值写入对应行槽。 */
   public void setNullAt(int ordinal) {
     BitSetMethods.set(holder.buffer, startingOffset, ordinal);
     Platform.putLong(holder.buffer, getFieldOffset(ordinal), 0L);
@@ -100,6 +103,7 @@ public class UnsafeRowWriter {
     setOffsetAndSize(ordinal, holder.cursor, size);
   }
 
+  /** 按列序号计算固定区偏移，再将 OffsetAndSize 值写入对应行槽。 */
   public void setOffsetAndSize(int ordinal, long currentCursor, long size) {
     final long relativeOffset = currentCursor - startingOffset;
     final long fieldOffset = getFieldOffset(ordinal);
@@ -168,6 +172,7 @@ public class UnsafeRowWriter {
     Platform.putDouble(holder.buffer, getFieldOffset(ordinal), value);
   }
 
+  /** 后续调用可在 UnsafeRowWriter.write 中继续追踪。 */
   public void write(int ordinal, byte[] input) {
     if(input == null){
       return;
@@ -175,6 +180,7 @@ public class UnsafeRowWriter {
     write(ordinal, input, 0, input.length);
   }
   
+  /** 后续调用可在 ByteArrayMethods.roundNumberOfBytesToNearestWord 中继续追踪。 */
   public void grow( int numBytes) {
 	  final int roundedSize = ByteArrayMethods.roundNumberOfBytesToNearestWord(numBytes);
 
@@ -182,6 +188,7 @@ public class UnsafeRowWriter {
 	  holder.grow(roundedSize);
   }
   
+  /** 直接在源和目标内存区域之间搬运字节。长度与偏移决定本次读写的边界。 */
   public void write(int ordinal, byte[] input, int offset, int numBytes) {
     final int roundedSize = ByteArrayMethods.roundNumberOfBytesToNearestWord(numBytes);
 
@@ -201,6 +208,9 @@ public class UnsafeRowWriter {
   }
 
   	/**
+     * 直接在源和目标内存区域之间搬运字节。
+     * 长度与偏移决定本次读写的边界。
+     * 对应调用见 UnsafeRowGrouper.initEmptyValueKey。
 	 * different from Spark, we use java BigDecimal here, 
 	 * and we limit the max precision to be 38 because the bytes length limit to be 16
 	 * 

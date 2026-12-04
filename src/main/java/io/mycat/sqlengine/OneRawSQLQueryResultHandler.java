@@ -7,6 +7,7 @@ import java.util.Map;
 import io.mycat.net.mysql.FieldPacket;
 import io.mycat.net.mysql.RowDataPacket;
 
+/** 从 MycatServer.performXARecoveryLog 可以跟到这里的构造过程。 */
 public class OneRawSQLQueryResultHandler implements SQLJobHandler {
 
 	private Map<String, Integer> fetchColPosMap;
@@ -22,6 +23,7 @@ public class OneRawSQLQueryResultHandler implements SQLJobHandler {
 	}
 
 	private String mark;
+	/** 后续调用可在 FieldPacket.read 中继续追踪。 */
 	public void onHeader(String dataNode, byte[] header, List<byte[]> fields) {
 		fieldCount = fields.size();
 		fetchColPosMap = new HashMap<String, Integer>();
@@ -39,6 +41,7 @@ public class OneRawSQLQueryResultHandler implements SQLJobHandler {
 
 	}
 
+	/** 后续调用可在 RowDataPacket.read 中继续追踪。 */
 	@Override
 	public boolean onRowData(String dataNode, byte[] rowData) {
 		RowDataPacket rowDataPkg = new RowDataPacket(fieldCount);
@@ -86,6 +89,7 @@ public class OneRawSQLQueryResultHandler implements SQLJobHandler {
 		return mark;
 	}
 
+	/** BinlogStream.exeSql 会在此写入 mark，随后按当前对象的生命周期保存。 */
 	public void setMark(String mark) {
 		this.mark = mark;
 	}

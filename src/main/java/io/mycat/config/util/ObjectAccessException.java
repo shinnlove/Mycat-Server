@@ -24,6 +24,7 @@
 package io.mycat.config.util;
 
 /**
+ * 从 ReflectionProvider.instantiateUsingSerialization 可以跟到这里的构造过程。
  * @author mycat
  */
 public class ObjectAccessException extends RuntimeException {

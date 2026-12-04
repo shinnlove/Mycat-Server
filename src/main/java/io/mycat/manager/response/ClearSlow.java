@@ -33,10 +33,12 @@ import io.mycat.manager.ManagerConnection;
 import io.mycat.net.mysql.OkPacket;
 
 /**
+ * 从 ClearHandler.handle 可以跟到这里的 dataNode 调用。
  * @author mycat
  */
 public class ClearSlow {
 
+    /** 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。 */
     public static void dataNode(ManagerConnection c, String name) {
     	PhysicalDBNode dn = MycatServer.getInstance().getConfig().getDataNodes().get(name);
     	PhysicalDBPool ds = null;

@@ -62,6 +62,7 @@ public class MysqlDataSetService {
 	}
 
 	/**
+	 * {@code !enabled} 成立时直接返回 {@code null}，其余输入继续走后面的分支。
 	 * sql should not include LIMIT range
 	 * 
 	 * @param sql
@@ -82,10 +83,12 @@ public class MysqlDataSetService {
 
 	}
 
+	/** 计算结果由 {@code needCachedSQL.contains(sql)?sql:null} 确定。 */
 	public String needCache(String sql)
 	{
 		return needCachedSQL.contains(sql)?sql:null;
 	}
+	/** 遇到相同键时保留已存在的条目，避免后到的登记覆盖先前对象。 */
 	public boolean addIfNotExists(MysqlDataSetCache newCache) {
 		return (cachedMap.putIfAbsent(newCache.getSql(), newCache) == null);
 	}

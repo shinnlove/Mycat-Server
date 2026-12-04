@@ -5,6 +5,7 @@ import io.mycat.config.loader.zkprocess.parse.JsonProcessBase;
 import io.mycat.config.loader.zkprocess.parse.ParseJsonServiceInf;
 
 /**
+ * 在配置同步时按 JSON 表示读写 System，网络上的配置内容需要经这一层还原成 Java 对象。
  * 进行datahost节点的转换
 * 源文件名：DataHostJsonParse.java
 * 文件版本：1.0.0
@@ -17,6 +18,7 @@ import io.mycat.config.loader.zkprocess.parse.ParseJsonServiceInf;
 */
 public class SystemJsonParse extends JsonProcessBase implements ParseJsonServiceInf<System> {
 
+    /** 后续调用可在 JsonProcessBase.toJsonFromBean 中继续追踪。 */
     @Override
     public String parseBeanToJson(System t) {
         return this.toJsonFromBean(t);

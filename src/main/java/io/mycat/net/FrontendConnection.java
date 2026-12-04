@@ -64,6 +64,7 @@ import io.mycat.util.CompressUtil;
 import io.mycat.util.RandomUtil;
 
 /**
+ * 接受 MySQL 客户端的前端连接。保存登录用户、逻辑库和字符集，按协议解出 SQL 并交给安装在连接上的查询处理器。
  * @author mycat
  */
 public abstract class FrontendConnection extends AbstractConnection {
@@ -88,6 +89,9 @@ public abstract class FrontendConnection extends AbstractConnection {
     protected QueueFlowController flowController;
 	private boolean allowMultiStatements = false;
 
+	/**
+	 * 在本次处理中把 host 置为 {@code remoteAddr.getHostString()}，再将 port 更新为 {@code localAddr.getPort()}。
+	 */
 	public FrontendConnection(NetworkChannel channel) throws IOException {
 		super(channel);
 		InetSocketAddress localAddr = (InetSocketAddress) channel.getLocalAddress();
@@ -109,6 +113,7 @@ public abstract class FrontendConnection extends AbstractConnection {
         }
 	}
 
+	/** 在 JDBCConnection.executeSQL 中读取 id，可从该调用定位这一状态的使用时机。 */
 	public long getId() {
 		return id;
 	}
@@ -120,6 +125,7 @@ public abstract class FrontendConnection extends AbstractConnection {
 		}
 	}
 
+	/** 在 MultiNodeQueryHandler.rowEofResponse 中读取 host，可从该调用定位这一状态的使用时机。 */
 	public String getHost() {
 		return host;
 	}
@@ -128,6 +134,7 @@ public abstract class FrontendConnection extends AbstractConnection {
 		this.host = host;
 	}
 
+	/** 在 Heartbeat.responseMessage 中读取 port，可从该调用定位这一状态的使用时机。 */
 	public int getPort() {
 		return port;
 	}
@@ -136,6 +143,7 @@ public abstract class FrontendConnection extends AbstractConnection {
 		this.port = port;
 	}
 
+	/** 在 SingleNodeHandler.backConnectionErr 中读取 localPort，可从该调用定位这一状态的使用时机。 */
 	public int getLocalPort() {
 		return localPort;
 	}
@@ -153,62 +161,87 @@ public abstract class FrontendConnection extends AbstractConnection {
 		processor.addFrontend(this);
 	}
 
+	/**
+	 * 在 FrontendCommandHandler.handle 中读取 loadDataInfileHandler，可从该调用定位这一状态的使用时机。
+	 */
 	public LoadDataInfileHandler getLoadDataInfileHandler() {
 		return loadDataInfileHandler;
 	}
 
+	/**
+	 * ServerConnectionFactory.getConnection 会在此写入 loadDataInfileHandler，随后按当前对象的生命周期保存。
+	 */
 	public void setLoadDataInfileHandler(LoadDataInfileHandler loadDataInfileHandler) {
 		this.loadDataInfileHandler = loadDataInfileHandler;
 	}
 
+	/**
+	 * ServerConnectionFactory.getConnection 会在此写入 queryHandler，随后按当前对象的生命周期保存。
+	 */
 	public void setQueryHandler(FrontendQueryHandler queryHandler) {
 		this.queryHandler = queryHandler;
 	}
 
+	/**
+	 * ServerConnectionFactory.getConnection 会在此写入 prepareHandler，随后按当前对象的生命周期保存。
+	 */
 	public void setPrepareHandler(FrontendPrepareHandler prepareHandler) {
 		this.prepareHandler = prepareHandler;
 	}
 
+	/** FrontendAuthenticator.success 会在此写入 isAuthenticated，随后按当前对象的生命周期保存。 */
 	public void setAuthenticated(boolean isAuthenticated) {
 		this.isAuthenticated = isAuthenticated;
 	}
 
+	/** 在 FrontendAuthenticator.checkPassword 中读取 privileges，可从该调用定位这一状态的使用时机。 */
 	public FrontendPrivileges getPrivileges() {
 		return privileges;
 	}
 
+	/** ServerConnectionFactory.getConnection 会在此写入 privileges，随后按当前对象的生命周期保存。 */
 	public void setPrivileges(FrontendPrivileges privileges) {
 		this.privileges = privileges;
 	}
 
+	/** 在 MultiNodeQueryHandler.rowEofResponse 中读取 user，可从该调用定位这一状态的使用时机。 */
 	public String getUser() {
 		return user;
 	}
 
+	/** FrontendAuthenticator.success 会在此写入 user，随后按当前对象的生命周期保存。 */
 	public void setUser(String user) {
 		this.user = user;
 	}
 
+	/** 在 NonBlockingSession.execute 中读取 schema，可从该调用定位这一状态的使用时机。 */
 	public String getSchema() {
 		return schema;
 	}
 
+	/** FrontendAuthenticator.success 会在此写入 schema，随后按当前对象的生命周期保存。 */
 	public void setSchema(String schema) {
 		this.schema = schema;
 	}
 
+	/** 在 ShowConnectionSQL.execute 中读取 executeSql，可从该调用定位这一状态的使用时机。 */
 	public String getExecuteSql() {
 		return executeSql;
 	}
 
+	/** ServerQueryHandler.query 会在此写入 executeSql，随后按当前对象的生命周期保存。 */
 	public void setExecuteSql(String executeSql) {
 		this.executeSql = executeSql;
 	}
 
+	/** 在 FrontendAuthenticator.handle 中读取 seed，可从该调用定位这一状态的使用时机。 */
 	public byte[] getSeed() {
 		return seed;
 	}
 
+	/**
+	 * {@code charset != null} 成立时直接返回 {@code setCharset(charset)}，其余输入继续走后面的分支。
+	 */
 	public boolean setCharsetIndex(int ci) {
 		String charset = CharsetUtil.getCharset(ci);
 		if (charset != null) {
@@ -218,6 +251,9 @@ public abstract class FrontendConnection extends AbstractConnection {
 		}
 	}
 
+	/**
+	 * 在 DruidMycatRouteStrategy.routeNormalSqlWithAST 中读取 allowMultiStatements，可从该调用定位这一状态的使用时机。
+	 */
 	public boolean isAllowMultiStatements() {
 		return allowMultiStatements;
 	}
@@ -226,6 +262,7 @@ public abstract class FrontendConnection extends AbstractConnection {
 		this.allowMultiStatements = allowMultiStatements;
 	}
 
+	/** 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。 */
 	public void writeErrMessage(int errno, String msg) {
 		if(this.canResponse()){
 				LOGGER.error("{}{} write errorMsg:{} error",this, msg+ getStack());
@@ -250,6 +287,10 @@ public abstract class FrontendConnection extends AbstractConnection {
         return sb.toString();
 	}
 	//modify by zwy 2018.07
+	/**
+	 * 用比较并更新决定哪个并发调用取得本轮状态转换，观察返回值可定位竞争分支。
+	 * 对应调用见 MultiNodeQueryHandler.rowEofResponse。
+	 */
 	public boolean canResponse() {
 		
 //			return true;
@@ -269,6 +310,7 @@ public abstract class FrontendConnection extends AbstractConnection {
 			return false;
 		}
 	}
+	/** 后续调用可在 ErrorPacket.write 中继续追踪。 */
 	public void writeErrMessage(byte id, int errno, String msg) {
 		ErrorPacket err = new ErrorPacket();
 		err.packetId = id;
@@ -277,6 +319,10 @@ public abstract class FrontendConnection extends AbstractConnection {
 		err.write(this);
 	}
 	
+	/**
+	 * 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。
+	 * 对应调用见 FrontendCommandHandler.handle。
+	 */
 	public void initDB(byte[] data) {
 		
 		MySQLMessage mm = new MySQLMessage(data);
@@ -347,6 +393,7 @@ public abstract class FrontendConnection extends AbstractConnection {
 	}
 	
 	
+	/** 文本查询以当前连接字符集解码，字符串形式继续进入查询处理器。不同重载承担收包、线程切换和 SQL 检查。 */
 	public void query(String sql) {
 		
 		if (sql == null || sql.length() == 0) {
@@ -401,6 +448,7 @@ public abstract class FrontendConnection extends AbstractConnection {
 		}		
 	}
 	
+	/** 文本查询以当前连接字符集解码，字符串形式继续进入查询处理器。不同重载承担收包、线程切换和 SQL 检查。 */
 	public void query(byte[] data) {
 		
 		// 取得语句
@@ -506,6 +554,7 @@ public abstract class FrontendConnection extends AbstractConnection {
 		this.query( sql );
 	}
 
+	/** 先在连接缓冲中组织各响应片段，再提交给网络写出路径。 */
 	public void ping() {
 		write(writeToBuffer(OkPacket.OK, allocate()));
 	}
@@ -522,6 +571,7 @@ public abstract class FrontendConnection extends AbstractConnection {
 		writeErrMessage(ErrorCode.ER_UNKNOWN_COM_ERROR, "Unknown command");
 	}
 
+	/** 复制时以 rand1 为来源、seed 为目标，区段由传入的偏移与长度确定。 */
 	@Override
 	public void register() throws IOException {
 		if (!isClosed.get()) {
@@ -569,6 +619,7 @@ public abstract class FrontendConnection extends AbstractConnection {
 		}
 	}
 
+	/** 后续调用可在 CompressUtil.decompressMysqlPacket 中继续追踪。 */
 	@Override
 	public void handle(final byte[] data) {
 		this.executeSqlId ++;
@@ -585,6 +636,7 @@ public abstract class FrontendConnection extends AbstractConnection {
 		}
 	}
 
+	/** 完整的前端协议包已经取得，从连接上已安装的处理器进入认证、普通命令或导入处理分支。 */
 	public void rawHandle(final byte[] data) {
 
 		//load data infile  客户端会发空包 长度为4
@@ -602,6 +654,7 @@ public abstract class FrontendConnection extends AbstractConnection {
 		handler.handle(data);
 	}
 
+	/** 将前端代理支持的协议特性叠加成能力位图，在登录握手中让客户端知道可以协商的选项。 */
 	protected int getServerCapabilities() {
 		int flag = 0;
 		flag |= Capabilities.CLIENT_LONG_PASSWORD;
@@ -641,6 +694,7 @@ public abstract class FrontendConnection extends AbstractConnection {
 		return false;
 	}
 
+	/** 把本次操作得到的数据封装为新的 StringBuilder 返回给调用方。 */
 	@Override
 	public String toString() {
 		return new StringBuilder().append("[thread=")
@@ -650,6 +704,7 @@ public abstract class FrontendConnection extends AbstractConnection {
 				.append(",schema=").append(schema).append(']').toString();
 	}
 
+	/** {@code src == null} 成立时直接返回 {@code null}，其余输入继续走后面的分支。 */
 	private final static byte[] encodeString(String src, String charset) {
 		if (src == null) {
 			return null;
@@ -664,6 +719,7 @@ public abstract class FrontendConnection extends AbstractConnection {
 		}
 	}
 
+	/** 把关闭请求传给 super，由底层资源完成实际释放。 */
 	@Override
 	public void close(String reason) {
 		super.close(isAuthenticated ? reason : "");

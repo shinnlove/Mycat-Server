@@ -9,10 +9,15 @@ import io.mycat.config.model.SystemConfig;
 import io.mycat.manager.ManagerConnection;
 import io.mycat.net.mysql.OkPacket;
 
+/** 从 ReloadHandler.handle 可以跟到这里的 execute 调用。 */
 public class ReloadSqlStat {
 
     private static final Logger logger = LoggerFactory.getLogger(ReloadSqlStat.class);
 
+    /**
+     * 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。
+     * 对应调用见 ReloadHandler.handle。
+     */
     public static void execute(ManagerConnection c, String openCloseFlag) {
         SystemConfig system = MycatServer.getInstance().getConfig().getSystem();
         int oldStat = system.getUseSqlStat();

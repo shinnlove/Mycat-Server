@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 发送认证流程要求的口令应答。此处用类型和字段说明记录报文格式。
  * <pre>
  * PasswordMessage (F) 
  * Byte1('p') Identifies the message as a password response. Note that this is 

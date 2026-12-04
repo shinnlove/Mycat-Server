@@ -55,6 +55,7 @@ import io.mycat.config.MycatConfig;
 import io.mycat.config.loader.xml.XMLServerLoader;
 
 /**
+ * 保存连接来源及 SQL 防火墙规则，供认证和查询检查阶段使用。
  * 防火墙配置定义
  * 
  * @author songwie
@@ -88,10 +89,14 @@ public final class FirewallConfig {
     	}
     }
 
+	/**
+	 * 在 MycatPrivileges.checkFirewallWhiteHostPolicy 中读取 whitehostMask，可从该调用定位这一状态的使用时机。
+	 */
 	public Map<Pattern, List<UserConfig>> getWhitehostMask() {
 		return whitehostMask;
 	}
 
+	/** XMLServerLoader.loadFirewall 会在此写入 whitehostMask，随后按当前对象的生命周期保存。 */
 	public void setWhitehostMask(Map<Pattern, List<UserConfig>> whitehostMask) {
 		this.whitehostMask = whitehostMask;
 	}
@@ -100,9 +105,13 @@ public final class FirewallConfig {
     	return provider;
     }
 
+	/**
+	 * 在 MycatPrivileges.checkFirewallWhiteHostPolicy 中读取 whitehost，可从该调用定位这一状态的使用时机。
+	 */
 	public Map<String, List<UserConfig>> getWhitehost() {
 		return this.whitehost;
 	}
+	/** XMLServerLoader.loadFirewall 会在此写入 whitehost，随后按当前对象的生命周期保存。 */
 	public void setWhitehost(Map<String, List<UserConfig>> whitehost) {
 		this.whitehost = whitehost;
 	}
@@ -136,10 +145,14 @@ public final class FirewallConfig {
 		this.blacklist = blacklist;
 	}
 	
+	/**
+	 * 在 MycatPrivileges.checkFirewallSQLPolicy 中读取 provider，可从该调用定位这一状态的使用时机。
+	 */
 	public WallProvider getProvider() {
 		return provider;
 	}
 
+	/** 判断条件为 {@code this.whitehost!=null && whitehost.get(host)!=null}。 */
 	public boolean existsHost(String host) {
 		return this.whitehost!=null && whitehost.get(host)!=null ;
 	}
@@ -166,15 +179,18 @@ public final class FirewallConfig {
 		FirewallConfig.provider = provider;
 	}
 
+	/** XMLServerLoader.loadFirewall 会在此写入 wallConfig，随后按当前对象的生命周期保存。 */
 	public void setWallConfig(WallConfig wallConfig) {
 		this.wallConfig = wallConfig;
 		
 	}
 
+	/** 在 MycatPrivileges.checkFirewallSQLPolicy 中读取 check，可从该调用定位这一状态的使用时机。 */
 	public boolean isCheck() {
 		return this.check;
 	}
 
+	/** XMLServerLoader.loadFirewall 会在此写入 check，随后按当前对象的生命周期保存。 */
 	public void setCheck(boolean check) {
 		this.check = check;
 	}
@@ -183,6 +199,7 @@ public final class FirewallConfig {
 		return this.wallConfig;
 	}
 	
+	/** 按 XML 标签遍历配置元素，相关引用在对象装配时解析。 对应调用见 ShowWhiteHost.setHost。 */
 	public synchronized static void updateToFile(String host, List<UserConfig> userConfigs) throws Exception{
 		LOGGER.debug("set white host:" + host + "user:" + userConfigs);
 		String filename = SystemConfig.getHomePath()+ File.separator +"conf"+ File.separator +"server.xml";
@@ -227,6 +244,7 @@ public final class FirewallConfig {
 
 	}
 	static class IgnoreDTDEntityResolver implements EntityResolver{
+		/** 配置或映射文件经类加载器资源路径寻找，排查缺文件时应核对运行时 classpath。 */
 		public InputSource resolveEntity(java.lang.String publicId, java.lang.String systemId) throws SAXException, java.io.IOException{
 			if (systemId.contains("server.dtd")){ 
 				//InputSource is = new InputSource(new ByteArrayInputStream("<?xml version=\"1.0\" encoding=\"UTF-8\"?>".getBytes()));

@@ -20,6 +20,7 @@ import com.alibaba.druid.sql.ast.statement.*;
 import com.alibaba.druid.sql.ast.expr.*;
 import com.alibaba.druid.sql.ast.*;
 /**  
+ * 把收到的 SQL 解析为 MongoDB 可执行的查询或修改操作，语句种类与具体条件受本实现支持范围约束。
  * 功能详细描述
  * @author sohudo[http://blog.csdn.net/wind520]
  * @create 2014年12月19日 下午6:50:23 
@@ -60,6 +61,10 @@ public class MongoSQLParser {
 	     this._params = params;
 	   }
 	   
+	/**
+	 * {@code !(statement instanceof SQLSelectStatement)} 成立时抛出 IllegalArgumentException，调用方从异常路径取得结果。
+	 * 调用处见 MongoStatement.executeQuery。
+	 */
 	public MongoData query() throws MongoSQLException{
         if (!(statement instanceof SQLSelectStatement)) {
         	//return null;
@@ -154,6 +159,10 @@ public class MongoSQLParser {
 		return  mongo;		
 	}
 	
+	/**
+	 * {@code statement instanceof SQLInsertStatement} 成立时直接返回 {@code InsertData((SQLInsertStatement)statement)}，其余输入继续走后面的分支。
+	 * 调用处见 MongoPreparedStatement.executeUpdate。
+	 */
 	public int executeUpdate() throws MongoSQLException {
         if (statement instanceof SQLInsertStatement) {
         	return InsertData((SQLInsertStatement)statement);
@@ -173,6 +182,9 @@ public class MongoSQLParser {
 		return 1;
 		
 	}
+	/**
+	 * {@code state.getValues().getValues().size() ==0} 成立时抛出 RuntimeException，调用方从异常路径取得结果。
+	 */
 	private int InsertData(SQLInsertStatement state) {
 		if (state.getValues().getValues().size() ==0 ){
 			throw new RuntimeException("number of  columns error");
@@ -196,6 +208,7 @@ public class MongoSQLParser {
 		WriteResult result = coll.insert(oList);
 		return i; // 这里result.getN 总是返回0 , 所以按插入数据量返回影响行数
 	}
+	/** 完成上述计算后以 {@code result.getN()} 作为此路径的返回值。 */
 	private int UpData(SQLUpdateStatement state) {
 		SQLTableSource table=state.getTableSource();
 		DBCollection coll =this._db.getCollection(table.toString());
@@ -212,6 +225,7 @@ public class MongoSQLParser {
 		//System.out.println("changs count:"+coll.getStats().size());
 		return result.getN();
 	}
+	/** {@code expr==null} 成立时抛出 RuntimeException，调用方从异常路径取得结果。 */
 	private int DeleteDate(SQLDeleteStatement state) {
 		SQLTableSource table=state.getTableSource();
 		DBCollection coll =this._db.getCollection(table.toString());
@@ -240,6 +254,7 @@ public class MongoSQLParser {
 		}
 		return 0;		
 	}
+	/** {@code ASC==null} 成立时直接返回 {@code 1}，其余输入继续走后面的分支。 */
 	private int getSQLExprToAsc(SQLOrderingSpecification ASC){
 		if (ASC==null ) {
 			return 1;
@@ -251,6 +266,7 @@ public class MongoSQLParser {
 			return 1;		
 		}
 	}	
+	/** 完成上述计算后以 {@code buffer.toString()} 作为此路径的返回值。 */
 	public String remove(String resource,char ch)   
     {   
         StringBuffer buffer=new StringBuffer();   
@@ -266,6 +282,9 @@ public class MongoSQLParser {
         } 
         return buffer.toString();   
     }  
+	/**
+	 * {@code expr instanceof SQLIntegerExpr} 成立时直接返回 {@code ((SQLIntegerExpr)expr).getNumber().intValue()}，其余输入继续走后面的分支。
+	 */
 	private Object getExpValue(SQLExpr expr){
 		if (expr instanceof SQLIntegerExpr){
 			return ((SQLIntegerExpr)expr).getNumber().intValue();
@@ -289,6 +308,7 @@ public class MongoSQLParser {
 		return expr;
 		
 	}
+	/** 完成上述计算后以 {@code expr.getMethodName()+"("+field+")"} 作为此路径的返回值。 */
 	private String getExprFieldName(SQLAggregateExpr expr){
 		String field="";
 		for (SQLExpr item :expr.getArguments()){
@@ -304,6 +324,7 @@ public class MongoSQLParser {
 	private String getFieldName(SQLSelectItem item){
 		return item.toString();
 	}	
+	/** 后续调用可在 MongoSQLParser.parserWhere 中继续追踪。 */
 	private DBObject parserWhere(SQLExpr expr){
 	    BasicDBObject o = new BasicDBObject();
 	    parserWhere(expr,o);
@@ -337,6 +358,7 @@ public class MongoSQLParser {
 	    
 	}
 	
+	/** 后续调用可在 MongoSQLParser.parserDBObject 中继续追踪。 */
 	@SuppressWarnings("unused")
 	private void opSQLExpr(SQLBinaryOpExpr expr,BasicDBObject o) {
 		   SQLExpr exprL=expr.getLeft();
@@ -374,6 +396,7 @@ public class MongoSQLParser {
 		   }		
 	}
 
+	/** 后续调用可在 MongoSQLParser.orWhere 中继续追踪。 */
 	private void parserWhere(SQLExpr aexpr,BasicDBObject o){
 
 		if(aexpr instanceof SQLBinaryOpExpr){
@@ -446,6 +469,7 @@ public class MongoSQLParser {
 	}
 
 
+	/** 保留早期 WHERE 条件转换路径，根据 Druid 表达式种类生成相应的 MongoDB 查询条件。 */
 	private void parserWhereOLD(SQLExpr aexpr,BasicDBObject o){
 	     if(aexpr instanceof SQLBinaryOpExpr){
 		   SQLBinaryOpExpr expr=(SQLBinaryOpExpr)aexpr;  

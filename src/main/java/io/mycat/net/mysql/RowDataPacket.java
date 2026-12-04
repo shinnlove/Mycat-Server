@@ -33,6 +33,7 @@ import io.mycat.buffer.BufferArray;
 import io.mycat.net.FrontendConnection;
 
 /**
+ * 文本结果行将每列写成长度编码值，并单独表示 SQL NULL。
  * From server to client. One packet for each row in the result set.
  * 
  * <pre>
@@ -76,6 +77,7 @@ public class RowDataPacket extends MySQLPacket {
 		fieldCount=fieldCount+add;
 	}
 	
+	/** 按协议位置解出 packetLength、packetId，各字段依次消耗读指针后的字节。 */
 	public void read(byte[] data) {
 		value = data;
 		MySQLMessage mm = new MySQLMessage(data);
@@ -86,6 +88,10 @@ public class RowDataPacket extends MySQLPacket {
 		}
 	}
 
+	/**
+	 * 先以三个小端字节写入包体长度，再写包序号及本报文字段，与 MySQL 前端按长度拆包的顺序相配合。
+	 * 对应调用见 MultiNodeQueryHandler.outputMergeResult。
+	 */
 	@Override
 	public ByteBuffer write(ByteBuffer bb, FrontendConnection c,
 			boolean writeSocketIfFull) {
@@ -111,6 +117,7 @@ public class RowDataPacket extends MySQLPacket {
 		return bb;
 	}
 
+	/** 计算该报文有效载荷的长度，供写包时填写包头或预留缓冲。包头字节需按调用方约定另行处理。 */
 	@Override
 	public int calcPacketSize() {
 		int size = 0;
@@ -126,6 +133,10 @@ public class RowDataPacket extends MySQLPacket {
 		return "MySQL RowData Packet";
 	}
 
+	/**
+	 * 先以三个小端字节写入包体长度，再写包序号及本报文字段，与 MySQL 前端按长度拆包的顺序相配合。
+	 * 对应调用见 PostgreSQLBackendConnectionHandler.doProcessBusinessQuery。
+	 */
 	public void write(BufferArray bufferArray) {
 		int size = calcPacketSize();
 		ByteBuffer buffer = bufferArray.checkWriteBuffer(packetHeaderSize + size);

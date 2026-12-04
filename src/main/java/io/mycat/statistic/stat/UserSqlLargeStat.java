@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.SortedSet;
 import java.util.concurrent.ConcurrentSkipListSet;
 
+/** 从 UserStat 的构造器 可以跟到这里的构造过程。 */
 public class UserSqlLargeStat {
 	
     private final int count;
@@ -37,6 +38,7 @@ public class UserSqlLargeStat {
         sqls.clear();
     }
 
+    /** 分支满足 {@code i == count} 时在此结束当前一层的扫描或分派。 */
     public void recycle() {
         if(sqls.size() > count){
             SortedSet<SqlLarge> sqls2 = new ConcurrentSkipListSet<>();
@@ -75,18 +77,22 @@ public class UserSqlLargeStat {
 			this.host = host;
 		}
 
+		/** 在 ShowSQLLarge.getRow 中读取 sql，可从该调用定位这一状态的使用时机。 */
 		public String getSql() {
 			return sql;
 		}
 
+		/** 在 ShowSQLLarge.getRow 中读取 sqlRows，可从该调用定位这一状态的使用时机。 */
 		public long getSqlRows() {
 			return sqlRows;
 		}
 
+		/** 在 ShowSQLLarge.getRow 中读取 startTime，可从该调用定位这一状态的使用时机。 */
 		public long getStartTime() {
 			return startTime;
 		}
 
+		/** 在 ShowSQLLarge.getRow 中读取 executeTime，可从该调用定位这一状态的使用时机。 */
 		public long getExecuteTime() {
 			return executeTime;
 		}
@@ -95,6 +101,10 @@ public class UserSqlLargeStat {
 			return endTime;
 		}
 		
+		/**
+		 * 排序或比较以 {@code para == 0 ? (o.sql.hashCode() - sql.hashCode()) :(int) (para)} 的结果决定先后。
+		 * 返回零表示在本比较规则下相等。
+		 */
 		@Override
 	    public int compareTo(SqlLarge o) {
             long para = o.sqlRows - sqlRows;
@@ -111,6 +121,7 @@ public class UserSqlLargeStat {
 	        return super.hashCode();
 	    }
 
+		/** 在 ShowSQLLarge.execute 中读取 host，可从该调用定位这一状态的使用时机。 */
 		public String getHost() {
 			return host;
 		}

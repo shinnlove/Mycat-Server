@@ -32,6 +32,7 @@ import io.mycat.config.model.SystemConfig;
 
 
 /**
+ * 以文件检查点保存协调日志，供代理重启后重新读入参与者状态。
  * Created by zhangchao on 2016/10/13.
  */
 public class FileSystemRepository implements Repository{
@@ -45,6 +46,7 @@ public class FileSystemRepository implements Repository{
            init();
     }
 
+    /** 后续调用可在 FileSystemRepository.createBaseDir 中继续追踪。 */
     @Override
     public void init(){
 //        ConfigProperties configProperties = Configuration.getConfigProperties();
@@ -80,6 +82,7 @@ public class FileSystemRepository implements Repository{
 //        }
     }
 
+    /** 后续调用可在 VersionedFile.openNewVersionForNioWriting 中继续追踪。 */
     private synchronized void initChannelIfNecessary()
             throws FileNotFoundException {
         if (rwChannel == null) {
@@ -87,6 +90,7 @@ public class FileSystemRepository implements Repository{
         }
     }
 
+    /** 完成上述计算后以 {@code buffer.length} 作为此路径的返回值。 */
     private int write(CoordinatorLogEntry coordinatorLogEntry,
                        boolean flushImmediately) throws IOException {
         String str = serializer.toJSON(coordinatorLogEntry);
@@ -115,6 +119,9 @@ public class FileSystemRepository implements Repository{
         throw new UnsupportedOperationException();
     }
 
+    /**
+     * {@code fis != null} 成立时直接返回 {@code readFromInputStream(fis)}，其余输入继续走后面的分支。
+     */
     @Override
     public Collection<CoordinatorLogEntry> getAllCoordinatorLogEntries() {
         FileInputStream fis = null;
@@ -131,6 +138,7 @@ public class FileSystemRepository implements Repository{
         return Collections.emptyList();
     }
 
+    /** 完成上述计算后以 {@code coordinatorLogEntries.values()} 作为此路径的返回值。 */
     public static Collection<CoordinatorLogEntry> readFromInputStream(
             InputStream in) {
         Map<String, CoordinatorLogEntry> coordinatorLogEntries = new HashMap<String, CoordinatorLogEntry>();
@@ -147,6 +155,7 @@ public class FileSystemRepository implements Repository{
         return coordinatorLogEntries.values();
     }
 
+    /** 输入按行读取，本方法负责解释单行内容以及决定何时结束本轮读取。 */
     static Map<String, CoordinatorLogEntry> readContent(BufferedReader br)
             throws IOException {
 
@@ -192,11 +201,13 @@ public class FileSystemRepository implements Repository{
 
     private static Deserializer deserializer = new Deserializer();
 
+    /** 后续调用可在 Deserializer.fromJSON 中继续追踪。 */
     private static CoordinatorLogEntry deserialize(String line)
             throws DeserialisationException {
         return deserializer.fromJSON(line);
     }
 
+    /** 后续调用可在 FileSystemRepository.closeOutput 中继续追踪。 */
     @Override
     public void close() {
         try {
@@ -217,6 +228,7 @@ public class FileSystemRepository implements Repository{
         }
     }
 
+    /** 后续调用可在 VersionedFile.discardBackupVersion 中继续追踪。 */
     @Override
     public synchronized void writeCheckpoint(String id,
                                              Collection<CoordinatorLogEntry> checkpointContent)
@@ -260,6 +272,7 @@ public class FileSystemRepository implements Repository{
 
     }
 
+    /** 后续调用可在 Serializer.toJSON 中继续追踪。 */
     private boolean checkForUpdate(String id, CoordinatorLogEntry coordinatorLogEntry) {
         String backCoordinatorLogEntryStr = writeStorage.get(id);
         String str = serializer.toJSON(coordinatorLogEntry);

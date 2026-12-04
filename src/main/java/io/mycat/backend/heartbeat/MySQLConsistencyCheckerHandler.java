@@ -35,6 +35,7 @@ import io.mycat.sqlengine.SQLQueryResult;
 
 
 /**
+ * 封装针对数据源的全局表检查及结果收集，便于比较同一逻辑表在不同库上的副本。
  * @author zwy
  */
 public class MySQLConsistencyCheckerHandler extends MySQLConsistencyChecker{
@@ -49,6 +50,7 @@ public class MySQLConsistencyCheckerHandler extends MySQLConsistencyChecker{
 	}	
 
     //2
+	/** 后续调用可在 SQLJob.run 中继续追踪。 */
 	public void checkRecordCout() {
 		this.jobCount.set(0);
 		beginTime = new Date().getTime();
@@ -98,6 +100,7 @@ public class MySQLConsistencyCheckerHandler extends MySQLConsistencyChecker{
 	public volatile boolean isStop = false;
 //	volatile SQLQueryResult<Map<String, String>> record =  null;
 	volatile SQLQueryResult<Map<String, String>> resultMap = null;
+	/** {@code isStop} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。 */
 	public void setResult(SQLQueryResult<Map<String, String>> result) {
 //		 LOGGER.debug("setResult::::::::::" + JSON.toJSONString(result));
 		if(isStop){

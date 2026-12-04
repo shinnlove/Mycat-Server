@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 返回异步通知的进程、通道和负载。此处用类型和字段说明记录报文格式。
  * <pre>
  * NotificationResponse (B) 
  * Byte1('A') Identifies the message as a notification response. 

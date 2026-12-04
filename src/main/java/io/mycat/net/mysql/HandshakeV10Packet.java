@@ -30,6 +30,7 @@ import io.mycat.backend.mysql.BufferUtil;
 import io.mycat.net.FrontendConnection;
 
 /**
+ * 按第十版握手格式发送能力信息、挑战串及插件相关字段。
  * From mycat server to client during initial handshake.
  * 
  * <pre>
@@ -79,6 +80,10 @@ public class HandshakeV10Packet extends MySQLPacket {
     public byte[] restOfScrambleBuff; // auth-plugin-data-part-2
     public byte[] authPluginName = DEFAULT_AUTH_PLUGIN_NAME;
 
+    /**
+     * 先以三个小端字节写入包体长度，再写包序号及本报文字段，与 MySQL 前端按长度拆包的顺序相配合。
+     * 对应调用见 FrontendConnection.register。
+     */
     public void write(FrontendConnection c) {
 
     	ByteBuffer buffer = c.allocate();
@@ -118,6 +123,7 @@ public class HandshakeV10Packet extends MySQLPacket {
         c.write(buffer);
     }
 
+    /** 计算该报文有效载荷的长度，供写包时填写包头或预留缓冲。包头字节需按调用方约定另行处理。 */
     @Override
     public int calcPacketSize() {
         int size = 1; // protocol version

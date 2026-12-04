@@ -28,6 +28,7 @@ import java.util.concurrent.*;
 
 import static io.mycat.util.dataMigrator.DataMigratorUtil.executeQuery;
 
+/** 从 SqlExecuteListener.onResult 可以跟到这里的 disconnect 调用。 */
 public class BinlogStream {
     private static Logger logger = LoggerFactory.getLogger(BinlogStream.class);
     private final String hostname;
@@ -91,6 +92,7 @@ public class BinlogStream {
     private volatile boolean groupEventsByTX = true;
 
 
+    /** 构造时保留 hostname、port、username、password、charset，这些值随同一实例传给后续操作。 */
     public BinlogStream(String hostname, int port, String username, String password, Charset charset) {
         this.hostname = hostname;
         this.port = port;
@@ -104,6 +106,7 @@ public class BinlogStream {
     }
 
 
+    /** 按固定频率注册后续运行任务，本次方法返回与每次任务真正执行是两个时间点。 */
     public void connect() throws IOException {
         initTaskDate();
         scheduler.scheduleAtFixedRate(new BinlogIdleCheck(this), 5, 15, TimeUnit.SECONDS);
@@ -125,6 +128,7 @@ public class BinlogStream {
 
     }
 
+    /** {@code isConnected()} 成立时抛出 IllegalStateException，调用方从异常路径取得结果。 */
     private synchronized BinaryLogClient allocateBinaryLogClient() {
         if (isConnected()) {
             throw new IllegalStateException("MySQL replication stream is already open");
@@ -138,11 +142,15 @@ public class BinlogStream {
     }
 
 
+    /**
+     * 判断条件为 {@code binaryLogClient != null && binaryLogClient.isConnected()}。
+     */
     public synchronized boolean isConnected() {
         return binaryLogClient != null && binaryLogClient.isConnected();
     }
 
 
+    /** 后续调用可在 BinlogStream.shutdownAndAwaitTermination 中继续追踪。 */
     public synchronized void disconnect() throws IOException {
         if (binaryLogClient != null) {
             binaryLogClient.disconnect();
@@ -201,6 +209,7 @@ public class BinlogStream {
             return rtn;
         }
 
+        /** 后续调用可在 BinlogStream.handleWriteRowsEvent 中继续追踪。 */
         @Override
         public void onEvent(Event event) {
             logger.debug("----->migrate binlog event:" + event.toString());
@@ -254,6 +263,7 @@ public class BinlogStream {
             }
         }
 
+        /** {@code task.isHaserror()} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。 */
         private void exeSql(MigrateTask task, String sql) {
             if (task.isHaserror())
                 return;
@@ -276,6 +286,9 @@ public class BinlogStream {
             sqlJob.run();
         }
 
+        /**
+         * {@code isShouldBeFilter(queryEventData.getDatabase(), schemaInfo.table)} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。
+         */
         private void handleOtherSqlEvent(Event event) {
             QueryEventData queryEventData = event.getData();
             logger.debug("receve sql:", queryEventData.getSql());
@@ -293,6 +306,9 @@ public class BinlogStream {
 
         }
 
+        /**
+         * {@code Strings.isNullOrEmpty(database)} 成立时直接返回 {@code true}，其余输入继续走后面的分支。
+         */
         private boolean isShouldBeFilter(String database, String table) {
             if (Strings.isNullOrEmpty(database))
                 return true;
@@ -312,6 +328,7 @@ public class BinlogStream {
         }
 
 
+        /** 处理行格式 binlog 的插入事件，将表映射和行数据交给迁移目标的写入逻辑。 */
         private void handleWriteRowsEvent(Event event) {
             WriteRowsEventData eventData = event.getData();
             TableMapEventData tableMapEvent = tablesById.get(eventData.getTableId());
@@ -362,6 +379,7 @@ public class BinlogStream {
 
         }
 
+        /** 后续调用可在 BinlogStream.exeSql 中继续追踪。 */
         private void checkIfExeSql(TableMapEventData tableMapEvent, StringBuilder sb, int slot) {
             for (MigrateTask migrateTask : migrateTaskList) {
                 if (tableMapEvent.getTable().equalsIgnoreCase(migrateTask.getTable())
@@ -377,6 +395,7 @@ public class BinlogStream {
             }
         }
 
+        /** 后续调用可在 BinlogStream.dateToString 中继续追踪。 */
         private Object convertBinlogValue(Serializable value, String dataType) {
             if (value instanceof String) {
                 return "'" + ((String) value).replace("'", "\\'") + "'";
@@ -434,6 +453,7 @@ public class BinlogStream {
 
         }
 
+        /** 按当前 binlog 的表映射解读更新前后的行值，并依据迁移任务范围构造要在目标端执行的变更。 */
         private void handleUpdateRowsEvent(Event event) {
             UpdateRowsEventData eventData = event.getData();
             TableMapEventData tableMapEvent = tablesById.get(eventData.getTableId());
@@ -496,6 +516,7 @@ public class BinlogStream {
 
         }
 
+        /** 把源端删除行与迁移表和槽位范围对应起来，只为本任务负责的数据生成目标端操作。 */
         private void handleDeleteRowsEvent(Event event) {
             DeleteRowsEventData eventData = event.getData();
             TableMapEventData tableMapEvent = tablesById.get(eventData.getTableId());

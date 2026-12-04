@@ -33,6 +33,7 @@ public class CommandPathListener implements PathChildrenCacheListener {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CommandPathListener.class);
 
+    /** 操作目标由 ZooKeeper 路径确定，需连同此处分配的子路径一起核对监听或读写对象。 */
     @Override
     public void childEvent(CuratorFramework client, PathChildrenCacheEvent event) throws Exception {
         switch (event.getType()) {
@@ -69,6 +70,7 @@ public class CommandPathListener implements PathChildrenCacheListener {
 
     }
 
+    /** 这段逻辑需要协调共享状态，进入和退出临界区的边界由同一把锁确定。 */
     public void reload(final String path) {
         // reload @@config_all 校验前一次的事务完成情况
         if (!NIOProcessor.backends_old.isEmpty()) {
@@ -80,6 +82,7 @@ public class CommandPathListener implements PathChildrenCacheListener {
         try {
             ListenableFuture<Boolean> listenableFuture = MycatServer.getInstance().getListeningExecutorService()
                     .submit(new Callable<Boolean>() {
+                        /** 后续调用可在 ReloadConfig.reload_all 中继续追踪。 */
                         @Override
                         public Boolean call() throws Exception {
                             return ReloadConfig.reload_all();

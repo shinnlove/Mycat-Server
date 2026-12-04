@@ -24,6 +24,7 @@ import io.mycat.net.mysql.ResultSetHeaderPacket;
 import io.mycat.net.mysql.RowDataPacket;
 import io.mycat.util.StringUtil;
 
+/** 管理端口查询响应的列布局由本类定义。返回字段包括 IP、USER，行数据按相同次序编码。 */
 public final class ShowWhiteHost {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ShowWhiteHost.class);
 
@@ -46,6 +47,7 @@ public final class ShowWhiteHost {
         eof.packetId = ++packetId;
     }
     
+	/** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
 	public static void execute(ManagerConnection c) {
         ByteBuffer buffer = c.allocate();
 
@@ -104,6 +106,7 @@ public final class ShowWhiteHost {
         // write buffer
         c.write(buffer);		
 	}
+    /** 按结果头中 IP、USER 等字段的原有顺序组装行值。字段定义与行值需要按位置对应。 */
     private static RowDataPacket getRow(String ip, String user, String charset) {        
     	RowDataPacket row = new RowDataPacket(FIELD_COUNT);         
         row.add( StringUtil.encode( ip, charset) );
@@ -118,6 +121,10 @@ public final class ShowWhiteHost {
         }
         return null;
    }    
+	/**
+	 * 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。
+	 * 对应调用见 ShowHandler.handle。
+	 */
 	public static synchronized void setHost(ManagerConnection c,String ips) {
         OkPacket ok = new OkPacket();		
 		String []users = ips.split(",");		

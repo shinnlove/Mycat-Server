@@ -9,6 +9,7 @@ import io.mycat.config.model.DataHostConfig;
 
 import java.io.IOException;
 
+// 原生 PostgreSQL 后端的数据源入口，按该协议创建后端连接与心跳。
 /*******************
  * PostgreSQL 后端数据源实现
  * @author Coollf
@@ -28,6 +29,7 @@ public class PostgreSQLDataSource extends PhysicalDatasource {
 		return new PostgreSQLHeartbeat(this);
 	}
 
+	/** 后续调用可在 PostgreSQLBackendConnectionFactory.make 中继续追踪。 */
 	@Override
 	public void createNewConnection(ResponseHandler handler, String schema)
 			throws IOException {

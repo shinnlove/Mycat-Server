@@ -33,10 +33,12 @@ import com.alibaba.druid.sql.dialect.sqlserver.parser.SQLServerStatementParser;
 import com.alibaba.druid.util.JdbcConstants;
 
 /**
+ * 从 RouteResultset.changeNodeSqlAfterAddLimit 可以跟到这里的 convertLimitToNativePageSql 调用。
  * Created by magicdoom on 2015/3/15.
  */
 public class PageSQLUtil
 {
+    /** 后续调用可在 PageSQLUtil.limitDB2 中继续追踪。 */
     public static String convertLimitToNativePageSql(String dbType, String sql, int offset, int count)
     {
 		if (JdbcConstants.ORACLE.name().equalsIgnoreCase(dbType))
@@ -107,6 +109,9 @@ public class PageSQLUtil
         return sql;
 
     }
+    /**
+     * {@code offset <= 0} 成立时直接返回 {@code SQLUtils.toSQLString(countQueryBlock, dbType)}，其余输入继续走后面的分支。
+     */
     private static String limitDB2(SQLSelect select, String dbType, int offset, int count)
     {
         SQLSelectQuery query = select.getQuery();

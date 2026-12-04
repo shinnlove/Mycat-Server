@@ -24,6 +24,7 @@ import com.sequoiadb.base.Sequoiadb;
 import com.sequoiadb.base.CollectionSpace;
 import com.sequoiadb.exception.BaseException;
 /**  
+ * 将 SequoiaDB 会话包装为 JDBC Connection，使 Mycat 的 JDBC 数据源可取得语句执行对象。
  * 功能详细描述
  * @author sohudo[http://blog.csdn.net/wind520]
  * @create 2014年12月19日 下午6:50:23 
@@ -38,6 +39,7 @@ public class SequoiaConnection implements Connection {
 	private String _schema;
 	private Properties _clientInfo;
 
+	/** 构造时保留 url、_schema，这些值随同一实例传给后续操作。 */
 	public SequoiaConnection(String url, String db) throws UnknownHostException {
 	//	this.url = url;
 		this._schema = db;		
@@ -49,6 +51,7 @@ public class SequoiaConnection implements Connection {
 		}		
 	}
 	
+	/** 在 SequoiaStatement.executeQuery 中可查到这里的实参和返回后的处理。 */
 	public CollectionSpace getDB()  {
 		if (this._schema!=null) {
 			if (mc.isCollectionSpaceExist(this._schema)) {
@@ -107,6 +110,7 @@ public class SequoiaConnection implements Connection {
 		//throw new RuntimeException("can't rollback");
 	}
 
+	/** 在本次处理中把 mc 置为 {@code null}，再将 isClosed 更新为 {@code true}。 */
 	@Override
 	public void close() throws SQLException {
 		
@@ -223,6 +227,7 @@ public class SequoiaConnection implements Connection {
 		
 	}
 
+	/** 后续调用可在 SequoiaConnection.createStatement 中继续追踪。 */
 	@Override
 	public Statement createStatement() throws SQLException {
 		// 创建一个 Statement 对象来将 SQL 语句发送到数据库。
@@ -236,6 +241,7 @@ public class SequoiaConnection implements Connection {
 		return createStatement(resultSetType, resultSetConcurrency, 0);
 	}	
 	
+	/** 把本次操作得到的数据封装为新的 SequoiaStatement 返回给调用方。 */
 	@Override
 	public Statement createStatement(int resultSetType,
 			int resultSetConcurrency, int resultSetHoldability)
@@ -244,6 +250,7 @@ public class SequoiaConnection implements Connection {
 		return new SequoiaStatement(this, resultSetType, resultSetConcurrency, resultSetHoldability);
 	}
 	
+	/** 后续调用可在 SequoiaConnection.prepareCall 中继续追踪。 */
 	@Override
 	public CallableStatement prepareCall(String sql) throws SQLException {
 		
@@ -266,6 +273,7 @@ public class SequoiaConnection implements Connection {
 		throw new RuntimeException("CallableStatement not supported");
 	}
 	
+	/** 后续调用可在 SequoiaConnection.prepareStatement 中继续追踪。 */
 	@Override
 	public PreparedStatement prepareStatement(String sql) throws SQLException {
 		
@@ -279,6 +287,7 @@ public class SequoiaConnection implements Connection {
 		return prepareStatement(sql, resultSetType, resultSetConcurrency, 0);
 	}
 
+	/** 把本次操作得到的数据封装为新的 SequoiaPreparedStatement 返回给调用方。 */
 	@Override
 	public PreparedStatement prepareStatement(String sql, int resultSetType,
 			int resultSetConcurrency, int resultSetHoldability)
@@ -332,12 +341,14 @@ public class SequoiaConnection implements Connection {
 		return null;
 	}
 
+	/** 判断条件为 {@code getDB() != null}。 */
 	@Override
 	public boolean isValid(int timeout) throws SQLException {
 		
 		return getDB() != null;
 	}
 
+	/** 在 this._clientInfo 上执行 put，操作参数为 {@code name, value}。 */
 	@Override
 	public void setClientInfo(String name, String value)
 			throws SQLClientInfoException {
@@ -384,6 +395,7 @@ public class SequoiaConnection implements Connection {
 		//this._schema=schema;
 	}
 
+	/** 在 SequoiaStatement.executeQuery 中读取 _schema，可从该调用定位这一状态的使用时机。 */
 	@Override
 	public String getSchema() throws SQLException {
 		

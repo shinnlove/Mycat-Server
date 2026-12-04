@@ -21,8 +21,12 @@ import io.mycat.backend.postgresql.packet.PostgreSQLPacket;
 import io.mycat.backend.postgresql.packet.ReadyForQuery;
 import io.mycat.backend.postgresql.packet.RowDescription;
 
+/**
+ * 从 PostgreSQLBackendConnectionHandler.doConnecting 可以跟到这里的 parsePacket 调用。
+ */
 public class PacketUtils {
 
+	/** 从 PostgreSQL 后端缓冲区取消息类型，根据标记调用相应包的解析器，归集本批完整消息。 */
 	public static List<PostgreSQLPacket> parsePacket(ByteBuffer buffer,int offset,int readLength) throws  IOException{
 		final ByteBuffer bytes = buffer;
 		List<PostgreSQLPacket> pgs = new ArrayList<>();
@@ -83,6 +87,7 @@ public class PacketUtils {
 		return pgs;
 	}
 	
+	/** 从 PostgreSQL 后端缓冲区取消息类型，根据标记调用相应包的解析器，归集本批完整消息。 */
 	@Deprecated
 	private static List<PostgreSQLPacket> parsePacket(byte[] bytes, int offset,
 			int readLength) throws IOException {
@@ -145,6 +150,7 @@ public class PacketUtils {
 	}
 
 	/**
+	 * {@code tz.length() <= 3 || !tz.startsWith("GMT")} 成立时直接返回 {@code tz}，其余输入继续走后面的分支。
 	 * Convert Java time zone to postgres time zone. All others stay the same
 	 * except that GMT+nn changes to GMT-nn and vise versa.
 	 * 
@@ -168,6 +174,7 @@ public class PacketUtils {
 		return start + tz.substring(4);
 	}
 
+	/** 后续调用可在 PIOUtils.SendInteger4 中继续追踪。 */
 	public static ByteBuffer makeStartUpPacket(String user, String database)
 			throws IOException {
 		List<String[]> paramList = new ArrayList<String[]>();

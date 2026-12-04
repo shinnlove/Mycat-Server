@@ -6,6 +6,7 @@ import com.alibaba.druid.DbType;
 import com.alibaba.druid.sql.visitor.ParameterizedOutputVisitorUtils;
 
 /**
+ * 从 UserStat.update 可以跟到这里的 addSql 调用。
  * 大结果集 SQL
  *
  */
@@ -15,6 +16,7 @@ public class SqlResultSizeRecorder {
 	
 
 	
+	/** 调用现场见 UserStat.update，可从那里追踪本次操作所处的流程。 */
 	public void addSql(String sql,int resultSetSize ){
 		SqlResultSet sqlResultSet;
 		SqlParser sqlParserHigh = new SqlParser();
@@ -55,6 +57,7 @@ public class SqlResultSizeRecorder {
 			return sql;
 	    }
 		
+		/** 后续调用可在 SqlResultSizeRecorder.fixSql 中继续追踪。 */
 		public String mergeSql(String sql) {
 			
 			String newSql = ParameterizedOutputVisitorUtils.parameterize(sql, DbType.mysql);

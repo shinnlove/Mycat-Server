@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 该目录中的 PostgreSQL 线协议消息继承此基类。
  * @see http://www.postgresql.org/docs/9.1/interactive/protocol.html
  * @author mycat
  */

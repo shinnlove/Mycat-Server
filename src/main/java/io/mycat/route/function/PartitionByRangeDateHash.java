@@ -12,6 +12,7 @@ import java.text.SimpleDateFormat;
 import java.util.TimeZone;
 
 /**
+ * 按与起始日期相隔的时间划组，再在组内对时间戳做一致性哈希。一个时间组可以对应多个节点，范围查询使用整组的候选边界。
  * 先根据日期分组，再根据时间hash使得短期内数据分布的更均匀
  * 优点可以避免扩容时的数据迁移，又可以一定程度上避免范围分片的热点问题
  * 要求日期格式尽量精确些，不然达不到局部均匀的目的
@@ -38,6 +39,9 @@ public class PartitionByRangeDateHash extends AbstractPartitionAlgorithm impleme
 
     private ThreadLocal<SimpleDateFormat> formatter;
 
+    /**
+     * 检测到 {@code intGroupPartionSize <= 0} 时抛出 RuntimeException，该输入不会沿当前分支继续处理。
+     */
     @Override
     public void init()
     {
@@ -66,6 +70,7 @@ public class PartitionByRangeDateHash extends AbstractPartitionAlgorithm impleme
         partionTime = Integer.parseInt(sPartionDay) * oneDay;
     }
 
+    /** 点查从此进入。按与起始日期相隔的时间划组，再在组内对时间戳做一致性哈希。返回的位置由绑定此函数的表解释。 */
     @Override
     public Integer calculate(String columnValue)  {
         try
@@ -112,6 +117,7 @@ public class PartitionByRangeDateHash extends AbstractPartitionAlgorithm impleme
         }
     }
 
+    /** 以起始日期所在组的首下标和结束日期所在组的末下标取闭区间。点查的组内哈希位置不能用作区间的边界。 */
     @Override
     public Integer[] calculateRange(String beginValue, String endValue)
     {
@@ -146,6 +152,7 @@ public class PartitionByRangeDateHash extends AbstractPartitionAlgorithm impleme
         return beginDate;
     }
 
+    /** 更新日期分片用作计算原点的起始日期。 */
     public void setsBeginDate(String sBeginDate)
     {
         this.sBeginDate = sBeginDate;
@@ -156,16 +163,19 @@ public class PartitionByRangeDateHash extends AbstractPartitionAlgorithm impleme
         this.sPartionDay = sPartionDay;
     }
 
+    /** 更新解析分片键时采用的日期文本格式。 */
     public void setDateFormat(String dateFormat)
     {
         this.dateFormat = dateFormat;
     }
 
+    /** 读取日期组内部的哈希分区数。 */
     public String getGroupPartionSize()
     {
         return groupPartionSize;
     }
 
+    /** 更新日期组内部的哈希分区数。 */
     public void setGroupPartionSize(String groupPartionSize)
     {
         this.groupPartionSize = groupPartionSize;

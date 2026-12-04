@@ -57,6 +57,7 @@ import io.mycat.route.util.RouterUtil;
 import io.mycat.util.StringUtil;
 
 /**
+ * 访问 Druid AST 以收集表、别名、列谓词和关联关系，特殊处理 OR 以及子查询中的条件边界。
  * Druid解析器中用来从ast语法中提取表名、条件、字段等的vistor
  * @author wang.dw
  *
@@ -88,10 +89,12 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
 		return whereUnits;
 	}
 
+	/** 在 DefaultDruidParser.visitorParse 中读取 hasOrCondition，可从该调用定位这一状态的使用时机。 */
 	public boolean hasOrCondition() {
 		return hasOrCondition;
 	}
 	
+    /** 访问 SQLSelectStatement 时继续遍历其子节点，以免重复收集或遗漏条件。 */
     @Override
     public boolean visit(SQLSelectStatement x) {
 		// setAliasMap();
@@ -102,6 +105,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
         return true;
     }
 
+    /** 这是 SQLBetweenExpr 语法节点的访问入口，按该表达式形态收集或改写本分支的信息。 */
     @Override
     public boolean visit(SQLBetweenExpr x) {
         String begin = null;
@@ -144,6 +148,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
         return true;
     }
 
+    /** {@code aliasMap == null} 成立时直接返回 {@code null}，其余输入继续走后面的分支。 */
     @Override
     protected Column getColumn(SQLExpr expr) {
 		Map<String, String> aliasMap = getAliasMap();
@@ -161,6 +166,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
 		// return null;
     }
 
+	/** 解析谓词一侧的列引用，结合表名或别名构造列标识，使收集到的条件能回到具体逻辑表。 */
 	private Column getColumnByExpr(SQLIdentifierExpr expr) {
 //        Column attrColumn = (Column) expr.getAttribute(ATTR_COLUMN);
 //        if (attrColumn != null) {
@@ -186,6 +192,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
 
 		return new Column("UNKNOWN", column);
 	}
+	/** 解析谓词一侧的列引用，结合表名或别名构造列标识，使收集到的条件能回到具体逻辑表。 */
 	private Column getColumnByExpr(SQLBetweenExpr betweenExpr) {
 		if (betweenExpr.getTestExpr() != null) {
 			String tableName = null;
@@ -228,6 +235,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
 		return alias;
 	}
     /**
+     * {@code tableStats.size() == 1} 成立时直接返回 {@code tableStats.keySet().iterator().next().getName()}，其余输入继续走后面的分支。
      * 从between语句中获取字段所属的表名。
      * 对于容易出现ambiguous的（字段不知道到底属于哪个表），实际应用中必须使用别名来避免歧义
      * @param betweenExpr
@@ -295,6 +303,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
      * (non-Javadoc)
      * @see com.alibaba.druid.sql.visitor.SQLASTVisitorAdapter#visit(com.alibaba.druid.sql.ast.expr.SQLQueryExpr)
      */
+    /** 这是 SQLQueryExpr 语法节点的访问入口，按该表达式形态收集或改写本分支的信息。 */
     @Override
     public boolean visit(SQLQueryExpr x) {
     	setSubQueryRelationOrFlag(x);
@@ -305,6 +314,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
      * (non-Javadoc)
      * @see com.alibaba.druid.sql.visitor.SchemaStatVisitor#visit(com.alibaba.druid.sql.ast.statement.SQLSubqueryTableSource)
      */
+    /** 这是 SQLSubqueryTableSource 语法节点的访问入口，按该表达式形态收集或改写本分支的信息。 */
     @Override
     public boolean visit(SQLSubqueryTableSource x){
     	addSubQuerys(x.getSelect());
@@ -315,6 +325,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
      * (non-Javadoc)
      * @see com.alibaba.druid.sql.visitor.SQLASTVisitorAdapter#visit(com.alibaba.druid.sql.ast.expr.SQLExistsExpr)
      */
+    /** 这是 SQLExistsExpr 语法节点的访问入口，按该表达式形态收集或改写本分支的信息。 */
     @Override
     public boolean visit(SQLExistsExpr x) {
     	setSubQueryRelationOrFlag(x);
@@ -322,6 +333,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
     	return super.visit(x);
     }
     
+    /** 这是 SQLInListExpr 语法节点的访问入口，按该表达式形态收集或改写本分支的信息。 */
     @Override
     public boolean visit(SQLInListExpr x) {
     	return super.visit(x);
@@ -332,6 +344,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
      * (non-Javadoc)
      * @see com.alibaba.druid.sql.visitor.SchemaStatVisitor#visit(com.alibaba.druid.sql.ast.expr.SQLInSubQueryExpr)
      */
+    /** 这是 SQLInSubQueryExpr 语法节点的访问入口，按该表达式形态收集或改写本分支的信息。 */
     @Override
     public boolean visit(SQLInSubQueryExpr x) {
     	setSubQueryRelationOrFlag(x);
@@ -349,6 +362,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
      *          =    all ----> id = 1 and id = 2
      *          other  不改写
      */    
+    /** 这是 SQLAllExpr 语法节点的访问入口，按该表达式形态收集或改写本分支的信息。 */
     @Override
     public boolean visit(SQLAllExpr x) {
     	setSubQueryRelationOrFlag(x);
@@ -454,6 +468,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
      *    =    some ----> in
      *    other  不改写
      */
+    /** 这是 SQLSomeExpr 语法节点的访问入口，按该表达式形态收集或改写本分支的信息。 */
     @Override
     public boolean visit(SQLSomeExpr x) {
     	
@@ -588,6 +603,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
      *    =    some ----> in
      *    other  不改写
      */
+    /** 这是 SQLAnyExpr 语法节点的访问入口，按该表达式形态收集或改写本分支的信息。 */
     @Override
     public boolean visit(SQLAnyExpr x) {
     	
@@ -711,6 +727,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
     	return super.visit(x);
     }
     
+    /** 这是 SQLBinaryOpExpr 语法节点的访问入口，按该表达式形态收集或改写本分支的信息。 */
     @Override
 	public boolean visit(SQLBinaryOpExpr x) {
         x.getLeft().setParent(x);
@@ -803,6 +820,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
 	}
 	
 	/**
+	 * 后续调用可在 MycatSchemaStatVisitor.reset 中继续追踪。
 	 * 循环寻找子WhereUnit（实际是嵌套的or）
 	 * @param whereUnitList
 	 */
@@ -841,6 +859,9 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
 		return hasOrCondition;
 	}
 	
+	/**
+	 * {@code storedwhereUnits.size() == 0} 成立时直接返回 {@code new ArrayList<List<Condition>>()}，其余输入继续走后面的分支。
+	 */
 	private List<List<Condition>> mergedConditions() {
 		if(storedwhereUnits.size() == 0) {
 			return new ArrayList<List<Condition>>();
@@ -901,6 +922,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
 	}
 	
 	/**
+	 * {@code list1.size() == 0} 成立时直接返回 {@code list2}，其余输入继续走后面的分支。
 	 * 两个list中的条件组合
 	 * @param list1
 	 * @param list2
@@ -964,6 +986,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
         return retList;
     }
 	
+	/** 本方法的后续处理可从 MycatSchemaStatVisitor.mergeSqlConditionList 继续跟踪。 */
 	private void getConditionsFromWhereUnit(WhereUnit whereUnit) {
 		List<List<Condition>> retList = new ArrayList<List<Condition>>();
 		//or语句外层的条件:如where condition1 and (condition2 or condition3),condition1就会在外层条件中,因为之前提取
@@ -1029,6 +1052,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
 		}
 	}
 	
+	/** 访问 SQLAlterTableStatement 时由当前访问器结束该节点的默认下钻，以免重复收集或遗漏条件。 */
 	@Override
     public boolean visit(SQLAlterTableStatement x) {
         String tableName = x.getName().toString();
@@ -1072,6 +1096,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
         return false;
     }
 	// DUAL
+    /** 后续调用可在 MycatSchemaStatVisitor.clearTableVisitFlag 中继续追踪。 */
     public boolean visit(MySqlDeleteStatement x) {
 		// setAliasMap();
 		aliasMap.clear();
@@ -1104,6 +1129,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
     public void endVisit(MySqlDeleteStatement x) {
     }
     
+    /** 访问 SQLUpdateStatement 时由当前访问器结束该节点的默认下钻，以免重复收集或遗漏条件。 */
     public boolean visit(SQLUpdateStatement x) {
 		// setAliasMap();
 		aliasMap.clear();
@@ -1140,6 +1166,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
     	super.endVisit(x);
     }
     
+    /** 后续调用可在 MycatSchemaStatVisitor.parseSchema 中继续追踪。 */
     @Override
     public boolean visit(MySqlHintStatement x) {
     	List<SQLCommentHint> hits = x.getHints();
@@ -1154,6 +1181,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
     	return true;
     }
 
+	/** 访问 SQLExprTableSource 时由当前访问器结束该节点的默认下钻，以免重复收集或遗漏条件。 */
 	@Override
 	public boolean visit(SQLExprTableSource x) {
 		super.visit(x);
@@ -1192,10 +1220,14 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
 		return null;
     }
 
+    /**
+     * 在 DruidMycatRouteStrategy.routeNormalSqlWithAST0 中读取 subQuerys，可从该调用定位这一状态的使用时机。
+     */
     public Queue<SQLSelect> getSubQuerys() {
 		return subQuerys;
 	}
 	
+	/** 后续调用可在 MycatSchemaStatVisitor.sqlSelectQueryBlockEquals 中继续追踪。 */
 	private void addSubQuerys(SQLSelect sqlselect){
 		/* 多个 sqlselect 之间  , equals 和 hashcode 是相同的.去重时 都被过滤掉了. */
 		if(subQuerys.isEmpty()){
@@ -1230,6 +1262,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
 	}
 	
 	/* 多个 sqlselect 之间  , equals 和 hashcode 是相同的.去重时 使用 SQLSelectQueryBlock equals 方法 */
+    /** {@code obj1 == obj2} 成立时直接返回 {@code true}，其余输入继续走后面的分支。 */
     private boolean sqlSelectQueryBlockEquals(SQLSelectQueryBlock obj1,SQLSelectQueryBlock obj2) {
         if (obj1 == obj2) return true;
         if (obj2 == null) return false;
@@ -1254,15 +1287,20 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
         return true;
     }
 
+	/** 在 DefaultDruidParser.visitorParse 中读取 hasChange，可从该调用定位这一状态的使用时机。 */
 	public boolean isHasChange() {
 		return hasChange;
 	}
 
+	/**
+	 * 在 DruidMycatRouteStrategy.routeNormalSqlWithAST0 中读取 subqueryRelationOr，可从该调用定位这一状态的使用时机。
+	 */
 	public boolean isSubqueryRelationOr() {
 		return subqueryRelationOr;
 	}
     
     /**
+     * {@code current.size() > other.size()} 成立时直接返回 {@code false}，其余输入继续走后面的分支。
      * 判定当前的条件列表 是否 另外一个条件列表的 子集
      * 
      * @author SvenAugustus
@@ -1301,6 +1339,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
     }
     
     /**
+     * {@code list2.size() != list1.size()} 成立时直接返回 {@code false}，其余输入继续走后面的分支。
      * 判定两个条件列表的元素是否内容相等
      * 
      * @author SvenAugustus
@@ -1336,6 +1375,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
     }
 
     /**
+     * {@code !list1.isEmpty() && !(list1.get(0) instanceof Condition)} 成立时直接返回 {@code retList}，其余输入继续走后面的分支。
      * 合并两个条件列表的元素为一个条件列表
      * 
      * @author SvenAugustus
@@ -1432,6 +1472,9 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
       return true;
     }
 
+	/**
+	 * 在 DefaultDruidParser.buildRouteCalculateUnits 中读取 aliasMap，可从该调用定位这一状态的使用时机。
+	 */
 	public Map<String, String> getAliasMap() {
 		return aliasMap;
 	}
@@ -1440,6 +1483,7 @@ public class MycatSchemaStatVisitor extends MySqlSchemaStatVisitor {
 		return selectTableList;
 	}
 
+	/** 在 MycatPrivileges.checkDmlPrivilege 中读取 currentTable，可从该调用定位这一状态的使用时机。 */
 	public String getCurrentTable() {
 		return currentTable;
 	}

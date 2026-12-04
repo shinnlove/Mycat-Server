@@ -26,6 +26,7 @@ package io.mycat.cache;
 import java.util.Map;
 
 /**
+ * 支持父键与子键的分层缓存，主键路由可按逻辑表隔离不同表内的相同主键。
  * Layered cache pool
  * 
  * @author wuzhih

@@ -1,6 +1,7 @@
 package io.mycat.config.loader.zkprocess.comm;
 
 /**
+ * 从 ZookeeperProcessListen.notifly 可以跟到这里的 notiflyProcess 调用。
  * 通过接口
  * @author liujun
  *

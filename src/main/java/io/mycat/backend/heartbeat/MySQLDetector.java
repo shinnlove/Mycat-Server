@@ -37,6 +37,8 @@ import io.mycat.sqlengine.SQLQueryResultListener;
 import io.mycat.util.TimeUtil;
 
 /**
+ * 发送数据源的心跳 SQL 并解释结果，可根据具体心跳语句采集主从同步或集群状态。
+ * 结果送回 MySQLHeartbeat 决定状态迁移。
  * @author mycat
  */
 public class MySQLDetector implements SQLQueryResultListener<SQLQueryResult<Map<String, String>>> {
@@ -75,14 +77,17 @@ public class MySQLDetector implements SQLQueryResultListener<SQLQueryResult<Map<
 		return heartbeat;
 	}
 
+	/** 在 MySQLHeartbeat.getTimeout 中读取 heartbeatTimeout，可从该调用定位这一状态的使用时机。 */
 	public long getHeartbeatTimeout() {
 		return heartbeatTimeout;
 	}
 
+	/** MySQLHeartbeat.heartbeat 会在此写入 heartbeatTimeout，随后按当前对象的生命周期保存。 */
 	public void setHeartbeatTimeout(long heartbeatTimeout) {
 		this.heartbeatTimeout = heartbeatTimeout;
 	}
 
+	/** 用当前时间与最近一次活动时刻比较，判定本轮空闲或超时检查的结果。 */
 	public boolean isHeartbeatTimeout() {
 		return TimeUtil.currentTimeMillis() > Math.max(lastSendQryTime,
 				lasstReveivedQryTime) + heartbeatTimeout;
@@ -92,10 +97,14 @@ public class MySQLDetector implements SQLQueryResultListener<SQLQueryResult<Map<
 		return lastSendQryTime;
 	}
 
+	/**
+	 * 在 MySQLHeartbeat.getLastActiveTime 中读取 lasstReveivedQryTime，可从该调用定位这一状态的使用时机。
+	 */
 	public long getLasstReveivedQryTime() {
 		return lasstReveivedQryTime;
 	}
 
+	/** 后续调用可在 SQLJob.run 中继续追踪。 */
 	public void heartbeat() {
 		lastSendQryTime = System.currentTimeMillis();
 		MySQLDataSource ds = heartbeat.getSource();
@@ -112,6 +121,7 @@ public class MySQLDetector implements SQLQueryResultListener<SQLQueryResult<Map<
 		sqlJob.run();
 	}
 
+	/** 用比较并更新决定哪个并发调用取得本轮状态转换，观察返回值可定位竞争分支。 */
 	public void quit() {
 		if (isQuit.compareAndSet(false, true)) {
 			close("heart beat quit");
@@ -123,6 +133,7 @@ public class MySQLDetector implements SQLQueryResultListener<SQLQueryResult<Map<
 		return isQuit.get();
 	}
 
+	/** 后续调用可在 DataSourceSyncRecorder.set 中继续追踪。 */
 	@Override
 	public void onResult(SQLQueryResult<Map<String, String>> result) {
 		
@@ -216,6 +227,7 @@ public class MySQLDetector implements SQLQueryResultListener<SQLQueryResult<Map<
 		heartbeat.getRecorder().set((lasstReveivedQryTime - lastSendQryTime));
 	}
 
+	/** 后续调用可在 SQLJob.teminate 中继续追踪。 */
 	public void close(String msg) {
 		SQLJob curJob = sqlJob;
 		if (curJob != null && !curJob.isFinished()) {

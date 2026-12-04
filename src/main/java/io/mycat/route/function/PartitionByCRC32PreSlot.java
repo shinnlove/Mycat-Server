@@ -16,6 +16,7 @@ import java.nio.charset.Charset;
 import java.util.*;
 
 /**
+ * 先将键映射到固定槽位，再由槽位区间找到节点。槽位映射可独立变更，是该实现支持迁移的基础。
  * 自动迁移御用分片算法，预分slot 102400个，映射到dn上，再conf下会保存映射文件，请不要修改
  *
  * @author nange magicdoom@gmail.com
@@ -34,10 +35,12 @@ public class PartitionByCRC32PreSlot extends AbstractPartitionAlgorithm
     private int[] rangeMap2 = new int[DEFAULT_SLOTS_NUM];
     private int slot = -1;
 
+    /** 在 MigrateHandler.handle 中读取 rangeMap，可从该调用定位这一状态的使用时机。 */
     public Map<Integer, List<Range>> getRangeMap() {
         return rangeMap;
     }
 
+    /** 把节点负责的槽位区间写入规则数据文件，供下一次启动或迁移切换重新装载。 */
     public void saveSlotMapping(Map<Integer, List<Range>> rangeMap) {
         this.rangeMap = rangeMap;
 
@@ -66,6 +69,7 @@ public class PartitionByCRC32PreSlot extends AbstractPartitionAlgorithm
 
     }
 
+    /** 后续调用可在 PartitionByCRC32PreSlot.genarateProperties 中继续追踪。 */
     private Properties loadProps(String name, boolean forceNew) {
         Properties prop = new Properties();
         File file = getFile();
@@ -119,6 +123,7 @@ public class PartitionByCRC32PreSlot extends AbstractPartitionAlgorithm
         return prop;
     }
 
+    /** 把各节点拥有的槽位区间转换成按节点编号索引的映射，供规则持久化和重新装载使用。 */
     private Map<Integer, List<Range>> convertToMap(Properties p) {
         Map<Integer, List<Range>> map = new TreeMap<>();
         for (Object o : p.keySet()) {
@@ -146,6 +151,7 @@ public class PartitionByCRC32PreSlot extends AbstractPartitionAlgorithm
         return map;
     }
 
+    /** 后续调用可在 PartitionByCRC32PreSlot.convertToMap 中继续追踪。 */
     @Override
     public void init() {
 
@@ -190,6 +196,7 @@ public class PartitionByCRC32PreSlot extends AbstractPartitionAlgorithm
         }
     }
 
+    /** 点查从此进入。先将键映射到固定槽位，再由槽位区间找到节点。返回的位置由绑定此函数的表解释。 */
     @Override
     public Integer calculate(String columnValue) {
         if (ruleName == null)
@@ -222,12 +229,14 @@ public class PartitionByCRC32PreSlot extends AbstractPartitionAlgorithm
 //        return index;
     }
 
+    /** 将 {@code count} 作为本算法能报告的分区数量，供装配阶段与表配置的可用位置比较。 */
     @Override
     public int getPartitionNum() {
         int count = getCount();
         return count;
     }
 
+    /** 后续调用可在 StringUtil.removeBackquote 中继续追踪。 */
     private static void hashTest() throws IOException {
         PartitionByCRC32PreSlot hash = new PartitionByCRC32PreSlot();
         hash.setRuleName("test");
@@ -328,11 +337,13 @@ public class PartitionByCRC32PreSlot extends AbstractPartitionAlgorithm
         return slot;
     }
 
+    /** 后续调用可在 PartitionByCRC32PreSlot.init 中继续追踪。 */
     @Override
     public void reload() {
         init();
     }
 
+    /** 判断条件为 {@code this.tableConfig != null}。 */
     @Override
     public boolean isIstance() {
         return this.tableConfig != null;

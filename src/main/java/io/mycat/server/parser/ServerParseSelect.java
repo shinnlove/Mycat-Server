@@ -27,6 +27,7 @@ import io.mycat.route.parser.util.CharTypes;
 import io.mycat.route.parser.util.ParseUtil;
 
 /**
+ * 继续分析 SELECT 后的关键字或变量，将本地可回答的子命令与需要访问后端的语句分开。
  * @author mycat
  */
 public final class ServerParseSelect {
@@ -53,6 +54,7 @@ public final class ServerParseSelect {
 	private static final char[] _DATABASE = "DATABASE()".toCharArray();
 	private static final char[] _CURRENT_USER = "CURRENT_USER()".toCharArray();
 
+	/** 后续调用可在 ParseUtil.comment 中继续追踪。 */
 	public static int parse(String stmt, int offset) {
 		int i = offset;
 		for (; i < stmt.length(); ++i) {
@@ -88,6 +90,8 @@ public final class ServerParseSelect {
 	}
 
 	/**
+	 * 按当前偏移继续匹配关键字，对应分支返回 SELECT_VAR_ALL、SESSION_INCREMENT、SESSION_ISOLATION、SESSION_TX_READ_ONLY。
+	 * 遇到未识别的拼写或边界则返回 OTHER。
 	 * SELECT @@session.auto_increment_increment
 	 * 
 	 * @param stmt
@@ -116,6 +120,7 @@ public final class ServerParseSelect {
 	}
 
 	// SELECT VERSION
+	/** 后续调用可在 ServerParseSelect.versionParenthesisCheck 中继续追踪。 */
 	private static int versionCheck(String stmt, int offset) {
 		if (stmt.length() > offset + "ERSION".length()) {
 			char c1 = stmt.charAt(++offset);
@@ -146,6 +151,7 @@ public final class ServerParseSelect {
 	}
 
 	// SELECT VERSION (
+	/** 按当前偏移继续匹配关键字，对应分支返回 VERSION。遇到未识别的拼写或边界则返回 OTHER。 */
 	private static int versionParenthesisCheck(String stmt, int offset) {
 		while (stmt.length() > ++offset) {
 			switch (stmt.charAt(offset)) {
@@ -175,6 +181,7 @@ public final class ServerParseSelect {
 	}
 
 	/**
+	 * {@code offset >= stmt.length()} 成立时直接返回 {@code offset}，其余输入继续走后面的分支。
 	 * <code>SELECT LAST_INSERT_ID() AS id, </code>
 	 * 
 	 * @param offset
@@ -205,6 +212,7 @@ public final class ServerParseSelect {
 	}
 
 	/**
+	 * 完成上述计算后以 {@code -1} 作为此路径的返回值。
 	 * <code>`abc`d</code>
 	 * 
 	 * @param offset
@@ -223,6 +231,7 @@ public final class ServerParseSelect {
 	}
 
 	/**
+	 * {@code offset == stmt.length() && state == 2} 成立时直接返回 {@code stmt.length()}，其余输入继续走后面的分支。
 	 * <code>"abc"d</code>
 	 * 
 	 * @param offset
@@ -266,6 +275,7 @@ public final class ServerParseSelect {
 	}
 
 	/**
+	 * 越过被引号包围的文本及其转义，返回后一个未消费位置，确保内部字符不被识别为命令关键字。
 	 * <code>'abc'd</code>
 	 * 
 	 * @param offset
@@ -309,6 +319,7 @@ public final class ServerParseSelect {
 	}
 
 	/**
+	 * 后续调用可在 ParseUtil.move 中继续追踪。
 	 * <code>SELECT LAST_INSERT_ID() AS id</code>
 	 * 
 	 * @param offset
@@ -333,6 +344,7 @@ public final class ServerParseSelect {
 	}
 
 	/**
+	 * 完成上述计算后以 {@code -1} 作为此路径的返回值。 调用方见 SelectHandler.handle。
 	 * @param offset
 	 *            <code>stmt.charAt(offset) == first 'L' OR 'l'</code>
 	 * @return index after LAST_INSERT_ID(), might equals to length. -1 if not
@@ -354,6 +366,7 @@ public final class ServerParseSelect {
 	}
 
 	/**
+	 * 校验查询文本中 IDENTITY 变量所在位置，返回继续识别别名或后续子句的偏移。
 	 * @param offset
 	 *            <code>stmt.charAt(offset) == first '`' OR 'i' OR 'I' OR '\'' OR '"'</code>
 	 * @return index after identity or `identity` or "identity" or 'identity',
@@ -397,6 +410,7 @@ public final class ServerParseSelect {
 	}
 
 	/**
+	 * {@code offset < 0} 成立时直接返回 {@code OTHER}，其余输入继续走后面的分支。
 	 * SELECT LAST_INSERT_ID()
 	 */
 	static int lastInsertCheck(String stmt, int offset) {
@@ -437,6 +451,7 @@ public final class ServerParseSelect {
 		return IDENTITY;
 	}
 
+	/** 识别 SELECT 后的系统变量表达式，将代理自身可回答的查询分派到对应响应类。 */
 	static int select2Check(String stmt, int offset) {
 		if (stmt.length() > ++offset && stmt.charAt(offset) == '@'
 				&& stmt.length() > ++offset) {
@@ -458,6 +473,7 @@ public final class ServerParseSelect {
 	}
 
 	/**
+	 * 按当前偏移继续匹配关键字，对应分支返回 DATABASE。遇到未识别的拼写或边界则返回 OTHER。
 	 * SELECT DATABASE()
 	 */
 	static int databaseCheck(String stmt, int offset) {
@@ -474,6 +490,7 @@ public final class ServerParseSelect {
 	}
 
 	/**
+	 * 按当前偏移继续匹配关键字，对应分支返回 USER。遇到未识别的拼写或边界则返回 OTHER。
 	 * SELECT USER()
 	 */
 	static int userCheck(String stmt, int offset) {
@@ -512,6 +529,7 @@ public final class ServerParseSelect {
 	}
 
 	/**
+	 * 按当前偏移继续匹配关键字，对应分支返回 VERSION_COMMENT。遇到未识别的拼写或边界则返回 OTHER。
 	 * SELECT @@VERSION_COMMENT
 	 */
 	static int versionCommentCheck(String stmt, int offset) {

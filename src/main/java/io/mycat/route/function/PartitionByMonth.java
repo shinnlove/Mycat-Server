@@ -13,6 +13,7 @@ import io.mycat.config.model.rule.RuleAlgorithm;
 import io.mycat.util.StringUtil;
 
 /**
+ * 将年月换算成相对起始月份的序号，根据配置决定循环映射或按自然月份处理。
  * 例子 按月份列分区 ，每个自然月一个分片，格式 between操作解析的范例
  *
  * @author wzh
@@ -34,6 +35,7 @@ public class PartitionByMonth extends AbstractPartitionAlgorithm implements
 
     private ThreadLocal<SimpleDateFormat> formatter;
 
+    /** 后续调用可在 PartitionByMonth.initFormatter 中继续追踪。 */
     @Override
     public void init() {
         try {
@@ -68,8 +70,10 @@ public class PartitionByMonth extends AbstractPartitionAlgorithm implements
         }
     }
 
+    /** 把本次操作得到的数据封装为新的 SimpleDateFormat 返回给调用方。 */
     private void initFormatter() {
         formatter = new ThreadLocal<SimpleDateFormat>() {
+            /** 每次调用都构造新的 SimpleDateFormat，返回对象的生命周期由接收方管理。 */
             @Override
             protected SimpleDateFormat initialValue() {
                 return new SimpleDateFormat(dateFormat);
@@ -78,6 +82,7 @@ public class PartitionByMonth extends AbstractPartitionAlgorithm implements
     }
 
     /**
+     * {@code nPartition == -1} 成立时直接返回 {@code targetPartition}，其余输入继续走后面的分支。
      * For circulatory partition, calculated value of target partition needs to be
      * rotated to fit the partition range
      */
@@ -101,6 +106,7 @@ public class PartitionByMonth extends AbstractPartitionAlgorithm implements
         return targetPartition;
     }
 
+    /** 点查从此进入。将年月换算成相对起始月份的序号，根据配置决定循环映射或按自然月份处理。返回的位置由绑定此函数的表解释。 */
     @Override
     public Integer calculate(String columnValue) {
         try {
@@ -135,6 +141,7 @@ public class PartitionByMonth extends AbstractPartitionAlgorithm implements
         }
     }
 
+    /** 后续调用可在 PartitionByMonth.doCalculateRange 中继续追踪。 */
     @Override
     public Integer[] calculateRange(String beginValue, String endValue) {
         try {
@@ -145,6 +152,7 @@ public class PartitionByMonth extends AbstractPartitionAlgorithm implements
         }
     }
 
+    /** 完成上述计算后以 {@code (list.toArray(new Integer[size]))} 作为此路径的返回值。 */
     private Integer[] doCalculateRange(String beginValue, String endValue, Calendar beginDate) throws ParseException {
         int startPartition, endPartition;
         Calendar partitionTime = Calendar.getInstance();
@@ -176,20 +184,24 @@ public class PartitionByMonth extends AbstractPartitionAlgorithm implements
         return (list.toArray(new Integer[size]));
     }
 
+    /** 将 {@code nPartition} 作为本算法能报告的分区数量，供装配阶段与表配置的可用位置比较。 */
     @Override
     public int getPartitionNum() {
         int nPartition = this.nPartition;
         return nPartition;
     }
 
+    /** 更新日期分片用作计算原点的起始日期。 */
     public void setsBeginDate(String sBeginDate) {
         this.sBeginDate = sBeginDate;
     }
 
+    /** 更新解析分片键时采用的日期文本格式。 */
     public void setDateFormat(String dateFormat) {
         this.dateFormat = dateFormat;
     }
 
+    /** 更新用于约束日期分片范围的结束日期。 */
     public void setsEndDate(String sEndDate) {
         this.sEndDate = sEndDate;
     }

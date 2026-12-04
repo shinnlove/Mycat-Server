@@ -29,6 +29,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
+ * 从 ReflectionProvider.validateFieldAccess 可以跟到这里的 is15 调用。
  * @author mycat
  */
 public class JVMInfo {
@@ -67,22 +68,31 @@ public class JVMInfo {
         }
     }
 
+    /** 判断条件为 {@code majorJavaVersion >= 1.4f}。 */
     public static boolean is14() {
         return majorJavaVersion >= 1.4f;
     }
 
+    /** 判断条件为 {@code majorJavaVersion >= 1.5f}。 */
     public static boolean is15() {
         return majorJavaVersion >= 1.5f;
     }
 
+    /** 判断条件为 {@code majorJavaVersion >= 1.6f}。 */
     public static boolean is16() {
         return majorJavaVersion >= 1.6f;
     }
 
+    /**
+     * 判断条件为 {@code System.getProperty("java.vm.vendor").indexOf("Sun") != -1}。
+     */
     private static boolean isSun() {
         return System.getProperty("java.vm.vendor").indexOf("Sun") != -1;
     }
 
+    /**
+     * 判断条件为 {@code System.getProperty("java.vm.vendor").indexOf("Apple") != -1}。
+     */
     private static boolean isApple() {
         return System.getProperty("java.vm.vendor").indexOf("Apple") != -1;
     }
@@ -91,10 +101,16 @@ public class JVMInfo {
         return System.getProperty("java.vm.vendor").indexOf("Hewlett-Packard Company") != -1;
     }
 
+    /**
+     * 判断条件为 {@code System.getProperty("java.vm.vendor").indexOf("IBM") != -1}。
+     */
     private static boolean isIBM() {
         return System.getProperty("java.vm.vendor").indexOf("IBM") != -1;
     }
 
+    /**
+     * 判断条件为 {@code System.getProperty("java.vm.vendor").indexOf("Blackdown") != -1}。
+     */
     private static boolean isBlackdown() {
         return System.getProperty("java.vm.vendor").indexOf("Blackdown") != -1;
     }
@@ -157,6 +173,7 @@ public class JVMInfo {
         return reflectionProvider;
     }
 
+    /** 后续调用可在 JVMInfo.loadClass 中继续追踪。 */
     protected boolean canUseSun14ReflectionProvider() {
         return (isSun() || isApple() || isHPUX() || isIBM() || isBlackdown() || isBEAWithUnsafeSupport()) && is14()
                 && loadClass("sun.misc.Unsafe") != null;

@@ -60,6 +60,8 @@ import io.mycat.statistic.stat.QueryResultDispatcher;
 import io.mycat.util.ResultSetUtil;
 import io.mycat.util.StringUtil;
 /**
+ * 一条 SQL 仅命中一个 dataNode 时使用。
+ * 已有事务连接可直接执行，新借的连接由 connectionAcquired 回调接续，字段和行通过同一处理器写回前端。
  * @author mycat
  */
 public class SingleNodeHandler implements ResponseHandler, Terminatable, LoadDataResponseHandler {
@@ -91,6 +93,10 @@ public class SingleNodeHandler implements ResponseHandler, Terminatable, LoadDat
     private  Set<String> shardingTablesSet;
 	private byte[] header = null;
 	private List<byte[]> fields = null;
+	/**
+	 * {@code node == null} 成立时抛出 IllegalArgumentException，调用方从异常路径取得结果。
+	 * 调用处见 NonBlockingSession.execute。
+	 */
 	public SingleNodeHandler(RouteResultset rrs, NonBlockingSession session) {
 		this.rrs = rrs;
 		this.node = rrs.getNodes()[0];
@@ -124,15 +130,19 @@ public class SingleNodeHandler implements ResponseHandler, Terminatable, LoadDat
 		}
         
 	}
+	/** 在 CommandHandler.rowEofResponse0 中读取 session，可从该调用定位这一状态的使用时机。 */
 	public NonBlockingSession getSession() {
 		return this.session;
 	}
+	/** 在 CommandHandler.rowEofResponse0 中读取 node，可从该调用定位这一状态的使用时机。 */
 	public RouteResultsetNode getRouteResultsetNode() {
 		return this.node;
 	}
+	/** 在 CommandHandler.rowEofResponse0 中读取 rrs，可从该调用定位这一状态的使用时机。 */
 	public RouteResultset getRouteResultset(){
 		return this.rrs;
 	}
+	/** 在 CommandHandler.rowEofResponse0 中读取 buffer，可从该调用定位这一状态的使用时机。 */
 	public ByteBuffer getBuffer() {
 		return this.buffer;
 	}
@@ -151,6 +161,7 @@ public class SingleNodeHandler implements ResponseHandler, Terminatable, LoadDat
 		}
 	}
 
+	/** 调用现场见 CommandHandler.rowEofResponse0，可从那里追踪本次操作所处的流程。 */
 	protected void endRunning() {
 		Runnable callback = null;
 		if (isRunning) {
@@ -173,6 +184,7 @@ public class SingleNodeHandler implements ResponseHandler, Terminatable, LoadDat
 		}
 	}
 
+	/** 先查会话是否有合用的连接。否则用节点名找到 PhysicalDBNode 申请，回调到达时才真正下发这条 SQL。 */
 	public void execute() throws Exception {
 		startTime=System.currentTimeMillis();
 		ServerConnection sc = session.getSource();
@@ -201,6 +213,7 @@ public class SingleNodeHandler implements ResponseHandler, Terminatable, LoadDat
 				LOGGER.debug("node.getRunOnSlave() " + node.getRunOnSlave());
 				 		
 				PhysicalDBNode dn = conf.getDataNodes().get(node.getName());
+				// 路由已决定分片名。现在用它绑定的真实数据库申请连接，取得后由 connectionAcquired 接续。
 				dn.getConnection(dn.getDatabase(), sc.isAutocommit(), node, this, node);
 			}
 		}catch (Exception e) {
@@ -214,6 +227,7 @@ public class SingleNodeHandler implements ResponseHandler, Terminatable, LoadDat
 
 	}
 
+	/** 数据源已交付可用连接，将它绑定到会话中的路由节点，后续事务命令可继续找到同一连接。 */
 	@Override
 	public void connectionAcquired(final BackendConnection conn) {
 		session.bindConnection(node, conn);
@@ -221,6 +235,7 @@ public class SingleNodeHandler implements ResponseHandler, Terminatable, LoadDat
 
 	}
 
+	/** 把当前处理器安装为响应接收方，再让后端连接发送节点命令。前端收到结果的时间通常晚于这次方法返回。 */
 	private void _execute(BackendConnection conn) {
 		if (session.closed()) {
 			endRunning();
@@ -237,6 +252,7 @@ public class SingleNodeHandler implements ResponseHandler, Terminatable, LoadDat
 		}
 	}
 
+	/** 后续调用可在 StringUtil.encode 中继续追踪。 */
 	private void executeException(BackendConnection c, Exception e) {
 		ErrorPacket err = new ErrorPacket();
 		err.packetId = ++packetId;
@@ -247,6 +263,7 @@ public class SingleNodeHandler implements ResponseHandler, Terminatable, LoadDat
 		this.backConnectionErr(err, c);
 	}
 
+	/** 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。 */
 	@Override
 	public void connectionError(Throwable e, BackendConnection conn) {
 
@@ -267,6 +284,7 @@ public class SingleNodeHandler implements ResponseHandler, Terminatable, LoadDat
         source.getListener().fireEvent(SqlExecuteStage.END);
 	}
 
+	/** 后续调用可在 ErrorPacket.read 中继续追踪。 */
 	@Override
 	public void errorResponse(byte[] data, BackendConnection conn) {
 		ErrorPacket err = new ErrorPacket();
@@ -319,6 +337,7 @@ public class SingleNodeHandler implements ResponseHandler, Terminatable, LoadDat
 
 
 	/**
+	 * 后端返回命令成功包，先区分会话状态同步回执与实际业务响应，只有后者才应推动本次命令完成。
 	 * insert/update/delete
 	 * 
 	 * okResponse()：读取data字节数组，组成一个OKPacket，并调用ok.write(source)将结果写入前端连接FrontendConnection的写缓冲队列writeQueue中，
@@ -379,6 +398,7 @@ public class SingleNodeHandler implements ResponseHandler, Terminatable, LoadDat
 
 	
 	/**
+	 * 先在连接缓冲中组织各响应片段，再提交给网络写出路径。
 	 * select 
 	 * 
 	 * 行结束标志返回时触发，将EOF标志写入缓冲区，最后调用source.write(buffer)将缓冲区放入前端连接的写缓冲队列中，等待NIOSocketWR将其发送给应用
@@ -422,6 +442,7 @@ public class SingleNodeHandler implements ResponseHandler, Terminatable, LoadDat
 	}
 
 	/**
+	 * 后续调用可在 AbstractConnection.allocate 中继续追踪。
 	 * lazy create ByteBuffer only when needed
 	 * 
 	 * @return
@@ -570,6 +591,7 @@ public class SingleNodeHandler implements ResponseHandler, Terminatable, LoadDat
 
 	}
 
+	/** 后续调用可在 LoadDataUtil.requestFileDataResponse 中继续追踪。 */
 	@Override
 	public void requestDataResponse(byte[] data, BackendConnection conn) {
 		LoadDataUtil.requestFileDataResponse(data, conn);
@@ -579,10 +601,14 @@ public class SingleNodeHandler implements ResponseHandler, Terminatable, LoadDat
 		return prepared;
 	}
 
+	/** NonBlockingSession.execute 会在此写入 prepared，随后按当前对象的生命周期保存。 */
 	public void setPrepared(boolean prepared) {
 		this.prepared = prepared;
 	}
 
+	/**
+	 * 计算结果由 {@code "SingleNodeHandler [node=" + node + ", packetId=" + packetId + "]"} 确定。
+	 */
 	@Override
 	public String toString() {
 		return "SingleNodeHandler [node=" + node + ", packetId=" + packetId + "]";

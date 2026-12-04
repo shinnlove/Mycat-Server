@@ -34,12 +34,14 @@ import io.mycat.server.ServerConnection;
 import io.mycat.util.TimeUtil;
 
 /**
+ * 从 ServerConnection.heartbeat 可以跟到这里的 response 调用。
  * @author mycat
  */
 public class Heartbeat {
 
     private static final Logger HEARTBEAT = LoggerFactory.getLogger("heartbeat");
 
+    /** 后续调用可在 HeartbeatPacket.read 中继续追踪。 */
     public static void response(ServerConnection c, byte[] data) {
         HeartbeatPacket hp = new HeartbeatPacket();
         hp.read(data);
@@ -64,6 +66,7 @@ public class Heartbeat {
         }
     }
 
+    /** 把本次操作得到的数据封装为新的 StringBuilder 返回给调用方。 */
     private static String responseMessage(String action, ServerConnection c, long id) {
         return new StringBuilder("RESPONSE:").append(action).append(", id=").append(id).append(", host=")
                 .append(c.getHost()).append(", port=").append(c.getPort()).append(", time=")

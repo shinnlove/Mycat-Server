@@ -48,6 +48,7 @@ import io.mycat.util.IntegerUtil;
 import io.mycat.util.StringUtil;
 
 /**
+ * MySQL 客户端查询响应的列布局由本类定义。返回字段包括 HOST、WEIGHT，行数据按相同次序编码。
  * @author mycat
  */
 public class ShowCobarCluster {
@@ -69,6 +70,7 @@ public class ShowCobarCluster {
         eof.packetId = ++packetId;
     }
 
+    /** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
     public static void response(ServerConnection c) {
         ByteBuffer buffer = c.allocate();
 
@@ -99,6 +101,7 @@ public class ShowCobarCluster {
         c.write(buffer);
     }
 
+    /** 按结果头中 HOST、WEIGHT 等字段的原有顺序组装行值。字段定义与行值需要按位置对应。 */
     private static List<RowDataPacket> getRows(ServerConnection c) {
         List<RowDataPacket> rows = new LinkedList<RowDataPacket>();
         MycatConfig config = MycatServer.getInstance().getConfig();

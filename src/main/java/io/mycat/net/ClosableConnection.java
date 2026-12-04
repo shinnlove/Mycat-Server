@@ -23,6 +23,7 @@
  */
 package io.mycat.net;
 
+/** 从 MultiNodeCoordinator.writeRecoverLog 可以跟到这里的 getHost 调用。 */
 public interface ClosableConnection {
 	String getCharset();
 	/**

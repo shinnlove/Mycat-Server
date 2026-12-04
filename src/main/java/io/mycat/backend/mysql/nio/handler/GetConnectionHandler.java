@@ -32,6 +32,7 @@ import org.slf4j.Logger; import org.slf4j.LoggerFactory;
 import io.mycat.backend.BackendConnection;
 
 /**
+ * 接收异步借连接的回调，供等待连接取得结果的逻辑使用。
  * wuzh
  * 
  * @author mycat
@@ -44,6 +45,7 @@ public class GetConnectionHandler implements ResponseHandler {
 	private final AtomicInteger finishedCount = new AtomicInteger(0);
 	private final int total;
 
+	/** 构造时保留 successCons、total，这些值随同一实例传给后续操作。 */
 	public GetConnectionHandler(
 			CopyOnWriteArrayList<BackendConnection> connsToStore,
 			int totalNumber) {
@@ -56,10 +58,12 @@ public class GetConnectionHandler implements ResponseHandler {
 	{
 		return "finished "+ finishedCount.get()+" success "+successCons.size()+" target count:"+this.total;
 	}
+	/** 判断条件为 {@code finishedCount.get() >= total}。 */
 	public boolean finished() {
 		return finishedCount.get() >= total;
 	}
 
+	/** 数据源已交付可用连接，在此处理路径归还连接，避免该连接持续占用借用名额。 */
 	@Override
 	public void connectionAcquired(BackendConnection conn) {
 		successCons.add(conn);
@@ -68,6 +72,7 @@ public class GetConnectionHandler implements ResponseHandler {
         conn.release();
 	}
 
+	/** 取得后端连接失败，在此处理路径归还连接，避免该连接持续占用借用名额。 */
 	@Override
 	public void connectionError(Throwable e, BackendConnection conn) {
 		finishedCount.addAndGet(1);
@@ -75,6 +80,7 @@ public class GetConnectionHandler implements ResponseHandler {
         conn.release();
 	}
 
+	/** 后端返回 MySQL 错误包，在此处理路径归还连接，避免该连接持续占用借用名额。 */
 	@Override
 	public void errorResponse(byte[] err, BackendConnection conn) {
 		logger.warn("caught error resp: " + conn + " " + new String(err));

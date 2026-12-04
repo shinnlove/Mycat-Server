@@ -42,6 +42,8 @@ import io.mycat.server.response.SessionIncrement;
 import io.mycat.server.response.SessionIsolation;
 
 /**
+ * 对查询做本地快速分流。
+ * SELECT DATABASE() 等本地查询与普通查表在此分开，后者交给 ServerConnection.execute。
  * @author mycat
  */
 public final class SelectHandler {
@@ -53,6 +55,7 @@ public final class SelectHandler {
     }
 
 
+	/** 后续调用可在 ServerConnection.execute 中继续追踪。 */
 	public static void handle(String stmt, ServerConnection c, int offs) {
 		int offset = offs;
 		c.setExecuteSql(null);

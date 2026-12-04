@@ -33,12 +33,14 @@ import io.mycat.route.parser.ManagerParseSwitch;
 import io.mycat.route.parser.util.Pair;
 
 /**
+ * 从 SwitchHandler.handler 可以跟到这里的 response 调用。
  * 切换数据节点的数据源
  * 
  * @author mycat
  */
 public final class SwitchDataSource {
 
+    /** 后续调用可在 PhysicalDBPool.switchSource 中继续追踪。 */
     public static void response(String stmt, ManagerConnection c) {
         int count = 0;
         Pair<String[], Integer> pair = ManagerParseSwitch.getPair(stmt);

@@ -30,10 +30,15 @@ import io.mycat.route.parser.ManagerParseClear;
 import io.mycat.util.StringUtil;
 
 /**
+ * 从 ManagerQueryHandler.query 可以跟到这里的 handle 调用。
  * @author mycat
  */
 public class ClearHandler {
 
+    /**
+     * 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。
+     * 对应调用见 ManagerQueryHandler.query。
+     */
     public static void handle(String stmt, ManagerConnection c, int offset) {
         int rs = ManagerParseClear.parse(stmt, offset);
         switch (rs & 0xff) {

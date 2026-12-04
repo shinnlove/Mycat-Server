@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 服务器表示本次描述请求没有结果列。此处用类型和字段说明记录报文格式。
  * <pre>
  * NoData (B) 
  * Byte1('n') Identifies the message as a no-data indicator.

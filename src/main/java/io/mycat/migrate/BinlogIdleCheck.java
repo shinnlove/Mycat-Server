@@ -11,6 +11,7 @@ import java.util.Date;
 import java.util.List;
 
 /**
+ * 从 BinlogStream.connect 可以跟到这里的构造过程。
  * Created by magicdoom on 2016/12/14.
  */
 public class BinlogIdleCheck implements Runnable {
@@ -20,6 +21,7 @@ public class BinlogIdleCheck implements Runnable {
         this.binlogStream = binlogStream;
     }
 
+    /** 操作目标由 ZooKeeper 路径确定，需连同此处分配的子路径一起核对监听或读写对象。 */
     @Override public void run() {
         List<MigrateTask>migrateTaskList= binlogStream.getMigrateTaskList();
         int sucessSwitchTask=0;

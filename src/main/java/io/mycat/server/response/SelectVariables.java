@@ -55,6 +55,7 @@ public final class SelectVariables
     private static final Logger LOGGER = LoggerFactory.getLogger(SelectVariables.class);
 
 
+    /** 依 MySQL 结果集协议先确定结果字段，数据行随后按相同列顺序生成。 */
     public static void execute(ServerConnection c, String sql) {
 
      String subSql=   sql.substring(sql.indexOf("SELECT")+6);
@@ -117,6 +118,7 @@ public final class SelectVariables
         c.write(buffer);
     }
 
+    /** {@code out.isEmpty()} 成立时直接返回 {@code in}，其余输入继续走后面的分支。 */
     private static List<String> convert(List<String> in)
     {
         List<String> out=new ArrayList<>();

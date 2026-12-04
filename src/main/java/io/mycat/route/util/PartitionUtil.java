@@ -26,6 +26,7 @@ package io.mycat.route.util;
 import io.mycat.util.StringUtil;
 
 /**
+ * 预建固定槽段到分区下标的索引，供数字键和字符串键算法复用，避免每次查询线性查找槽段。
  * 数据分区工具
  * 
  * @author mycat
@@ -42,6 +43,8 @@ public final class PartitionUtil {
     private final int[] segment = new int[PARTITION_LENGTH];
 
     /**
+     * {@code count == null || length == null || (count.length != length.length)} 成立时抛出 RuntimeException，调用方从异常路径取得结果。
+     * 调用处见 PartitionByString.init。
      * <pre>
      * @param count 表示定义的分区数
      * @param length 表示对应每个分区的取值长度
@@ -77,6 +80,7 @@ public final class PartitionUtil {
         }
     }
 
+    /** 计算结果由 {@code segment[(int) (hash & AND_VALUE)]} 确定。 */
     public int partition(long hash) {
         return segment[(int) (hash & AND_VALUE)];
     }

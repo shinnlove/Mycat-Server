@@ -13,6 +13,7 @@ import com.alibaba.druid.sql.ast.expr.SQLValuableExpr;
 import com.alibaba.druid.sql.ast.statement.SQLSelect;
 
 /**
+ * 为 SQLAll 表达式处理已完成的子查询，将中间值重新写入外层 SQL 表达式再继续路由。
  * 对于 = 
 	select * from test where id = all (select id from mytab where xxx)   --->
 	改写后 sql为   all: select * from test where id = val1 and id = val2 …
@@ -21,6 +22,7 @@ import com.alibaba.druid.sql.ast.statement.SQLSelect;
  */
 public class SQLAllResultHandler implements RouteMiddlerReaultHandler{
 
+	/** 把 ALL 子查询的中间值放回比较表达式。遍历收集值后重建可执行条件。 */
 	@Override
 	public String dohandler(SQLStatement statement, SQLSelect sqlselect, SQLObject parent, List param) {
 		if(parent.getParent() instanceof SQLBinaryOpExpr){

@@ -17,6 +17,7 @@ import java.sql.SQLException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
+/** 从 IncrSequenceMySQLHandler.putNewSequenceVals 可以跟到这里的构造过程。 */
 class SequenceVal {
 	private static final Logger LOGGER = LoggerFactory
 			.getLogger(SequenceVal.class);
@@ -72,6 +73,9 @@ class SequenceVal {
 	 *  成功返回则正常返回
 	 * */
 
+	/**
+	 * {@code dataHostConfig.isJDBCDriver()} 成立时直接返回 {@code getSequenceValueByJDBC(retryCount)}，其余输入继续走后面的分支。
+	 */
 	public Long[] fetchSequenceFromDB(FetchMySQLSequnceHandler mysqlSeqFetcher, int retryCount, boolean canSendFetch) {
 		DataHostConfig dataHostConfig = getDBHostConfig();
 
@@ -86,6 +90,7 @@ class SequenceVal {
 		throw new RuntimeException("fetching sequence can not support the db driver:" + dataHostConfig.getDbDriver());
 	}
 
+	/** 用比较并更新决定哪个并发调用取得本轮状态转换，观察返回值可定位竞争分支。 */
 	private Long[] getSequenceByNaitve(FetchMySQLSequnceHandler mysqlSeqFetcher, int retryCount, boolean canSendFetch) {
 		final int systemRetryCount = MycatServer.getInstance().getConfig().getSystem().getSequnceMySqlRetryCount();
 		//进入waitFinish小于4次，或者可以后端获取数据
@@ -224,6 +229,7 @@ class SequenceVal {
 		return null;
 	}
 
+	/** {@code mysqlDN == null} 成立时抛出 RuntimeException，调用方从异常路径取得结果。 */
 	private DataHostConfig getDBHostConfig() {
 		MycatConfig conf = MycatServer.getInstance().getConfig();
 		PhysicalDBNode mysqlDN = conf.getDataNodes().get(this.dataNode);

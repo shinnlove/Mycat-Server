@@ -33,6 +33,7 @@ import io.mycat.net.mysql.FieldPacket;
 import io.mycat.net.mysql.ResultSetHeaderPacket;
 import io.mycat.server.ServerConnection;
 
+/** 从 ServerConnection.execute 可以跟到这里的 handle 调用。 */
 public class MysqlProcHandler
 {
     private static final int FIELD_COUNT = 2;
@@ -45,6 +46,7 @@ public class MysqlProcHandler
         fields[1] = PacketUtil.getField("type", Fields.FIELD_TYPE_VAR_STRING);
     }
 
+    /** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
     public static void handle(String stmt, ServerConnection c)
     {
 

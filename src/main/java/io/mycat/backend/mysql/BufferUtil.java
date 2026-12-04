@@ -26,6 +26,7 @@ package io.mycat.backend.mysql;
 import java.nio.ByteBuffer;
 
 /**
+ * 把整数或长度编码值写入网络缓冲区，也供协议包预估写出所需的字节数。
  * @author mycat
  */
 public class BufferUtil {
@@ -52,6 +53,7 @@ public class BufferUtil {
         writeInt(buffer, Float.floatToIntBits(f));
     }
 
+    /** 调用现场见 PreparedOkPacket.write，可从那里追踪本次操作所处的流程。 */
     public static final void writeUB4(ByteBuffer buffer, long l) {
         buffer.put((byte) (l & 0xff));
         buffer.put((byte) (l >>> 8));
@@ -74,6 +76,7 @@ public class BufferUtil {
         writeLong(buffer, Double.doubleToLongBits(d));
     }
 
+    /** 后续调用可在 BufferUtil.writeLong 中继续追踪。 */
     public static final void writeLength(ByteBuffer buffer, long l) {
     	if(l < 0) {
     		 buffer.put((byte) 254);
@@ -97,6 +100,7 @@ public class BufferUtil {
         buffer.put((byte) 0);
     }
 
+    /** 后续调用可在 BufferUtil.writeUB3 中继续追踪。 */
     public static final void writeWithLength(ByteBuffer buffer, byte[] src) {
         int length = src.length;
         if (length < 251) {
@@ -114,6 +118,7 @@ public class BufferUtil {
         buffer.put(src);
     }
 
+    /** 给可变长度字段附上长度编码，以便接收方在同一行或同一报文中准确找到下一个字段。 */
     public static final void writeWithLength(ByteBuffer buffer, byte[] src, byte nullValue) {
         if (src == null) {
             buffer.put(nullValue);
@@ -122,6 +127,7 @@ public class BufferUtil {
         }
     }
 
+    /** {@code length < 0} 成立时直接返回 {@code 9}，其余输入继续走后面的分支。 */
     public static final int getLength(long length) {
     	if(length < 0){
     		return 9;
@@ -136,6 +142,7 @@ public class BufferUtil {
         }
     }
 
+    /** {@code length < 251} 成立时直接返回 {@code 1 + length}，其余输入继续走后面的分支。 */
     public static final int getLength(byte[] src) {
         int length = src.length;
         if (length < 251) {

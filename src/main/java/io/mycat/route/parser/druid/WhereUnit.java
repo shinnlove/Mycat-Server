@@ -8,6 +8,7 @@ import com.alibaba.druid.sql.ast.expr.SQLBinaryOpExpr;
 import com.alibaba.druid.stat.TableStat.Condition;
 
 /**
+ * 暂存包含 OR 的谓词结构以及已拆出的条件组，供 AST 访问器生成多个独立路由单元。
  * Where条件单元
  * 
  * @author wang.dw
@@ -59,6 +60,9 @@ public class WhereUnit {
 	
 	private boolean finishedParse = false;
 	
+	/**
+	 * 在 MycatSchemaStatVisitor.mergeOneWhereUnit 中读取 outConditions，可从该调用定位这一状态的使用时机。
+	 */
 	public List<Condition> getOutConditions() {
 		return outConditions;
 	}
@@ -67,10 +71,16 @@ public class WhereUnit {
 		this.outConditions.addAll(outConditions);
 	}
 	
+	/**
+	 * 在 MycatSchemaStatVisitor.splitUntilNoOr 中读取 finishedParse，可从该调用定位这一状态的使用时机。
+	 */
 	public boolean isFinishedParse() {
 		return finishedParse;
 	}
 
+	/**
+	 * MycatSchemaStatVisitor.buildWhereUnits 会在此写入 finishedParse，随后按当前对象的生命周期保存。
+	 */
 	public void setFinishedParse(boolean finishedParse) {
 		this.finishedParse = finishedParse;
 	}
@@ -91,14 +101,23 @@ public class WhereUnit {
 		this.whereExpr = whereExpr;
 	}
 
+	/**
+	 * 在 MycatSchemaStatVisitor.splitUntilNoOr 中读取 canSplitExpr，可从该调用定位这一状态的使用时机。
+	 */
 	public SQLBinaryOpExpr getCanSplitExpr() {
 		return canSplitExpr;
 	}
 
+	/**
+	 * MycatSchemaStatVisitor.splitUntilNoOr 会在此写入 canSplitExpr，随后按当前对象的生命周期保存。
+	 */
 	public void setCanSplitExpr(SQLBinaryOpExpr canSplitExpr) {
 		this.canSplitExpr = canSplitExpr;
 	}
 
+	/**
+	 * 在 MycatSchemaStatVisitor.loopFindSubWhereUnit 中读取 splitedExprList，可从该调用定位这一状态的使用时机。
+	 */
 	public List<SQLExpr> getSplitedExprList() {
 		return splitedExprList;
 	}
@@ -107,10 +126,16 @@ public class WhereUnit {
 		this.splitedExprList.add(splitedExpr);
 	}
 
+	/**
+	 * 在 MycatSchemaStatVisitor.mergeOneWhereUnit 中读取 conditionList，可从该调用定位这一状态的使用时机。
+	 */
 	public List<List<Condition>> getConditionList() {
 		return conditionList;
 	}
 
+	/**
+	 * MycatSchemaStatVisitor.mergeOneWhereUnit 会在此写入 conditionList，随后按当前对象的生命周期保存。
+	 */
 	public void setConditionList(List<List<Condition>> conditionList) {
 		this.conditionList = conditionList;
 	}
@@ -119,6 +144,9 @@ public class WhereUnit {
 		this.subWhereUnits.add(whereUnit);
 	}
 	
+	/**
+	 * 在 MycatSchemaStatVisitor.loopFindSubWhereUnit 中读取 subWhereUnits，可从该调用定位这一状态的使用时机。
+	 */
 	public List<WhereUnit> getSubWhereUnit() {
 		return this.subWhereUnits;
 	}

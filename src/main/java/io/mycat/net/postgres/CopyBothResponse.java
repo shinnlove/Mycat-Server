@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * COPY 进入可双向传输的数据阶段。此处用类型和字段说明记录报文格式。
  * <pre>
  * CopyBothResponse (B) 
  * Byte1('W') Identifies the message as a Start Copy Both response. 

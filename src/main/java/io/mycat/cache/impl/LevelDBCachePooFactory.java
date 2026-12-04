@@ -11,8 +11,10 @@ import org.iq80.leveldb.Options;
 import io.mycat.cache.CachePool;
 import io.mycat.cache.CachePoolFactory;
 
+/** 为 CacheService 构造 LevelDB 缓存实例，读取该后端的容量与过期设置。 */
 public class LevelDBCachePooFactory extends CachePoolFactory {
 
+	/** 把本次操作得到的数据封装为新的 LevelDBPool 返回给调用方。 */
 	@Override
 	public CachePool createCachePool(String poolName, int cacheSize,
 			int expireSeconds) {

@@ -13,6 +13,7 @@ import io.mycat.backend.heartbeat.DBHeartbeat;
 import io.mycat.backend.postgresql.PostgreSQLDataSource;
 import io.mycat.config.model.DataHostConfig;
 
+/** 从 PostgreSQLDetector.onResult 可以跟到这里的 setResult 调用。 */
 public class PostgreSQLHeartbeat extends DBHeartbeat {
 
 	private static final int MAX_RETRY_COUNT = 5;
@@ -27,6 +28,7 @@ public class PostgreSQLHeartbeat extends DBHeartbeat {
 
 	private PostgreSQLDetector detector;
 
+	/** 构造时保留 source、maxRetryCount、status，这些值随同一实例传给后续操作。 */
 	public PostgreSQLHeartbeat(PostgreSQLDataSource source) {
 		this.source = source;
 		this.lock = new ReentrantLock(false);
@@ -35,6 +37,7 @@ public class PostgreSQLHeartbeat extends DBHeartbeat {
 		this.heartbeatSQL = source.getHostConfig().getHearbeatSQL();
 	}
 
+	/** 用比较并更新决定哪个并发调用取得本轮状态转换，观察返回值可定位竞争分支。 */
 	@Override
 	public void start() {
 		final ReentrantLock lock = this.lock;
@@ -68,6 +71,7 @@ public class PostgreSQLHeartbeat extends DBHeartbeat {
 		}
 	}
 
+	/** {@code detector == null} 成立时直接返回 {@code null}，其余输入继续走后面的分支。 */
 	@Override
 	public String getLastActiveTime() {
 		PostgreSQLDetector detector = this.detector;
@@ -79,6 +83,7 @@ public class PostgreSQLHeartbeat extends DBHeartbeat {
 		return sdf.format(new Date(t));
 	}
 
+	/** {@code detector == null} 成立时直接返回 {@code -1L}，其余输入继续走后面的分支。 */
 	@Override
 	public long getTimeout() {
 		PostgreSQLDetector detector = this.detector;
@@ -88,6 +93,7 @@ public class PostgreSQLHeartbeat extends DBHeartbeat {
 		return detector.getHeartbeatTimeout();
 	}
 
+	/** 通过探测器发起 PostgreSQL 心跳。已有探测仍在运行时，检查它是否已退出或超时。 */
 	@Override
 	public void heartbeat() {
 		final ReentrantLock lock = this.lock;
@@ -123,10 +129,14 @@ public class PostgreSQLHeartbeat extends DBHeartbeat {
 		}
 	}
 
+	/** 在 PostgreSQLDetector.onResult 中读取 source，可从该调用定位这一状态的使用时机。 */
 	public PostgreSQLDataSource getSource() {
 		return source;
 	}
 
+	/**
+	 * 以 {@code result} 选择分支，本实现分别处理 {@code OK_STATUS}、{@code ERROR_STATUS}、{@code TIMEOUT_STATUS} 等取值。
+	 */
 	public void setResult(int result, PostgreSQLDetector detector, Object attr) {
 		this.isChecking.set(false);
 		switch (result) {
@@ -145,6 +155,7 @@ public class PostgreSQLHeartbeat extends DBHeartbeat {
 		}
 	}
 
+	/** 后续调用可在 PhysicalDBPool.next 中继续追踪。 */
 	private void switchSourceIfNeed(String reason) {
 		int switchType = source.getHostConfig().getSwitchType();
 		if (switchType == DataHostConfig.NOT_SWITCH_DS) {
@@ -207,6 +218,7 @@ public class PostgreSQLHeartbeat extends DBHeartbeat {
 		status = DBHeartbeat.TIMEOUT_STATUS;
 	}
 
+	/** 本方法的后续处理可从 PostgreSQLHeartbeat.heartbeat 继续跟踪。 */
 	private void setError(PostgreSQLDetector detector) {
 		// should continues check error status
 		if (			this.errorCount.incrementAndGet() < maxRetryCount) {
@@ -226,6 +238,9 @@ public class PostgreSQLHeartbeat extends DBHeartbeat {
 		}
 	}
 
+	/**
+	 * 以 {@code status} 选择分支，本实现分别处理 {@code DBHeartbeat.TIMEOUT_STATUS}、{@code DBHeartbeat.OK_STATUS} 等取值。
+	 */
 	private void setOk(PostgreSQLDetector detector) {
 		recorder.set(detector.getLasstReveivedQryTime() - detector.getLastSendQryTime());
 		switch (status) {

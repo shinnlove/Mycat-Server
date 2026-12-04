@@ -10,6 +10,7 @@ import java.io.RandomAccessFile;
 import java.nio.channels.FileChannel;
 
 /**
+ * 管理带版本的磁盘日志文件，在恢复和写检查点时选择可用版本。
  * Created by zhangchao on 2016/10/17.
  */
 public class VersionedFile {
@@ -28,6 +29,7 @@ public class VersionedFile {
 
 
     /**
+     * 构造时保留 baseDir、suffix、baseName，这些值随同一实例传给后续操作。
      * Creates a new instance based on the given name parameters.
      * The actual complete name(s) of the physical file(s) will be based on a version number
      * inserted in between, to identify versions.
@@ -53,10 +55,14 @@ public class VersionedFile {
         this.version = extractLastValidVersionNumberFromFileNames();
     }
 
+    /** 后续调用可在 VersionedFile.extractVersion 中继续追踪。 */
     private long extractLastValidVersionNumberFromFileNames() {
         long version = -1;
         File cd = new File ( getBaseDir() );
         String[] names = cd.list ( new FilenameFilter() {
+            /**
+             * 判断条件为 {@code (name.startsWith ( getBaseName() ) && name .endsWith ( getSuffix() ))}。
+             */
             public boolean accept ( File dir , String name )
             {
                 return (name.startsWith ( getBaseName() ) && name
@@ -122,6 +128,7 @@ public class VersionedFile {
     }
 
     /**
+     * {@code randomAccessFile != null} 成立时抛出 IllegalStateException，调用方从异常路径取得结果。
      * Opens the last valid version for reading.
      *
      * @return A stream to read the last valid contents
@@ -140,6 +147,7 @@ public class VersionedFile {
     }
 
     /**
+     * 后续调用可在 VersionedFile.openNewVersionForNioWriting 中继续追踪。
      * Opens a new version for writing to. Note that
      * this new version is tentative and cannot be read
      * by {@link #openLastValidVersionForReading()} until
@@ -157,6 +165,8 @@ public class VersionedFile {
     }
 
     /**
+     * 完成上述计算后以 {@code randomAccessFile.getChannel()} 作为此路径的返回值。
+     * 调用方见 FileSystemRepository.initChannelIfNecessary。
      * Opens a new version for writing to. Note that
      * this new version is tentative and cannot be read
      * by {@link #openLastValidVersionForReading()} until
@@ -178,6 +188,7 @@ public class VersionedFile {
         return randomAccessFile.getChannel();
     }
     /**
+     * {@code randomAccessFile == null} 成立时抛出 IllegalStateException，调用方从异常路径取得结果。
      * Discards the backup version (if any).
      * After calling this method, the newer version
      * produced after calling {@link #openNewVersionForWriting()}
@@ -201,6 +212,7 @@ public class VersionedFile {
     }
 
     /**
+     * 调用现场见 FileSystemRepository.closeOutput，可从那里追踪本次操作所处的流程。
      * Closes any open resources and resets the file for reading again.
      * @throws IOException If the output stream could not be closed.
      */

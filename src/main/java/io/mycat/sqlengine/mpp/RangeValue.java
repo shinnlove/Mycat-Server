@@ -1,5 +1,6 @@
 package io.mycat.sqlengine.mpp;
 
+/** 保存谓词的起止值，分片算法可利用该区间缩小需要访问的节点范围。 */
 public class RangeValue {
 	/*
 	 * 左值不包含 右值包含
@@ -29,6 +30,7 @@ public class RangeValue {
 		return hash;
 	}
 	
+	/** 对象相等性检查中，{@code this == obj} 成立时直接返回 {@code true}，其余输入继续走后面的分支。 */
 	@Override
 	public boolean equals(Object obj) {
 		if (this == obj) {

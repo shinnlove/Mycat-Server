@@ -16,6 +16,7 @@
  */
 package io.mycat.memory.unsafe.utils;
 
+/** 从 JavaUtils.byteStringAs 可以跟到这里的 convertFrom 调用。 */
 public enum ByteUnit {
   BYTE (1),
   KiB (1024L),
@@ -35,6 +36,9 @@ public enum ByteUnit {
   }
 
   // Convert the provided number (d) interpreted as this unit type to unit type (u).
+  /**
+   * 检测到 {@code Long.MAX_VALUE / ratio < d} 时抛出 IllegalArgumentException，该输入不会沿当前分支继续处理。
+   */
   public long convertTo(long d, ByteUnit u) {
     if (multiplier > u.multiplier) {
       long ratio = multiplier / u.multiplier;
@@ -50,6 +54,7 @@ public enum ByteUnit {
     }
   }
 
+  /** 完成上述计算后以 {@code d * multiplier} 作为此路径的返回值。 */
   public double toBytes(long d) {
     if (d < 0) {
       throw new IllegalArgumentException("Negative size value. Size must be positive: " + d);

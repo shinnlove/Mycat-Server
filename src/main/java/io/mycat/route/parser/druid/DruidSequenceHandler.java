@@ -17,6 +17,7 @@ import io.mycat.route.sequence.handler.*;
 import io.mycat.util.TimeUtil;
 
 /**
+ * 从 MyCATSequnceProcessor.executeSeq 可以跟到这里的 getExecuteSql 调用。
  * 使用Druid解析器实现对Sequence处理
  *
  * @author 兵临城下
@@ -37,6 +38,7 @@ public class DruidSequenceHandler {
 
     private final  Pattern pattern;
 
+    /** 根据系统配置选择实际的全局序列生成器。以后解析到序列表达式时可复用本次选好的实现。 */
     public DruidSequenceHandler(int seqHandlerType,String sequnceHandlerPattern) {
       this.pattern =  Pattern.compile(sequnceHandlerPattern, Pattern.CASE_INSENSITIVE);
         switch (seqHandlerType) {
@@ -72,6 +74,8 @@ public class DruidSequenceHandler {
     }
 
     /**
+     * 这段逻辑需要协调共享状态，进入和退出临界区的边界由同一把锁确定。
+     * 对应调用见 MyCATSequnceProcessor.executeSeq。
      * 根据原sql获取可执行的sql
      *
      * @param sql
@@ -122,6 +126,7 @@ public class DruidSequenceHandler {
 
 
     //just for test
+    /** {@code matcher.find()} 成立时直接返回 {@code matcher.group(2)}，其余输入继续走后面的分支。 */
     public String getTableName(String sql) {
         Matcher matcher = pattern.matcher(sql);
         if (matcher.find()) {

@@ -31,10 +31,12 @@ import io.mycat.manager.response.SwitchDataSource;
 import io.mycat.route.parser.ManagerParseSwitch;
 
 /**
+ * 从 ManagerQueryHandler.query 可以跟到这里的 handler 调用。
  * @author mycat
  */
 public final class SwitchHandler {
 
+    /** 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。 */
     public static void handler(String stmt, ManagerConnection c, int offset) {
         switch (ManagerParseSwitch.parse(stmt, offset)) {
         case DATASOURCE:

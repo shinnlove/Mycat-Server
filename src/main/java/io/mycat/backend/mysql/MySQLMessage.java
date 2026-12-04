@@ -31,6 +31,7 @@ import java.util.Arrays;
 import java.util.Calendar;
 
 /**
+ * 用移动读指针逐项解码 MySQL 字节流，供协议包读取小端整数、长度编码字符串等字段。
  * @author mycat
  */
 public class MySQLMessage {
@@ -67,18 +68,22 @@ public class MySQLMessage {
         this.position = i;
     }
 
+    /** 判断条件为 {@code length > position}。 */
     public boolean hasRemaining() {
         return length > position;
     }
 
+    /** 计算结果由 {@code data[i]} 确定。 */
     public byte read(int i) {
         return data[i];
     }
 
+    /** 计算结果由 {@code data[position++]} 确定。 */
     public byte read() {
         return data[position++];
     }
 
+    /** 以小端次序组合两个无符号字节，返回值使用更宽的 Java 整数类型。 */
     public int readUB2() {
         final byte[] b = this.data;
         int i = b[position++] & 0xff;
@@ -86,6 +91,7 @@ public class MySQLMessage {
         return i;
     }
 
+    /** 连续读三个小端字节并推进游标，常用于读取 MySQL 包头的载荷长度。 */
     public int readUB3() {
         final byte[] b = this.data;
         int i = b[position++] & 0xff;
@@ -94,6 +100,7 @@ public class MySQLMessage {
         return i;
     }
 
+    /** 在 ExecutePacket.read 中可查到这里的实参和返回后的处理。 */
     public long readUB4() {
         final byte[] b = this.data;
         long l = (long) (b[position++] & 0xff);
@@ -103,6 +110,7 @@ public class MySQLMessage {
         return l;
     }
 
+    /** 在 BindValueUtil.read 中可查到这里的实参和返回后的处理。 */
     public int readInt() {
         final byte[] b = this.data;
         int i = b[position++] & 0xff;
@@ -133,6 +141,7 @@ public class MySQLMessage {
         return Double.longBitsToDouble(readLong());
     }
 
+    /** 先解释第一个长度标识，再决定是否需要读取后续两、三或八字节。SQL NULL 在这种编码中有独立标识。 */
     public long readLength() {
         int length = data[position++] & 0xff;
         switch (length) {
@@ -149,6 +158,7 @@ public class MySQLMessage {
         }
     }
 
+    /** 复制时以 data 为来源、ab 为目标，区段由传入的偏移与长度确定。 */
     public byte[] readBytes() {
         if (position >= length) {
             return EMPTY_BYTES;
@@ -168,6 +178,7 @@ public class MySQLMessage {
         return ab;
     }
 
+    /** 复制时以 b 为来源、ab1 为目标，区段由传入的偏移与长度确定。 */
     public byte[] readBytesWithNull() {
         final byte[] b = this.data;
         if (position >= length) {
@@ -197,6 +208,7 @@ public class MySQLMessage {
         }
     }
     
+    /** 按长度编码读取字段，读指针会越过长度前缀。后续字段从更新后的位置解析。 */
     public int getRowLength(int fileldCount) {
     	int size = 0;
     	int bak_position = position;
@@ -215,6 +227,7 @@ public class MySQLMessage {
     	return size;
     }
     
+    /** 按长度编码读取字段，读指针会越过长度前缀。后续字段从更新后的位置解析。 对应调用见 OkPacket.read。 */
     public byte[] readBytesWithLength() {
         int length = (int) readLength();
         if(length==NULL_LENGTH)
@@ -231,6 +244,7 @@ public class MySQLMessage {
         return ab;
     }
 
+    /** {@code position >= length} 成立时直接返回 {@code null}，其余输入继续走后面的分支。 */
     public String readString() {
         if (position >= length) {
             return null;
@@ -250,6 +264,7 @@ public class MySQLMessage {
         return s;
     }
 
+    /** 从当前读偏移扫描到零字节终止符，将之前的字节按约定字符集解码，并把下一次读取的位置移到终止符之后。 */
     public String readStringWithNull() {
         final byte[] b = this.data;
         if (position >= length) {
@@ -277,6 +292,7 @@ public class MySQLMessage {
         }
     }
 
+    /** 从当前读偏移扫描到零字节终止符，将之前的字节按约定字符集解码，并把下一次读取的位置移到终止符之后。 */
     public String readStringWithNull(String charset) throws UnsupportedEncodingException {
         final byte[] b = this.data;
         if (position >= length) {
@@ -324,6 +340,7 @@ public class MySQLMessage {
         return s;
     }
 
+    /** 把本次操作得到的数据封装为新的 Time 返回给调用方。 */
     public java.sql.Time readTime() {
         move(6);
         int hour = read();
@@ -334,6 +351,7 @@ public class MySQLMessage {
         return new Time(cal.getTimeInMillis());
     }
 
+    /** 先按包内长度判断日期时间包含哪些分量，再依次取年、月、日及可选的时分秒与小数秒。 */
     public java.util.Date readDate() {
         byte length = read();
         int year = readUB2();
@@ -356,6 +374,7 @@ public class MySQLMessage {
         }
     }
 
+    /** 后续调用可在 MySQLMessage.readStringWithLength 中继续追踪。 */
     public BigDecimal readBigDecimal() {
         String src = readStringWithLength();
         return src == null ? null : new BigDecimal(src);

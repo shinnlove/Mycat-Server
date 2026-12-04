@@ -21,9 +21,11 @@ import java.nio.file.StandardOpenOption;
 import java.util.Map;
 
 /**
+ * 接收 ZooKeeper 中的配置变化。监听的路径和回调决定哪些配置项会被同步。
  * Created by magicdoom on 2016/10/27.
  */
 public class RuleDataPathChildrenCacheListener implements PathChildrenCacheListener {
+    /** 后续调用可在 RuleDataPathChildrenCacheListener.add 中继续追踪。 */
     @Override
     public void childEvent(CuratorFramework client, PathChildrenCacheEvent event) throws Exception {
         ChildData data = event.getData();
@@ -46,6 +48,7 @@ public class RuleDataPathChildrenCacheListener implements PathChildrenCacheListe
     }
 
 
+    /** 从表规则取回启动时绑定的算法实例，计算的是表内节点位置。 */
     private void reloadRuleData(String name) {
         String tableName = name.substring(name.lastIndexOf("_") + 1, name.indexOf("."));
         String ruleName = name.substring(0, name.indexOf("."));
@@ -61,6 +64,7 @@ public class RuleDataPathChildrenCacheListener implements PathChildrenCacheListe
         }
     }
 
+    /** 后续调用可在 RuleDataPathChildrenCacheListener.reloadRuleData 中继续追踪。 */
     private void add(String name, byte[] data) throws IOException {
         Path ruledataPath = Paths.get(SystemConfig.getHomePath(), "conf", "ruledata");
         if (!Files.exists(ruledataPath)) {

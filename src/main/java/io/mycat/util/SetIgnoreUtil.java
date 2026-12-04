@@ -6,6 +6,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
+ * 从 CharacterSet.multiSetResponse 可以跟到这里的 isIgnoreStmt 调用。
  * 忽略部分SET 指令
  * 
  * 实际使用中PHP用户经常会操作多个SET指令组成一个Stmt , 所以该指令检测功能独立出来
@@ -32,6 +33,7 @@ public class SetIgnoreUtil {
         }
 	}
 	
+	/** 在 CharacterSet.multiSetResponse 中可查到这里的实参和返回后的处理。 */
 	public static boolean isIgnoreStmt(String stmt) {
 		boolean ignore = false;
         Matcher matcherIgnore;

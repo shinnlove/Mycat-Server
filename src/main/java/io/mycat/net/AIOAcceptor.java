@@ -40,6 +40,7 @@ import io.mycat.MycatServer;
 import io.mycat.net.factory.FrontendConnectionFactory;
 
 /**
+ * 从 MycatServer.startup 可以跟到这里的构造过程。
  * @author mycat
  */
 public final class AIOAcceptor implements SocketAcceptor,
@@ -54,6 +55,7 @@ public final class AIOAcceptor implements SocketAcceptor,
 	private long acceptCount;
 	private final String name;
 
+	/** 构造时保留 name、port、factory，这些值随同一实例传给后续操作。 */
 	public AIOAcceptor(String name, String ip, int port, int backlog,
 			FrontendConnectionFactory factory, AsynchronousChannelGroup group)
 			throws IOException {
@@ -84,6 +86,7 @@ public final class AIOAcceptor implements SocketAcceptor,
 		return acceptCount;
 	}
 
+	/** 后续调用可在 MycatServer.nextProcessor 中继续追踪。 */
 	private void accept(NetworkChannel channel, Long id) {
 		try {
 			FrontendConnection c = factory.make(channel);
@@ -108,6 +111,7 @@ public final class AIOAcceptor implements SocketAcceptor,
 
 	}
 
+	/** 后续调用可在 AIOAcceptor.accept 中继续追踪。 */
 	@Override
 	public void completed(AsynchronousSocketChannel result, Long id) {
 		accept(result, id);
@@ -116,6 +120,7 @@ public final class AIOAcceptor implements SocketAcceptor,
 
 	}
 
+	/** 后续调用可在 AIOAcceptor.pendingAccept 中继续追踪。 */
 	@Override
 	public void failed(Throwable exc, Long id) {
 		LOGGER.info("acception connect failed:" + exc);
@@ -124,6 +129,7 @@ public final class AIOAcceptor implements SocketAcceptor,
 
 	}
 
+	/** {@code channel == null} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。 */
 	private static void closeChannel(NetworkChannel channel) {
 		if (channel == null) {
 			return;

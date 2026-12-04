@@ -25,6 +25,7 @@ import io.mycat.memory.unsafe.Platform;
  */
 public class UnsafeMemoryAllocator implements MemoryAllocator {
 
+  /** 把本次操作得到的数据封装为新的 MemoryBlock 返回给调用方。 */
   @Override
   public MemoryBlock allocate(long size) throws OutOfMemoryError {
     long address = Platform.allocateMemory(size);

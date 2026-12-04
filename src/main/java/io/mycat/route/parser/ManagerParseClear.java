@@ -26,6 +26,7 @@ package io.mycat.route.parser;
 import io.mycat.route.parser.util.ParseUtil;
 
 /**
+ * 识别管理协议中的 CLEAR 命令分支及关键字边界，将整型分类结果交给对应命令处理器。
  * @author mycat
  */
 public class ManagerParseClear {
@@ -34,6 +35,7 @@ public class ManagerParseClear {
     public static final int SLOW_SCHEMA = 1;
     public static final int SLOW_DATANODE = 2;
 
+    /** 后续调用可在 ParseUtil.comment 中继续追踪。 */
     public static int parse(String stmt, int offset) {
         int i = offset;
         for (; i < stmt.length(); i++) {
@@ -54,6 +56,7 @@ public class ManagerParseClear {
     }
 
     // CLEAR @@SLOW
+    /** 后续调用可在 ManagerParseClear.clear2WhereCheck 中继续追踪。 */
     static int clear2Check(String stmt, int offset) {
         if (stmt.length() > ++offset && stmt.charAt(offset) == '@'
                 &&stmt.length() > offset + "SLOW ".length()) {
@@ -81,6 +84,7 @@ public class ManagerParseClear {
     }
 
     // CLEAR @@SLOW WHERE
+    /** 后续调用可在 ManagerParseClear.clear2DCheck 中继续追踪。 */
     static int clear2WhereCheck(String stmt, int offset) {
         if (stmt.length() > offset + "HERE ".length()) {
             char c1 = stmt.charAt(++offset);
@@ -110,6 +114,7 @@ public class ManagerParseClear {
     }
 
     // CLEAR @@SLOW WHERE DATANODE = XXXXXX
+    /** 从传入的字符偏移识别命令子句，命中时按 ATANODE、SLOW_DATANODE 等分类值向上层分派。 */
     static int clear2DCheck(String stmt, int offset) {
         if (stmt.length() > offset + "ATANODE".length()) {
             char c1 = stmt.charAt(++offset);
@@ -146,6 +151,7 @@ public class ManagerParseClear {
     }
 
     // CLEAR @@SLOW WHERE SCHEMA = XXXXXX
+    /** 从传入的字符偏移识别命令子句，命中时按 CHEMA、SLOW_SCHEMA 等分类值向上层分派。 */
     static int clear2SCheck(String stmt, int offset) {
         if (stmt.length() > offset + "CHEMA".length()) {
             char c1 = stmt.charAt(++offset);

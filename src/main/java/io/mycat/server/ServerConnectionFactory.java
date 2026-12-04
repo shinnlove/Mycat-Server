@@ -35,10 +35,13 @@ import io.mycat.server.handler.ServerLoadDataInfileHandler;
 import io.mycat.server.handler.ServerPrepareHandler;
 
 /**
+ * 业务端口接受连接时注入 ServerQueryHandler 并关联 NonBlockingSession。
+ * 之后的路由、事务和后端连接复用都能追溯至同一前端连接。
  * @author mycat
  */
 public class ServerConnectionFactory extends FrontendConnectionFactory {
 
+    /** 给新接入的业务连接装配查询、预编译和导入处理器，最后为它建立独立的 NonBlockingSession。 */
     @Override
     protected FrontendConnection getConnection(NetworkChannel channel) throws IOException {
         SystemConfig sys = MycatServer.getInstance().getConfig().getSystem();

@@ -53,6 +53,7 @@ public abstract class IncrSequenceHandler implements SequenceHandler {
 
 	public abstract Boolean fetchNextPeriod(String prefixName);
 
+	/** {@code null == paraMap} 成立时抛出 RuntimeException，调用方从异常路径取得结果。 */
 	@Override
 	public long nextId(String prefixName) {
 		Map<String, String> paraMap = this.getParaValMap(prefixName);

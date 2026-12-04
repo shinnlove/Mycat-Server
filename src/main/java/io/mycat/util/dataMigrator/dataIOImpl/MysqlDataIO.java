@@ -17,6 +17,7 @@ import io.mycat.util.dataMigrator.TableMigrateInfo;
 import io.mycat.util.exception.DataMigratorException;
 
 /**
+ * 从 DataIOFactory.createDataIO 可以跟到这里的构造过程。
  * mysql导入导出实现类
  * @author haonan108
  *
@@ -46,6 +47,7 @@ public class MysqlDataIO implements DataIO{
         }
     }
 
+	/** 输入按行读取，本方法负责解释单行内容以及决定何时结束本轮读取。 */
 	@Override
 	public void importData(TableMigrateInfo table,DataNode dn,String tableName, File file) throws IOException, InterruptedException {
 		String ip = dn.getIp();

@@ -1,6 +1,7 @@
 package io.mycat.config.loader.console;
 
 /**
+ * 从 ZookeeperProcessListen.watchToParse 可以跟到这里的 getKey 调用。
  * 专门用来操作zookeeper路径的文件信息
 * 源文件名：ZkPath.java
 * 文件版本：1.0.0
@@ -207,6 +208,7 @@ public enum ZookeeperPath {
         this.key = key;
     }
 
+    /** 在 ZookeeperProcessListen.watchToParse 中读取 key，可从该调用定位这一状态的使用时机。 */
     public String getKey() {
         return key;
     }

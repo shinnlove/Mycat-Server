@@ -55,6 +55,7 @@ import io.mycat.net.mysql.RowDataPacket;
 import io.mycat.util.StringUtil;
 
 /**
+ * 从 ManagerQueryHandler.query 可以跟到这里的 handle 调用。
  * Mycat conf file related Handler
  * 
  * @author wuzh
@@ -79,6 +80,7 @@ public final class ConfFileHandler {
 		eof.packetId = ++packetId;
 	}
 
+	/** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
 	public static void handle( String stmt,ManagerConnection c) {
 		ByteBuffer buffer = c.allocate();
 
@@ -129,6 +131,7 @@ public final class ConfFileHandler {
 		c.write(buffer);
 	}
 
+	/** 配置或映射文件经类加载器资源路径寻找，排查缺文件时应核对运行时 classpath。 */
 	private static void checkXMLFile(String xmlFileName, byte[] data)
 			throws ParserConfigurationException, SAXException, IOException {
 		InputStream dtdStream = new ByteArrayInputStream(new byte[0]);
@@ -157,6 +160,7 @@ public final class ConfFileHandler {
 	}
 
 	/**
+	 * 完成上述计算后以 {@code outStream.toByteArray()} 作为此路径的返回值。
 	 * 以字节为单位读取文件，常用于读二进制文件，如图片、声音、影像等文件。
 	 */
 	private static byte[] readFileByBytes(File fileName) {
@@ -184,6 +188,7 @@ public final class ConfFileHandler {
 		return outStream.toByteArray();
 	}
 
+	/** 后续调用可在 ConfFileHandler.checkXMLFile 中继续追踪。 */
 	private static PackageBufINf upLoadConfigFile(ManagerConnection c,
 			ByteBuffer buffer, byte packetId, String fileName, String content) {
 		LOGGER.info("Upload Daas Config file " + fileName + " ,content:"
@@ -247,6 +252,7 @@ public final class ConfFileHandler {
 		}
 	}
 
+	/** 后续调用可在 StringUtil.encode 中继续追踪。 */
 	private static PackageBufINf showInfo(ManagerConnection c,
 			ByteBuffer buffer, byte packetId, String string) {
 		PackageBufINf bufINf = new PackageBufINf();
@@ -259,6 +265,7 @@ public final class ConfFileHandler {
 		return bufINf;
 	}
 
+	/** 输入按行读取，本方法负责解释单行内容以及决定何时结束本轮读取。 */
 	private static PackageBufINf showConfigFile(ManagerConnection c,
 			ByteBuffer buffer, byte packetId, String fileName) {
 		File file = new File(SystemConfig.getHomePath(), "conf"
@@ -302,6 +309,7 @@ public final class ConfFileHandler {
 		return bufINf;
 	}
 
+	/** 列出安装目录中配置文件的名称和修改时间，把文件视图编码成管理端可读取的行。 */
 	private static PackageBufINf listConfigFiles(ManagerConnection c,
 			ByteBuffer buffer, byte packetId) {
 		PackageBufINf bufINf = new PackageBufINf();

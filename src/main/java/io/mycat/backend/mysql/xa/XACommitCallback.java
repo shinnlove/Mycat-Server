@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import java.util.Map;
 
 /**
+ * 从 MycatServer.performXARecoveryLog 可以跟到这里的构造过程。
  * Created by zhangwy on 2018/12/16.
  */
 public class XACommitCallback implements SQLQueryResultListener<SQLQueryResult<Map<String, String>>> {
@@ -24,6 +25,7 @@ public class XACommitCallback implements SQLQueryResultListener<SQLQueryResult<M
         this.participantLogEntry = participantLogEntry;
     }
 
+    /** 恢复时接收 XA COMMIT 执行结果，成功后修改相应参与者状态，将尚未完成的分支留给后续处理。 */
     public void onResult(SQLQueryResult<Map<String, String>> result) {
         //		SQLQueryResult<Map<String, String>> queryRestl=new SQLQueryResult<Map<String, String>>(this.result,!failed, dataNode,errorMsg);
         if (result.isSuccess()) {

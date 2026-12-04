@@ -11,6 +11,7 @@ import org.bson.BasicBSONObject;
 import org.bson.types.BasicBSONList;
 import com.sequoiadb.base.DBCursor;
 
+/** 从 SequoiaSQLParser.query 可以跟到这里的构造过程。 */
 public class SequoiaData {
 	
    private DBCursor cursor;
@@ -26,19 +27,23 @@ public class SequoiaData {
 	 this.cursor=null;
    }
    
+   /** 在 SequoiaResultSet 的构造器 中读取 count，可从该调用定位这一状态的使用时机。 */
    public long getCount() {
 	  return this.count;
    } 
    
    
+   /** SequoiaSQLParser.query 会在此写入 count，随后按当前对象的生命周期保存。 */
    public void setCount(long count)  {
 	  this.count=count;		
    } 
    
+   /** 在 SequoiaResultSet 的构造器 中读取 table，可从该调用定位这一状态的使用时机。 */
    public String getTable() {
 	  return this.table;
    }   
    
+   /** SequoiaSQLParser.query 会在此写入 table，随后按当前对象的生命周期保存。 */
    public void setTable(String table)  {
 	  this.table=table;		
    } 
@@ -69,6 +74,10 @@ public class SequoiaData {
 	  }
    } 
 
+   /**
+    * {@code ob instanceof Integer} 成立时直接返回 {@code Types.INTEGER}，其余输入继续走后面的分支。
+    * 调用处见 SequoiaResultSet.SetFieldType。
+    */
    public static int getObjectToType(Object ob){
 		if (ob instanceof Integer) {
 			return Types.INTEGER;
@@ -112,14 +121,17 @@ public class SequoiaData {
 	   map.put(field, ftype);
    } 
    
+   /** 在 SequoiaResultSet 的构造器 中读取 map，可从该调用定位这一状态的使用时机。 */
    public HashMap<String,Integer> getFields()  {
 	   return this.map;
    } 
    
+   /** 在 SequoiaResultSet 的构造器 中读取 type，可从该调用定位这一状态的使用时机。 */
    public boolean getType() {
 	  return this.type;
    }  
    
+   /** 在 SequoiaResultSet 的构造器 中读取 cursor，可从该调用定位这一状态的使用时机。 */
    public DBCursor getCursor() {
 	  return this.cursor;
    }  

@@ -17,6 +17,7 @@ import io.mycat.statistic.stat.TableStatAnalyzer;
 import io.mycat.util.LongUtil;
 import io.mycat.util.StringUtil;
 
+/** 管理端口查询响应的列布局由本类定义。返回字段包括 ID、TABLE、R、W、R% 等，行数据按相同次序编码。 */
 public class ShowSQLSumTable {
 	
 	private static DecimalFormat decimalFormat = new DecimalFormat("0.00");
@@ -57,6 +58,7 @@ public class ShowSQLSumTable {
         eof.packetId = ++packetId;
     }
 
+    /** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
     public static void execute(ManagerConnection c, boolean isClear) {
         ByteBuffer buffer = c.allocate();
 
@@ -105,6 +107,7 @@ public class ShowSQLSumTable {
         c.write(buffer);
     }
 
+    /** 按结果头中 ID、TABLE、R 等字段的原有顺序组装行值。字段定义与行值需要按位置对应。 */
     private static RowDataPacket getRow(TableStat tableStat, long idx, String charset) {
         RowDataPacket row = new RowDataPacket(FIELD_COUNT);
         row.add(LongUtil.toBytes(idx));

@@ -26,6 +26,7 @@ import java.io.File;
 import java.io.IOException;
 
 /**
+ * 从 BytesToBytesMap.spill 可以跟到这里的构造过程。
  * Spills a list of sorted records to disk. Spill files have the following format:
  *
  *   [# of records (int)] [[len (int)][prefix (long)][data (bytes)]...]
@@ -46,6 +47,7 @@ public final class UnsafeSorterSpillWriter {
   private DataNodeFileManager diskBlockManager;
   private int numRecordsSpilled = 0;
 
+  /** 后续调用可在 DataNodeFileManager.createTempLocalBlock 中继续追踪。 */
   public UnsafeSorterSpillWriter(
       DataNodeDiskManager blockManager,
       int fileBufferSize,
@@ -87,6 +89,7 @@ public final class UnsafeSorterSpillWriter {
   }
 
   /**
+   * 直接在源和目标内存区域之间搬运字节。长度与偏移决定本次读写的边界。 对应调用见 BytesToBytesMap.spill。
    * Write a record to a spill file.
    *
    * @param baseObject the base object / memory page containing the record
@@ -183,16 +186,19 @@ public final class UnsafeSorterSpillWriter {
     writer.recordWritten();
   }
 
+  /** 后续调用可在 DiskRowWriter.commitAndClose 中继续追踪。 */
   public void close() throws IOException {
     writer.commitAndClose();
     writer = null;
     writeBuffer = null;
   }
 
+  /** 在 BytesToBytesMap.advanceToNextPage 中读取 file，可从该调用定位这一状态的使用时机。 */
   public File getFile() {
     return file;
   }
 
+  /** 每次调用都构造新的 UnsafeSorterSpillReader，返回对象的生命周期由接收方管理。 */
   public UnsafeSorterSpillReader getReader(SerializerManager serializerManager) throws IOException {
     return new UnsafeSorterSpillReader(serializerManager, file, conId);
   }

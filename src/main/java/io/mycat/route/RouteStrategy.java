@@ -8,6 +8,7 @@ import io.mycat.config.model.SystemConfig;
 import io.mycat.server.ServerConnection;
 
 /**
+ * 从 RouteService.route 可以跟到这里的 route 调用。
  * 路由策略接口
  * @author wang.dw
  *

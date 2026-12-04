@@ -24,11 +24,13 @@
 package io.mycat.net.mysql;
 
 /**
+ * 客户端结束会话的 COM_QUIT 命令。
  * @author mycat
  */
 public class QuitPacket extends MySQLPacket {
     public static final byte[] QUIT = new byte[] { 1, 0, 0, 0, 1 };
 
+    /** 计算该报文有效载荷的长度，供写包时填写包头或预留缓冲。包头字节需按调用方约定另行处理。 */
     @Override
     public int calcPacketSize() {
         return 1;

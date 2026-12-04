@@ -74,6 +74,9 @@ import io.mycat.server.ServerConnection;
 import io.mycat.server.parser.ServerParse;
 import io.mycat.server.util.SchemaUtil;
 
+/**
+ * 在语法树上判定可直接路由、需中间结果的子查询和特定跨库关联。分片条件的提取与最终后端连接选择分属不同阶段。
+ */
 public class DruidMycatRouteStrategy extends AbstractRouteStrategy {
 
 	public static final Logger LOGGER = LoggerFactory.getLogger(DruidMycatRouteStrategy.class);
@@ -88,6 +91,7 @@ public class DruidMycatRouteStrategy extends AbstractRouteStrategy {
 		middlerResultHandler.put(SQLAllExpr.class, new SQLAllResultHandler());
 	}
 
+	/** 后续调用可在 DruidMycatRouteStrategy.routeNormalSqlWithAST0 中继续追踪。 */
 	@Override
 	public RouteResultset routeNormalSqlWithAST(SchemaConfig schema, String stmt, RouteResultset rrs, String charset,
 			LayerCachePool cachePool, int sqlType, ServerConnection sc) throws SQLNonTransientException {
@@ -101,6 +105,10 @@ public class DruidMycatRouteStrategy extends AbstractRouteStrategy {
 		}
 	}
 
+	/**
+	 * 把 SQL 解析成语句对象，创建对应 DruidParser 并读取其上下文。
+	 * 再检查参与表的规则和节点集合，以决定同节点执行或特殊的跨库路径。
+	 */
 	private RouteResultset routeNormalSqlWithAST0(SchemaConfig schema, String stmt, RouteResultset rrs, String charset,
 			LayerCachePool cachePool, int sqlType, ServerConnection sc) throws SQLNonTransientException {
 
@@ -152,6 +160,7 @@ public class DruidMycatRouteStrategy extends AbstractRouteStrategy {
 		 */
 		checkUnSupportedStatement(statement);
 
+		// 按实际语句类型选子解析器。跟踪普通查询应继续进入 DruidSelectParser。
 		DruidParser druidParser = DruidParserFactory.create(schema, statement, visitor);
 		druidParser.parser(schema, rrs, statement, stmt,cachePool,visitor);
 		DruidShardingParseInfo ctx=  druidParser.getCtx() ;
@@ -264,6 +273,7 @@ public class DruidMycatRouteStrategy extends AbstractRouteStrategy {
 	}
 
 	// 批量update,delete路由方法
+	/** 回填逐节点执行计划，之后可在 RouteResultset.nodes 查看该分支产生的目标。 */
 	private RouteResultset routeMultiSqlWithAST(SchemaConfig schema, String stmt, RouteResultset rrs, String charset,
 			LayerCachePool cachePool, int sqlType, ServerConnection sc) throws SQLNonTransientException {
 		List<RouteResultsetNode> allNodes = new ArrayList<>(64);
@@ -335,12 +345,14 @@ public class DruidMycatRouteStrategy extends AbstractRouteStrategy {
 		return false;
 	}
 
+	/** 先执行内层查询，把返回值交给相应表达式处理器重建外层 SQL，再继续执行外层语句。 */
 	private RouteResultset middlerResultRoute(final SchemaConfig schema,final String charset,final SQLSelect sqlselect,
 			final int sqlType,final SQLStatement statement,final ServerConnection sc){
 
 		final String middlesql = SQLUtils.toMySqlString(sqlselect);
 
 		MiddlerResultHandler<String> middlerResultHandler =  new MiddlerQueryResultHandler<>(new SecondHandler() {
+			/** 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。 */
 			@Override
 			public void doExecute(List param) {
 				sc.getSession2().setMiddlerResultHandler(null);
@@ -440,6 +452,8 @@ public class DruidMycatRouteStrategy extends AbstractRouteStrategy {
 	}
 
 	/**
+	 * 先调用语句解析器的 changeSql，它可能已经算完节点。
+	 * 其余情况按 RouteCalculateUnit 枚举候选，并将不同条件分支产生的节点去重。
 	 *  直接结果路由
 	 * @param rrs
 	 * @param ctx
@@ -454,6 +468,7 @@ public class DruidMycatRouteStrategy extends AbstractRouteStrategy {
 			DruidParser druidParser,SQLStatement statement,LayerCachePool cachePool) throws SQLNonTransientException{
 
 		//改写sql：如insert语句主键自增长, 在直接结果路由的情况下,进行sql 改写处理
+		// SELECT 在改写分页前会先尝试计算节点。返回后要检查 finishedRoute。
 		druidParser.changeSql(schema, rrs, statement,cachePool);
 
 		/**
@@ -529,6 +544,7 @@ public class DruidMycatRouteStrategy extends AbstractRouteStrategy {
 		return from2;
 	}
 
+	/** 同一个 dataNode 内的物理子表也需要改写 SQL 中的表名。节点选定后再基于 AST 替换表来源。 */
 	private RouteResultset routeDisTable(SQLStatement statement, RouteResultset rrs) throws SQLSyntaxErrorException{
 		SQLTableSource tableSource = null;
 		if(statement instanceof SQLInsertStatement) {
@@ -607,6 +623,7 @@ public class DruidMycatRouteStrategy extends AbstractRouteStrategy {
 	}
 
 	/**
+	 * 匹配单节点条件的分支直接构造一份节点命令，后续会话可使用单节点处理器。
 	 * 分析 SHOW SQL
 	 */
 	@Override
@@ -783,6 +800,7 @@ public class DruidMycatRouteStrategy extends AbstractRouteStrategy {
 //
 //	}
 
+	/** 后续调用可在 DruidMycatRouteStrategy.analyseShowSQL 中继续追踪。 */
 	public RouteResultset routeSystemInfo(SchemaConfig schema, int sqlType,
 			String stmt, RouteResultset rrs) throws SQLSyntaxErrorException {
 		switch(sqlType){
@@ -803,6 +821,7 @@ public class DruidMycatRouteStrategy extends AbstractRouteStrategy {
 	}
 
 	/**
+	 * 后续调用可在 RouterUtil.routeForTableMeta 中继续追踪。
 	 * 对Desc语句进行分析 返回数据路由集合
 	 * 	 *
 	 * @param schema   				数据库名

@@ -21,6 +21,7 @@ package io.mycat.memory.unsafe.hash;
 import io.mycat.memory.unsafe.Platform;
 
 /**
+ * 从 UnsafeFixedWidthAggregationMap.put 可以跟到这里的 hashUnsafeWords 调用。
  * 32-bit Murmur3 hasher.  This is based on Guava's Murmur3_32HashFunction.
  */
 public final class Murmur3_x86_32 {
@@ -42,6 +43,7 @@ public final class Murmur3_x86_32 {
     return hashInt(input, seed);
   }
 
+  /** 后续调用可在 Murmur3_x86_32.mixK1 中继续追踪。 */
   public static int hashInt(int input, int seed) {
     int k1 = mixK1(input);
     int h1 = mixH1(seed, k1);
@@ -53,6 +55,7 @@ public final class Murmur3_x86_32 {
     return hashUnsafeWords(base, offset, lengthInBytes, seed);
   }
 
+  /** 后续调用可在 Murmur3_x86_32.hashBytesByInt 中继续追踪。 */
   public static int hashUnsafeWords(Object base, long offset, int lengthInBytes, int seed) {
     // This is based on Guava's `Murmur32_Hasher.processRemaining(ByteBuffer)` method.
     assert (lengthInBytes % 8 == 0): "lengthInBytes must be a multiple of 8 (word-aligned)";

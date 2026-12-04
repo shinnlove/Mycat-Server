@@ -20,6 +20,10 @@ import io.mycat.config.model.DataHostConfig;
 import io.mycat.net.NIOConnector;
 import io.mycat.net.NIOProcessor;
 
+/**
+ * 默认 schema.xml 声明 dbDriver 为 jdbc，因而这个数据源是默认示例真正采用的实现。
+ * 物理 JDBC 连接由 DruidDataSource 提供。
+ */
 public class JDBCDatasource extends PhysicalDatasource {
 
 	private DruidDataSource dataSource;
@@ -45,6 +49,7 @@ public class JDBCDatasource extends PhysicalDatasource {
 		}
 	}
 	
+	/** 在 ConfigInitializer.createDataSource 中可查到这里的实参和返回后的处理。 */
 	public JDBCDatasource(DBHostConfig config, DataHostConfig hostConfig, boolean isReadNode) {
 		super(config, hostConfig, isReadNode);
 		DBHostConfig curConfig = getConfig();
@@ -66,6 +71,7 @@ public class JDBCDatasource extends PhysicalDatasource {
 		return new JDBCHeartbeat(this);
 	}
 
+	/** 后续调用可在 MycatServer.nextProcessor 中继续追踪。 */
 	@Override
 	public void createNewConnection(ResponseHandler handler,String schema) throws IOException {
 		DBHostConfig cfg = getConfig();
@@ -87,6 +93,7 @@ public class JDBCDatasource extends PhysicalDatasource {
 			// c.setIdleTimeout(pool.getConfig().getIdleTimeout());
 			c.setCon(con);
 			// notify handler
+			// 通过与原生驱动相同的回调交回连接，单节点和多节点执行器都从这里接续。
 			handler.connectionAcquired(c);
 		} catch (Exception e) {
 			handler.connectionError(e, c);
@@ -121,6 +128,7 @@ public class JDBCDatasource extends PhysicalDatasource {
 		return isConnected;
 	}
 
+    /** 在 JDBCHeartbeat.heartbeat 中可查到这里的实参和返回后的处理。 */
     Connection getConnection() throws SQLException {
         DBHostConfig cfg = getConfig();
 		Connection connection = DriverManager.getConnection(cfg.getUrl(), cfg.getUser(), cfg.getPassword());

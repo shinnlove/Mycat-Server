@@ -34,6 +34,7 @@ import javax.annotation.Nullable;
 import java.io.IOException;
 
 /**
+ * 从 UnsafeFixedWidthAggregationMap.destructAndCreateExternalSorter 可以跟到这里的构造过程。
  * A class for performing external sorting on key-value records. Both key and value are UnsafeRows.
  *
  * Note that this class allows optionally passing in a {@link io.mycat.memory.unsafe.map.BytesToBytesMap} directly in order
@@ -56,6 +57,7 @@ public final class UnsafeKVExternalSorter {
     this(keySchema, valueSchema, blockManager, serializerManager, pageSizeBytes, null);
   }
 
+  /** 构造时保留 keySchema、valueSchema，这些值随同一实例传给后续操作。 */
   public UnsafeKVExternalSorter(
       StructType keySchema,
       StructType valueSchema,
@@ -83,6 +85,7 @@ public final class UnsafeKVExternalSorter {
        *
        */
     BaseOrdering ordering = new BaseOrdering(){
+      /** 排序或比较以 {@code 1} 的结果决定先后。返回零表示在本比较规则下相等。 */
       @Override
       public int compare(@Nullable UnsafeRow unsafeRow, @Nullable UnsafeRow t1) {
         return 1;
@@ -155,6 +158,7 @@ public final class UnsafeKVExternalSorter {
   }
 
   /**
+   * 后续调用可在 UnsafeExternalSorter.insertKVRecord 中继续追踪。
    * Inserts a key-value record into the sorter. If the sorter no longer has enough memory to hold
    * the record, the sorter sorts the existing records in-memory, writes them out as partially
    * sorted runs, and then reallocates memory to hold the new record.
@@ -176,6 +180,7 @@ public final class UnsafeKVExternalSorter {
   }
 
   /**
+   * 把本次操作得到的数据封装为新的 KVSorterIterator 返回给调用方。
    * Returns a sorted iterator. It is the caller's responsibility to call `cleanupResources()`
    * after consuming this iterator.
    */
@@ -209,6 +214,7 @@ public final class UnsafeKVExternalSorter {
   }
 
   /**
+   * 后续调用可在 UnsafeExternalSorter.closeCurrentPage 中继续追踪。
    * Marks the current page as no-more-space-available, and as a result, either allocate a
    * new page or spill when we see the next record.
    */
@@ -237,6 +243,10 @@ public final class UnsafeKVExternalSorter {
       this.ordering = ordering;
     }
 
+    /**
+     * 排序或比较以 {@code ordering.compare(row1, row2)} 的结果决定先后。
+     * 返回零表示在本比较规则下相等。
+     */
     @Override
     public int compare(Object baseObj1, long baseOff1, Object baseObj2, long baseOff2) {
       // Note that since ordering doesn't need the total length of the record, we just pass -1
@@ -256,6 +266,7 @@ public final class UnsafeKVExternalSorter {
       this.underlying = underlying;
     }
 
+    /** 后续调用可在 UnsafeRow.pointTo 中继续追踪。 */
     @Override
     public boolean next() throws IOException {
       try {

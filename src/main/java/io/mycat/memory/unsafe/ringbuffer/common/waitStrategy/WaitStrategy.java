@@ -6,6 +6,7 @@ import io.mycat.memory.unsafe.ringbuffer.exception.AlertException;
 import io.mycat.memory.unsafe.ringbuffer.exception.TimeoutException;
 
 /**
+ * 从 MultiProducerSequencer.next 可以跟到这里的 signalAllWhenBlocking 调用。
  * @author lmax.Disruptor
  * @version 3.3.5
  * @date 2016/7/24

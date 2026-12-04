@@ -24,6 +24,7 @@
 package io.mycat.route.sequence.handler;
 
 /**
+ * 从 BatchInsertSequence.route 可以跟到这里的 nextId 调用。
  * 
  * @author <a href="http://www.micmiu.com">Michael</a>
  * @time Create on 2013-12-20 下午3:35:53

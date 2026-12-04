@@ -32,11 +32,13 @@ import io.mycat.net.mysql.FieldPacket;
 import io.mycat.net.mysql.ResultSetHeaderPacket;
 
 /**
+ * 创建结果头、字段等常用协议对象，本地回答的管理或会话命令也依赖这些对象组装结果。
  * @author mycat
  */
 public class PacketUtil {
     private static final String CODE_PAGE_1252 = "Cp1252";
 
+    /** 在 ExplainHandler.handle 中可查到这里的实参和返回后的处理。 */
     public static final ResultSetHeaderPacket getHeader(int fieldCount) {
         ResultSetHeaderPacket packet = new ResultSetHeaderPacket();
         packet.packetId = 1;
@@ -44,6 +46,7 @@ public class PacketUtil {
         return packet;
     }
 
+    /** {@code src == null} 成立时直接返回 {@code null}，其余输入继续走后面的分支。 */
     public static byte[] encode(String src, String charset) {
         if (src == null) {
             return null;
@@ -55,6 +58,7 @@ public class PacketUtil {
         }
     }
 
+    /** 可从 SelectLastInsertId.response 跟到本方法，继续追踪 PacketUtil.encode 可以看到下一级处理。 */
     public static final FieldPacket getField(String name, String orgName, int type) {
         FieldPacket packet = new FieldPacket();
         packet.charsetIndex = CharsetUtil.getIndex(CODE_PAGE_1252);
@@ -64,6 +68,9 @@ public class PacketUtil {
         return packet;
     }
 
+    /**
+     * 可从 JDBCConnection.ouputCallStatement 跟到本方法，继续追踪 PacketUtil.encode 可以看到下一级处理。
+     */
     public static final FieldPacket getField(String name, int type) {
         FieldPacket packet = new FieldPacket();
         packet.charsetIndex = CharsetUtil.getIndex(CODE_PAGE_1252);

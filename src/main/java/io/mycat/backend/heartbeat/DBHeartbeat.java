@@ -30,6 +30,7 @@ import io.mycat.statistic.DataSourceSyncRecorder;
 import io.mycat.statistic.HeartbeatRecorder;
 import io.mycat.util.LogUtil;
 
+/** 定义各驱动共用的探测状态和统计入口。具体发送 SQL、重试与故障切换由对应驱动的子类处理。 */
 public abstract class DBHeartbeat {
 	public static final int DB_SYN_ERROR = -1;
 	public static final int DB_SYN_NORMAL = 1;
@@ -54,22 +55,29 @@ public abstract class DBHeartbeat {
 	private volatile Integer slaveBehindMaster;
 	private volatile int dbSynStatus = DB_SYN_NORMAL;
 
+	/**
+	 * 在 MySQLHeartbeat.switchSourceIfNeed 中读取 slaveBehindMaster，可从该调用定位这一状态的使用时机。
+	 */
 	public Integer getSlaveBehindMaster() {
 		return slaveBehindMaster;
 	}
 
+	/** 在 PhysicalDBPool.canSelectAsReadNode 中读取 dbSynStatus，可从该调用定位这一状态的使用时机。 */
 	public int getDbSynStatus() {
 		return dbSynStatus;
 	}
 
+	/** PostgreSQLDetector.onResult 会在此写入 dbSynStatus，随后按当前对象的生命周期保存。 */
 	public void setDbSynStatus(int dbSynStatus) {
 		this.dbSynStatus = dbSynStatus;
 	}
 
+	/** PostgreSQLDetector.onResult 会在此写入 slaveBehindMaster，随后按当前对象的生命周期保存。 */
 	public void setSlaveBehindMaster(Integer slaveBehindMaster) {
 		this.slaveBehindMaster = slaveBehindMaster;
 	}
 
+	/** 在 MySQLHeartbeat.switchSourceIfNeed 中读取 status，可从该调用定位这一状态的使用时机。 */
 	public int getStatus() {
 		return status;
 	}
@@ -90,6 +98,7 @@ public abstract class DBHeartbeat {
 		return errorCount.get();
 	}
 
+	/** 在 MySQLDetector.onResult 中读取 recorder，可从该调用定位这一状态的使用时机。 */
 	public HeartbeatRecorder getRecorder() {
 		return recorder;
 	}
@@ -100,6 +109,7 @@ public abstract class DBHeartbeat {
 
 	public abstract void heartbeat();
 
+	/** 在 MySQLDetector.onResult 中读取 heartbeatTimeout，可从该调用定位这一状态的使用时机。 */
 	public long getHeartbeatTimeout() {
 		return heartbeatTimeout;
 	}
@@ -108,6 +118,7 @@ public abstract class DBHeartbeat {
 		this.heartbeatTimeout = heartbeatTimeout;
 	}
 
+	/** 在 MySQLDetector.onResult 中读取 heartbeatRetry，可从该调用定位这一状态的使用时机。 */
 	public int getHeartbeatRetry() {
 		return heartbeatRetry;
 	}
@@ -116,18 +127,22 @@ public abstract class DBHeartbeat {
 		this.heartbeatRetry = heartbeatRetry;
 	}
 
+	/** 读取该物理数据源用于探测可用性的 SQL。 */
 	public String getHeartbeatSQL() {
 		return heartbeatSQL;
 	}
 
+	/** 更新该物理数据源用于探测可用性的 SQL。 */
 	public void setHeartbeatSQL(String heartbeatSQL) {
 		this.heartbeatSQL = heartbeatSQL;
 	}
 
+	/** 判断条件为 {@code heartbeatSQL != null}。 */
 	public boolean isNeedHeartbeat() {
 		return heartbeatSQL != null;
 	}
 
+	/** 在 MySQLDetector.onResult 中读取 asynRecorder，可从该调用定位这一状态的使用时机。 */
 	public DataSourceSyncRecorder getAsynRecorder() {
 		return this.asynRecorder;
 	}
@@ -135,6 +150,7 @@ public abstract class DBHeartbeat {
 	 * 
 	 * @desc 將心跳的狀態寫入到日誌中
 	 * */
+	/** 后续调用可在 LogUtil.writeDataSourceLog 中继续追踪。 */
 	protected void writeStatusMsg(String dataHost, String dataSourceName,int nextstatus) {
 		if(status != nextstatus) {
 			StringBuilder msg = new StringBuilder("");
@@ -147,6 +163,9 @@ public abstract class DBHeartbeat {
 	 * 
 	 * @return 獲取對應狀態的字符串狀態
 	 * */
+	/**
+	 * 按 {@code status} 分派处理，分支包括 DBHeartbeat.INIT_STATUS、DBHeartbeat.TIMEOUT_STATUS、DBHeartbeat.OK_STATUS、DBHeartbeat.ERROR_STATUS。
+	 */
 	protected String getMsg(int status) {
 		switch (status) {
 		case DBHeartbeat.INIT_STATUS:

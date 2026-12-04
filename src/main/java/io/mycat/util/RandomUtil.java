@@ -24,6 +24,7 @@
 package io.mycat.util;
 
 /**
+ * 从 FrontendConnection.register 可以跟到这里的 randomBytes 调用。
  * @author mycat
  */
 public class RandomUtil {
@@ -44,6 +45,7 @@ public class RandomUtil {
         seed = s;
     }
 
+    /** 在 FrontendConnection.register 中可查到这里的实参和返回后的处理。 */
     public static final byte[] randomBytes(int size) {
         byte[] bb = bytes;
         byte[] ab = new byte[size];
@@ -53,6 +55,7 @@ public class RandomUtil {
         return ab;
     }
 
+    /** 后续调用可在 RandomUtil.next 中继续追踪。 */
     private static byte randomByte(byte[] b) {
         int ran = (int) ((next() & integerMask) >>> 16);
         return b[ran % b.length];
@@ -69,6 +72,7 @@ public class RandomUtil {
     }
 
     /**
+     * {@code n > (max - min + 1) || max < min} 成立时直接返回 {@code null}，其余输入继续走后面的分支。
      * 随机指定范围内N个不重复的数
      * 最简单最基本的方法
      * @param min 指定范围最小值（包含）

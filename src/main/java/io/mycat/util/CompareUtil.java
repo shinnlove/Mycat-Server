@@ -26,8 +26,10 @@ package io.mycat.util;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/** 从 RowDataPacketGrouper.compareObject 可以跟到这里的 compareInt 调用。 */
 public class CompareUtil {
     private static final Logger LOGGER = LoggerFactory.getLogger(CompareUtil.class);
+	/** {@code l > r} 成立时直接返回 {@code 1}，其余输入继续走后面的分支。 */
 	public static int compareInt(int l,int r){	 
 		  
 		  if(l > r){
@@ -75,6 +77,7 @@ public class CompareUtil {
 		  
 	  }
 	  
+	  /** {@code l == null} 成立时直接返回 {@code -1}，其余输入继续走后面的分支。 */
 	  public static int compareString(String l,String r){
 //		  return compareStringForChinese(l,r);
 		  if(l == null) {
@@ -98,6 +101,7 @@ public class CompareUtil {
 		  
 	  }
 	  
+	  /** 完成上述计算后以 {@code l.compareTo(r)} 作为此路径的返回值。 */
 	  public static int compareUtilDate(Object left,Object right){
 		  
 		  java.util.Date l = (java.util.Date)left;
@@ -117,6 +121,7 @@ public class CompareUtil {
 	  }
 	  
 	  
+    /** 后续调用可在 CompareUtil.chineseCompareTo 中继续追踪。 */
     private static int compareStringForChinese(String s1, String s2) {
         String m_s1 = null, m_s2 = null;
         try {

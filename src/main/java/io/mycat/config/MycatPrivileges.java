@@ -51,6 +51,7 @@ import io.mycat.route.parser.druid.MycatSchemaStatVisitor;
 import io.mycat.route.parser.druid.MycatStatementParser;
 
 /**
+ * 前端认证和 SQL 检查使用的权限视图，从运行配置取得账号、逻辑库及访问规则。
  * @author mycat
  */
 public class MycatPrivileges implements FrontendPrivileges {
@@ -72,18 +73,23 @@ public class MycatPrivileges implements FrontendPrivileges {
     	super();
     }
     
+    /** 完成上述计算后以 {@code conf.getSchemas().containsKey(schema)} 作为此路径的返回值。 */
     @Override
     public boolean schemaExists(String schema) {
         MycatConfig conf = MycatServer.getInstance().getConfig();
         return conf.getSchemas().containsKey(schema);
     }
 
+    /** 后续调用可在 MycatPrivileges.checkFirewallWhiteHostPolicy 中继续追踪。 */
     @Override
     public boolean userExists(String user, String host) {
     	//检查用户及白名单
     	return checkFirewallWhiteHostPolicy(user, host);
     }
 
+    /**
+     * {@code user != null && user.equals(conf.getSystem().getClusterHeartbeatUser())} 成立时直接返回 {@code conf.getSystem().getClusterHeartbeatPass()}，其余输入继续走后面的分支。
+     */
     @Override
     public String getPassword(String user) {
         MycatConfig conf = MycatServer.getInstance().getConfig();
@@ -99,6 +105,7 @@ public class MycatPrivileges implements FrontendPrivileges {
         }
     }
 
+    /** {@code uc != null} 成立时直接返回 {@code uc.getSchemas()}，其余输入继续走后面的分支。 */
     @Override
     public Set<String> getUserSchemas(String user) {
         MycatConfig conf = MycatServer.getInstance().getConfig();
@@ -112,6 +119,7 @@ public class MycatPrivileges implements FrontendPrivileges {
     
      }
     
+    /** {@code uc != null} 成立时直接返回 {@code uc.isReadOnly()}，其余输入继续走后面的分支。 */
     @Override
     public Boolean isReadOnly(String user) {
         MycatConfig conf = MycatServer.getInstance().getConfig();
@@ -124,6 +132,7 @@ public class MycatPrivileges implements FrontendPrivileges {
         }
     }
 
+	/** {@code uc != null} 成立时直接返回 {@code uc.getBenchmark()}，其余输入继续走后面的分支。 */
 	@Override
 	public int getBenchmark(String user) {
 		MycatConfig conf = MycatServer.getInstance().getConfig();
@@ -237,6 +246,7 @@ public class MycatPrivileges implements FrontendPrivileges {
 	}
 
 	// 审计SQL权限
+	/** {@code schema == null} 成立时直接返回 {@code true}，其余输入继续走后面的分支。 */
 	@Override
 	public boolean checkDmlPrivilege(String user, String schema, String sql) {
 
@@ -339,6 +349,10 @@ public class MycatPrivileges implements FrontendPrivileges {
 		return isPassed;
 	}
 
+	/**
+	 * {@code dataNode == null} 成立时直接返回 {@code true}，其余输入继续走后面的分支。
+	 * 调用处见 ShowDataNode.execute。
+	 */
 	@Override
 	public boolean checkDataNodeDmlPrivilege(String user, String dataNode, String sql) {
 		if (dataNode == null) {

@@ -20,6 +20,7 @@ public class SelectorUtil {
 
     public static final long MIN_SELECT_TIME_IN_NANO_SECONDS = 500000L;
 
+    /** 新建选择器并迁移仍有效的通道注册，保留原事件关注位及连接附件后替换旧选择器。 */
     public static Selector rebuildSelector(final Selector oldSelector) throws IOException {
         final Selector newSelector;
         try {

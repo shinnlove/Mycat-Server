@@ -29,6 +29,7 @@ import io.mycat.sqlengine.mpp.RangeValue;
 import io.mycat.util.StringUtil;
 
 /**
+ * 公共 AST 遍历入口。把表别名、谓词及 OR 分支整理为分片计算所需的上下文，具体语句子类再补充写入检查或结果合并要求。
  * 对SQLStatement解析
  * 主要通过visitor解析和statement解析：有些类型的SQLStatement通过visitor解析足够了，
  *  有些只能通过statement解析才能得到所有信息
@@ -106,6 +107,7 @@ public class DefaultDruidParser implements DruidParser {
 	}
 
 	/**
+	 * 遍历语法树收集表与条件，遇到 OR 时按分支组装计算单元。这里仍保存逻辑表名和值，尚未借用数据库连接。
 	 * 子类可覆盖（如果该方法解析得不到表名、字段等信息的，就覆盖该方法，覆盖成空方法，然后通过statementPparse去解析）
 	 * 通过visitor解析：有些类型的Statement通过visitor解析得不到表名、
 	 * @param stmt
@@ -141,9 +143,13 @@ public class DefaultDruidParser implements DruidParser {
 		}
 		
 		buildTableAliasMap(schema, visitor);
+		// 前面的 AST 遍历得到条件列表，这里把它们整理为路由器可消费的分支集合。
 		ctx.setRouteCalculateUnits(this.buildRouteCalculateUnits(visitor, mergedConditionList));
 	}
 
+	/**
+	 * {@code visitor.getAliasMap() == null} 成立时直接返回 {@code null}，其余输入继续走后面的分支。
+	 */
 	private Map<String, String> buildTableAliasMap(SchemaConfig schema, MycatSchemaStatVisitor visitor) {
 		if (visitor.getAliasMap() == null) {
 			return null;
@@ -201,6 +207,7 @@ public class DefaultDruidParser implements DruidParser {
 		return tableAliasMap;
 	}
 
+	/** 将可用于路由的等值、IN 或区间条件按表和列归集，并处理别名。下游才能将谓词与 TableConfig 的分片列比对。 */
 	private List<RouteCalculateUnit> buildRouteCalculateUnits(MycatSchemaStatVisitor visitor,
 			List<List<Condition>> conditionList) {
 		List<RouteCalculateUnit> retList = new ArrayList<RouteCalculateUnit>();
@@ -269,10 +276,14 @@ public class DefaultDruidParser implements DruidParser {
 		return false;
 	}
 	
+	/** 在 DruidSelectParser.parseAggGroupCommon 中读取 ctx，可从该调用定位这一状态的使用时机。 */
 	public DruidShardingParseInfo getCtx() {
 		return ctx;
 	}
 
+	/**
+	 * DruidParserFactory.getDruidParserForMultiDB 会在此写入 invocationHandler，随后按当前对象的生命周期保存。
+	 */
 	public void setInvocationHandler(SqlMethodInvocationHandler invocationHandler) {
 		this.invocationHandler = invocationHandler;
 	}

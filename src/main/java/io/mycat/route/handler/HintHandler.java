@@ -10,6 +10,7 @@ import io.mycat.route.RouteResultset;
 import io.mycat.server.ServerConnection;
 
 /**
+ * 从 RouteService.route 可以跟到这里的 route 调用。
  * 按照注释中包含指定类型的内容做路由解析
  * 
  */

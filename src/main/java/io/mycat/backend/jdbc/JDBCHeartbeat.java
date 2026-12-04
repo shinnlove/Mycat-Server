@@ -16,6 +16,7 @@ import org.slf4j.Logger; import org.slf4j.LoggerFactory;
 import io.mycat.backend.heartbeat.DBHeartbeat;
 import io.mycat.statistic.HeartbeatRecorder;
 
+/** 通过 JDBC 数据源发起心跳并记录探测结果，默认示例的连接健康检查走这条路径。 */
 public class JDBCHeartbeat extends DBHeartbeat{
 	public static final Logger LOGGER = LoggerFactory.getLogger(JDBCHeartbeat.class);
 
@@ -29,6 +30,7 @@ public class JDBCHeartbeat extends DBHeartbeat{
 
 	private Logger logger = LoggerFactory.getLogger(this.getClass());
     
+	/** 构造时保留 source、status，这些值随同一实例传给后续操作。 */
 	public JDBCHeartbeat(JDBCDatasource source)
 	{
 		this.source = source;
@@ -40,6 +42,7 @@ public class JDBCHeartbeat extends DBHeartbeat{
 
 	}
 
+	/** 用比较并更新决定哪个并发调用取得本轮状态转换，观察返回值可定位竞争分支。 */
 	@Override
 	public void start()
 	{
@@ -74,6 +77,7 @@ public class JDBCHeartbeat extends DBHeartbeat{
 		}
 	}
 
+	/** 完成上述计算后以 {@code sdf.format(new Date(t))} 作为此路径的返回值。 */
 	@Override
 	public String getLastActiveTime()
 	{
@@ -93,6 +97,7 @@ public class JDBCHeartbeat extends DBHeartbeat{
         return recorder;
     }
 	
+	/** 这段逻辑需要协调共享状态，进入和退出临界区的边界由同一把锁确定。 */
 	@Override
 	public void heartbeat()
 	{
@@ -131,6 +136,9 @@ public class JDBCHeartbeat extends DBHeartbeat{
 		}
 	}
 
+	/**
+	 * 以 {@code result} 选择分支，本实现分别处理 {@code OK_STATUS}、{@code ERROR_STATUS}、{@code TIMEOUT_STATUS} 等取值。
+	 */
 	public void setResult(int result) {
 		switch (result) {
 			case OK_STATUS:
@@ -149,6 +157,9 @@ public class JDBCHeartbeat extends DBHeartbeat{
 
 	}
 
+	/**
+	 * 按 {@code status} 分派处理，分支包括 DBHeartbeat.TIMEOUT_STATUS、DBHeartbeat.OK_STATUS。
+	 */
 	private void setOk() {
 		switch (status) {
 			case DBHeartbeat.TIMEOUT_STATUS:
@@ -197,6 +208,7 @@ public class JDBCHeartbeat extends DBHeartbeat{
 	}
 
 	/**
+	 * 后续调用可在 PhysicalDBPool.next 中继续追踪。
 	 * switch data source
 	 */
 	private void switchSourceIfNeed(String reason) {

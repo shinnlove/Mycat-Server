@@ -24,12 +24,14 @@
 package io.mycat.util;
 
 /**
+ * 从 ShowDataNode.getRow 可以跟到这里的 toBytes 调用。
  * @author mycat
  */
 public final class LongUtil {
 
     private static final byte[] minValue = "-9223372036854775808".getBytes();
 
+    /** {@code i == Long.MIN_VALUE} 成立时直接返回 {@code minValue}，其余输入继续走后面的分支。 */
     public static byte[] toBytes(long i) {
         if (i == Long.MIN_VALUE) {
             return minValue;
@@ -51,6 +53,7 @@ public final class LongUtil {
         return 19;
     }
 
+    /** 把整数值转成协议文本列使用的十进制字节序列，单独处理符号和极值。 */
     static void getBytes(long i, int index, byte[] buf) {
         long q;
         int r;

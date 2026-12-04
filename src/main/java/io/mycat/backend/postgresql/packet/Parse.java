@@ -28,6 +28,7 @@ import io.mycat.backend.postgresql.utils.PIOUtils;
 //		声明参数数据类型的对象 ID。在这里放一个零等效于不声明该类型。
 
 /**
+ * 提交待准备的 SQL 以及参数类型。
  * 解析sql语句
  * 
  * @author Coollf
@@ -48,6 +49,7 @@ public class Parse extends PostgreSQLPacket {
 				* parameterNumber; //参数为空时仍然需要多个类型为0的int
 	}
 
+	/** 报文类型标记为 {@code marker}，用于协议流中识别这一消息。 */
 	@Override
 	public char getMarker() {
 		return marker;
@@ -61,6 +63,7 @@ public class Parse extends PostgreSQLPacket {
 
 	}
 
+	/** 后续调用可在 PIOUtils.SendInteger4 中继续追踪。 */
 	public void write(ByteBuffer buffer) throws IOException {
 		PIOUtils.SendChar(marker, buffer);
 		PIOUtils.SendInteger4(getLength(), buffer);

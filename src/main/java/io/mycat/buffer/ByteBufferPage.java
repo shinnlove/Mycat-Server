@@ -10,6 +10,7 @@ import sun.nio.ch.DirectBuffer;
 /*
  * 用来保存一个一个ByteBuffer为底层存储的内存页
  */
+/** 从 DirectByteBufferPool 的构造器 可以跟到这里的构造过程。 */
 @SuppressWarnings("restriction")
 public class ByteBufferPage {
 
@@ -21,6 +22,7 @@ public class ByteBufferPage {
     private final long startAddress;
     private final ConcurrentHashMap<Long, Long> relationBufferThreadId;
 
+    /** 构造时保留 chunkSize、buf，这些值随同一实例传给后续操作。 */
     public ByteBufferPage(ByteBuffer buf, int chunkSize) {
         super();
         this.chunkSize = chunkSize;
@@ -31,6 +33,10 @@ public class ByteBufferPage {
         startAddress = ((sun.nio.ch.DirectBuffer) buf).address();
     }
 
+    /**
+     * 用比较并更新决定哪个并发调用取得本轮状态转换，观察返回值可定位竞争分支。
+     * 对应调用见 DirectByteBufferPool.allocateBuffer。
+     */
     public ByteBuffer allocatChunk(int theChunkCount) {
     	//加锁 成功执行不成功返回
         if (!allocLockStatus.compareAndSet(false, true)) {

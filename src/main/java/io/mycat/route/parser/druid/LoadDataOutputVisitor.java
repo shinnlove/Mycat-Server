@@ -12,6 +12,7 @@ public class LoadDataOutputVisitor extends MySqlOutputVisitor
     {
         super(appender);
     }
+    /** 按 SQL 语法顺序输出 LOAD DATA 各选项，已在语法树中设置的字段和行分隔参数会体现在重建文本中。 */
     @Override
     public boolean visit(MySqlLoadDataInFileStatement x) {
         print("LOAD DATA ");

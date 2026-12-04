@@ -45,6 +45,7 @@ import io.mycat.server.ServerConnection;
 import io.mycat.server.parser.ServerParse;
 
 /**
+ * 在无法直接推出子表节点时查询父记录，使用返回父记录的后端节点决定子表写入位置。
  * company where id=(select company_id from customer where id=3); the one which
  * return data (id) is the datanode to store child table's records
  * 
@@ -60,6 +61,7 @@ public class FetchStoreNodeOfChildTableHandler implements ResponseHandler {
 	private AtomicInteger finished = new AtomicInteger(0);
 	protected final ReentrantLock lock = new ReentrantLock();
 	private volatile ServerConnection sc; 
+	/** 先核对本会话绑定的后端连接能否复用，再处理重新借连接的分支。 对应调用见 RouterUtil.call。 */
 	public String execute(String schema, String sql, List<String> dataNodes, ServerConnection sc) {
 		
 		String key = schema + ":" + sql;
@@ -125,6 +127,10 @@ public class FetchStoreNodeOfChildTableHandler implements ResponseHandler {
 		
 	}
 
+	/**
+	 * 遇到相同键时保留已存在的条目，避免后到的登记覆盖先前对象。
+	 * 对应调用见 DruidInsertParser.parserChildTable。
+	 */
 	public String execute(String schema, String sql, ArrayList<String> dataNodes) {
 		String key = schema + ":" + sql;
 		CachePool cache = MycatServer.getInstance().getCacheService()
@@ -184,6 +190,7 @@ public class FetchStoreNodeOfChildTableHandler implements ResponseHandler {
 
 	}
 	
+	/** 在后端连接上登记接收者，后续的字段、数据或错误由登记的处理器接收。 */
 	private void _execute(BackendConnection conn, RouteResultsetNode node, ServerConnection sc) {
 		conn.setResponseHandler(this);
 		try {
@@ -210,6 +217,7 @@ public class FetchStoreNodeOfChildTableHandler implements ResponseHandler {
 
 	}
 
+	/** 后续调用可在 ErrorPacket.read 中继续追踪。 */
 	@Override
 	public void errorResponse(byte[] data, BackendConnection conn) {
 		finished.incrementAndGet();
@@ -222,6 +230,7 @@ public class FetchStoreNodeOfChildTableHandler implements ResponseHandler {
 
 	}
 
+	/** 后端返回命令成功包，先区分会话状态同步回执与实际业务响应，只有后者才应推动本次命令完成。 */
 	@Override
 	public void okResponse(byte[] ok, BackendConnection conn) {
 		boolean executeResponse = conn.syncAndExcute();
@@ -233,6 +242,7 @@ public class FetchStoreNodeOfChildTableHandler implements ResponseHandler {
 
 	}
 
+	/** 收到一行后端数据，从后端连接的 attachment 取回此次申请携带的上下文。 */
 	@Override
 	public void rowResponse(byte[] row, BackendConnection conn) {
 		if (LOGGER.isDebugEnabled()) {
@@ -249,6 +259,7 @@ public class FetchStoreNodeOfChildTableHandler implements ResponseHandler {
 
 	}
 
+	/** 把本次操作得到的数据封装为新的 String 返回给调用方。 */
 	private String getColumn(byte[] row) {
 		RowDataPacket rowDataPkg = new RowDataPacket(1);
 		rowDataPkg.read(row);
@@ -256,6 +267,7 @@ public class FetchStoreNodeOfChildTableHandler implements ResponseHandler {
 		return new String(columnData);
 	}
 
+	/** 后续调用可在 FetchStoreNodeOfChildTableHandler.releaseConnection 中继续追踪。 */
 	@Override
 	public void rowEofResponse(byte[] eof, BackendConnection conn) {
 		finished.incrementAndGet();

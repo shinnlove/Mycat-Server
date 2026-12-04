@@ -5,6 +5,7 @@ import io.mycat.backend.mysql.xa.CoordinatorLogEntry;
 import java.util.Collection;
 
 /**
+ * 从 MultiNodeCoordinator.writeRecoverLog 可以跟到这里的 put 调用。
  * Created by zhangchao on 2016/10/13.
  */
 public interface Repository {

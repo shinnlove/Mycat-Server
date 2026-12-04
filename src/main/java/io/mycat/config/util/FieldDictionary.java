@@ -30,6 +30,7 @@ import java.util.Iterator;
 import java.util.Map;
 
 /**
+ * 从 ReflectionProvider.writeField 可以跟到这里的 field 调用。
  * @author mycat
  */
 public class FieldDictionary {
@@ -51,6 +52,7 @@ public class FieldDictionary {
     }
 
     /**
+     * {@code field == null} 成立时抛出 ObjectAccessException，调用方从异常路径取得结果。
      * Returns an specific field of some class. If definedIn is null, it searchs
      * for the field named 'name' inside the class cls. If definedIn is
      * different than null, tries to find the specified field name in the
@@ -76,6 +78,9 @@ public class FieldDictionary {
         }
     }
 
+    /**
+     * 完成上述计算后以 {@code tupleKeyed ? keyCache.get(clsName) : nameCache.get(clsName)} 作为此路径的返回值。
+     */
     private Map<?, Field> buildMap(Class<?> cls, boolean tupleKeyed) {
         final String clsName = cls.getName();
         if (!nameCache.containsKey(clsName)) {
@@ -135,6 +140,7 @@ public class FieldDictionary {
             depth = Integer.valueOf(i);
         }
 
+        /** 对象相等性检查中，{@code this == o} 成立时直接返回 {@code true}，其余输入继续走后面的分支。 */
         @Override
         public boolean equals(Object o) {
             if (this == o) {

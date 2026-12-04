@@ -44,6 +44,7 @@ import io.mycat.sqlengine.SQLQueryResult;
 import io.mycat.util.StringUtil;
 
 /**
+ * 从 DefaultSqlInterceptor.interceptSQL 可以跟到这里的 interceptSQL 调用。
  * @author digdeep@126.com
  * 全局表一致性检查 和 拦截
  */
@@ -74,6 +75,7 @@ public class GlobalTableUtil{
 		return GlobalTableUtil.consistencyInterceptor(sql, sqlType);
 	}
 	
+	/** 后续调用可在 GlobalTableUtil.convertInsertSQL 中继续追踪。 */
 	public static String consistencyInterceptor(String sql, int sqlType){
 		// 统一使用mycat-server所在机器的时间，防止不同mysqld时间不同步
 		operationTimestamp = String.valueOf(new Date().getTime());
@@ -113,6 +115,7 @@ public class GlobalTableUtil{
 		    [partition_options]
 	       如果 DDL 修改了表结构，需要重新获得表的列list
 	 */
+	/** {@code source == null} 成立时直接返回 {@code sql}，其余输入继续走后面的分支。 */
 	private static String handleDDLSQL(String sql){
 		MySqlStatementParser parser = new MySqlStatementParser(sql);	 
 		SQLStatement statement = parser.parseStatement();
@@ -136,6 +139,7 @@ public class GlobalTableUtil{
 		
 		final String tn = tableName;
 		MycatServer.getInstance().getListeningExecutorService().execute(new Runnable() {
+			/** 后续调用可在 GlobalTableUtil.reGetColumnsForTable 中继续追踪。 */
 			public void run() {
 				try {
 					TimeUnit.SECONDS.sleep(3);	// DDL发出之后，等待3秒让DDL分发完成
@@ -157,6 +161,7 @@ public class GlobalTableUtil{
 		return sql;
 	}
 
+	/** 完成上述计算后以 {@code statement.toString()} 作为此路径的返回值。 */
 	static String addColumnIfCreate(String sql, SQLStatement statement) {
 		if (isCreate(statement) && sql.trim().toUpperCase().startsWith("CREATE TABLE ") && !hasGlobalColumn(statement)) {
 			SQLColumnDefinition column = new SQLColumnDefinition();
@@ -168,6 +173,7 @@ public class GlobalTableUtil{
 		return statement.toString();
 	}
 	
+	/** 后续调用可在 StringUtil.removeBackquote 中继续追踪。 */
 	private static boolean hasGlobalColumn(SQLStatement statement){
 		for (SQLTableElement tableElement : ((SQLCreateTableStatement)statement).getTableElementList()) {
 			SQLName sqlName = null;
@@ -364,6 +370,7 @@ public class GlobalTableUtil{
 		return true;	// tableName 有内部列
 	}
 	
+	/** 完成上述计算后以 {@code sb.append(")")} 作为此路径的返回值。 */
 	private static StringBuilder appendValues(List<SQLExpr> valuse, StringBuilder sb, int idx, int colSize){
 		int size = valuse.size();
 		if(size < colSize)
@@ -532,6 +539,7 @@ public class GlobalTableUtil{
 	}
 	
 	/**
+	 * 后续调用可在 PhysicalDBPool.genAllDataSources 中继续追踪。
 	 * 重新获得table 的列list
 	 * @param tableName
 	 */
@@ -566,6 +574,7 @@ public class GlobalTableUtil{
 		}
 	}
 	
+	/** 后续调用可在 MySQLConsistencyChecker.checkMaxTimeStamp 中继续追踪。 */
 	public static void consistencyCheck() {
 		MycatConfig config = MycatServer.getInstance().getConfig();
 		for(String key : globalTableMap.keySet()){
@@ -632,6 +641,8 @@ public class GlobalTableUtil{
 	}
 	
 	/**
+	 * 这段逻辑需要协调共享状态，进入和退出临界区的边界由同一把锁确定。
+	 * 对应调用见 MySQLConsistencyChecker.setResult。
 	 * 每次处理 一种 check 的结果，不会交叉同时处理 多种不同 check 的结果
 	 * @param list
 	 * @return

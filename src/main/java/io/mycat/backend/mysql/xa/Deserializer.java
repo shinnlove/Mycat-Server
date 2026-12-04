@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
+ * 从 FileSystemRepository.deserialize 可以跟到这里的 fromJSON 调用。
  * Created by zhangchao on 2016/10/17.
  */
 public class Deserializer {
@@ -32,6 +33,9 @@ public class Deserializer {
         return result;
     }
 
+    /**
+     * {@code !content.contains(JSON_ARRAY_START) && !content.contains(JSON_ARRAY_END)} 成立时直接返回 {@code ""}，其余输入继续走后面的分支。
+     */
     String extractArrayPart(String content) {
         if(!content.contains(JSON_ARRAY_START) && !content.contains(JSON_ARRAY_END)) {
             //no array...
@@ -43,6 +47,7 @@ public class Deserializer {
 
         return content.substring(start+1, end);
     }
+    /** 后续调用可在 Deserializer.validateJSONContent 中继续追踪。 */
     public CoordinatorLogEntry fromJSON(String coordinatorLogEntryStr) throws DeserialisationException {
         try {
             String jsonContent = coordinatorLogEntryStr.trim();
@@ -67,6 +72,9 @@ public class Deserializer {
         }
     }
 
+    /**
+     * {@code !coordinatorLogEntryStr.startsWith(OBJECT_START)} 成立时抛出 DeserialisationException，调用方从异常路径取得结果。
+     */
     private void validateJSONContent(String coordinatorLogEntryStr)
             throws DeserialisationException {
         if (!coordinatorLogEntryStr.startsWith(OBJECT_START)){

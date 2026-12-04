@@ -28,12 +28,14 @@ import java.util.LinkedList;
 import java.util.List;
 
 /**
+ * 从 XMLRuleLoader.loadRule 可以跟到这里的 split 调用。
  * @author mycat
  */
 public class SplitUtil {
     private static final String[] EMPTY_STRING_ARRAY = new String[0];
 
     /**
+     * {@code src == null} 成立时直接返回 {@code null}，其余输入继续走后面的分支。
      * 解析字符串<br>
      * 比如:c1='$',c2='-' 输入字符串：mysql_db$0-2<br>
      * 输出array:mysql_db[0],mysql_db[1],mysql_db[2]
@@ -95,6 +97,10 @@ public class SplitUtil {
         return list.toArray(new String[list.size()]);
     }
 
+    /**
+     * {@code src == null} 成立时直接返回 {@code null}，其余输入继续走后面的分支。
+     * 调用处见 XMLRuleLoader.loadRule。
+     */
     public static String[] split(String src, char separatorChar, boolean trim) {
         if (src == null) {
             return null;
@@ -252,6 +258,10 @@ public class SplitUtil {
         return split(src, fi, se, th, '0', '0');
     }
 
+    /**
+     * 完成上述计算后以 {@code list.toArray(new String[list.size()])} 作为此路径的返回值。
+     * 调用方见 ManagerParseStop.getPair。
+     */
     public static String[] split(String src, char fi, char se, char th, char left, char right) {
         List<String> list = new LinkedList<String>();
         String[] pools = split(src, fi, true);

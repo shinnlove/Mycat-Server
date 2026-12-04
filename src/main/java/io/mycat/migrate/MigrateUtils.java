@@ -23,11 +23,13 @@ import java.util.Map;
 import static io.mycat.route.function.PartitionByCRC32PreSlot.Range;
 
 /**
+ * 从 SwitchCommitListener.modifyRuleData 可以跟到这里的 convertRangeListToString 调用。
  * Created by magicdoom on 2016/9/16.
  */
 public class MigrateUtils {
 
     /**
+     * 分支满足 {@code allMoveList.size() == 0} 时在此结束当前一层的扫描或分派。
      * 扩容计算，以每一个源节点到一个目标节点为一个任务
      *
      * @param table
@@ -81,6 +83,7 @@ public class MigrateUtils {
     }
 
 
+    /** 按待取数量从槽位范围中切出一部分，并从原列表去除已取走的区段，避免重复分配。 */
     private static List<Range> getPartAndRemove(List<Range> rangeList, int size) {
         List<Range> result = new ArrayList<>();
 
@@ -122,6 +125,7 @@ public class MigrateUtils {
     }
 
 
+    /** 后续调用可在 MigrateUtils.removeAndGetRemain 中继续追踪。 */
     public static List<Range> removeAndGetRemain(List<Range> oriRangeList, List<Range> rangeList) {
         for (Range range : rangeList) {
             oriRangeList = removeAndGetRemain(oriRangeList, range);
@@ -157,6 +161,10 @@ public class MigrateUtils {
         return result;
     }
 
+    /**
+     * 完成上述计算后以 {@code Joiner.on(',').join(rangeStringList)} 作为此路径的返回值。
+     * 调用方见 SwitchCommitListener.modifyRuleData。
+     */
     public static String convertRangeListToString(List<Range> rangeList) {
         List<String> rangeStringList = new ArrayList<>();
         for (Range range : rangeList) {
@@ -169,6 +177,7 @@ public class MigrateUtils {
         return Joiner.on(',').join(rangeStringList);
     }
 
+    /** 在 SwitchCommitListener.removeRangesRemain 中可查到这里的实参和返回后的处理。 */
     public static List<Range> convertRangeStringToList(String rangeStr) {
         List<String> ranges = Splitter.on(",").omitEmptyStrings().trimResults().splitToList(rangeStr);
         List<Range> rangeList = new ArrayList<>();
@@ -205,6 +214,7 @@ public class MigrateUtils {
         return MycatServer.getInstance().getConfig().getDataNodes().get(dn).getDbPool().getHostName();
     }
 
+    /** 在 SwitchPrepareListener.checkSwitch 中可查到这里的实参和返回后的处理。 */
     public static List<Range> convertAllTask(List<MigrateTask> allTasks) {
         List<Range> resutlList = new ArrayList<>();
         for (MigrateTask allTask : allTasks) {
@@ -213,6 +223,7 @@ public class MigrateUtils {
         return resutlList;
     }
 
+    /** 操作目标由 ZooKeeper 路径确定，需连同此处分配的子路径一起核对监听或读写对象。 */
     public static List<MigrateTask> queryAllTask(String basePath, List<String> dataHost) throws Exception {
         List<MigrateTask> resutlList = new ArrayList<>();
         for (String dataHostName : dataHost) {
@@ -224,6 +235,7 @@ public class MigrateUtils {
         return resutlList;
     }
 
+    /** 在 SwitchCommitListener.check 中可查到这里的实参和返回后的处理。 */
     public static String makeCountSql(MigrateTask task) {
         StringBuilder sb = new StringBuilder();
         sb.append("select count(*) as count from ");
@@ -243,6 +255,7 @@ public class MigrateUtils {
         return sb.toString();
     }
 
+    /** 调用现场见 SwitchCommitListener.clean，可从那里追踪本次操作所处的流程。 */
     public static void execulteSql(String sql, String toDn) throws SQLException, IOException {
         PhysicalDBNode dbNode = MycatServer.getInstance().getConfig().getDataNodes().get(toDn);
         PhysicalDBPool dbPool = dbNode.getDbPool();

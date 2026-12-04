@@ -14,6 +14,7 @@ import io.mycat.cache.CachePool;
 import io.mycat.cache.CacheStatic;
 
 
+/** 把 CachePool 操作适配到 LevelDB，供路由缓存等调用方按键读写及统计命中。 */
 public class LevelDBPool implements CachePool {
 	private static final Logger LOGGER = LoggerFactory.getLogger(LevelDBPool.class);
 	private final DB cache;
@@ -27,6 +28,7 @@ public class LevelDBPool implements CachePool {
 		this.maxSize=maxSize;
 		cacheStati.setMaxSize(maxSize);
 	}
+	/** 后续调用可在 LevelDBPool.toByteArray 中继续追踪。 */
 	@Override
 	public void putIfAbsent(Object key, Object value) {
 		
@@ -37,6 +39,7 @@ public class LevelDBPool implements CachePool {
 		}		
 	}
 
+	/** 本方法的后续处理可从 CacheStatic.incHitTimes 继续跟踪。 */
 	@Override
 	public Object get(Object key) {
 		
@@ -56,6 +59,7 @@ public class LevelDBPool implements CachePool {
 		}
 	}
 
+	/** 后续调用可在 CacheStatic.reset 中继续追踪。 */
 	@Override
 	public void clearCache() {
 		LOGGER.info("clear cache "+name);
@@ -116,6 +120,9 @@ public class LevelDBPool implements CachePool {
     }     
          
         
+    /**
+     * {@code (bytes==null) || (bytes.length<=0)} 成立时直接返回 {@code obj}，其余输入继续走后面的分支。
+     */
     public  Object toObject (byte[] bytes) {        
         Object obj = null;   
         if ((bytes==null) || (bytes.length<=0)) {

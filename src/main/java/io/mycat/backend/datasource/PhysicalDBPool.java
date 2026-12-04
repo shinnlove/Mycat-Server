@@ -51,6 +51,9 @@ import java.util.Random;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.locks.ReentrantLock;
 
+/**
+ * 描述一组可互为候选的主机，维护写源、各写源所属的读源以及当前活动写源下标。池层选择实例，上一层的分片名保持稳定。
+ */
 public class PhysicalDBPool {
 	
 	protected static final Logger LOGGER = LoggerFactory.getLogger(PhysicalDBPool.class);
@@ -90,6 +93,9 @@ public class PhysicalDBPool {
 	private String slaveIDs;
 	private LoadBalance loadBalance;
 
+	/**
+	 * 构造时保留 hostName、dataHostConfig、writeSources、banlance、writeType，这些值随同一实例传给后续操作。
+	 */
 	public PhysicalDBPool(String name, DataHostConfig conf,
 			PhysicalDatasource[] writeSources,
 			Map<Integer, PhysicalDatasource[]> readSources, int balance,
@@ -129,6 +135,7 @@ public class PhysicalDBPool {
 		setDataSourceProps();
 	}
 
+	/** 读取主机组选择写源的策略配置。 */
 	public int getWriteType() {
 		return writeType;
 	}
@@ -139,6 +146,7 @@ public class PhysicalDBPool {
 		}
 	}
 
+	/** 在 PhysicalDBNode.getConnectionFromSameSource 中可查到这里的实参和返回后的处理。 */
 	public PhysicalDatasource findDatasouce(BackendConnection exitsCon) {
 		for (PhysicalDatasource ds : this.allDs) {
 			if ((ds.isReadNode() == exitsCon.isFromSlaveDB())
@@ -151,19 +159,25 @@ public class PhysicalDBPool {
 		return null;
 	}
 
+	/**
+	 * 在 MigrateHandler.getSlaveIdFromZKForDataNode 中读取 slaveIDs，可从该调用定位这一状态的使用时机。
+	 */
 	public String getSlaveIDs() {
 		return slaveIDs;
 	}
 
+	/** ConfigInitializer.getPhysicalDBPool 会在此写入 slaveIDs，随后按当前对象的生命周期保存。 */
 	public void setSlaveIDs(String slaveIDs) {
 		this.slaveIDs = slaveIDs;
 	}
 
+	/** 在 MycatConfig 的构造器 中读取 hostName，可从该调用定位这一状态的使用时机。 */
 	public String getHostName() {
 		return hostName;
 	}
 
 	/**
+	 * 在 MySQLHeartbeat.switchSourceIfNeed 中读取 writeSources，可从该调用定位这一状态的使用时机。
 	 * all write datanodes
 	 * @return
 	 */
@@ -171,6 +185,7 @@ public class PhysicalDBPool {
 		return writeSources;
 	}
 	
+	/** 按 {@code writeType} 分派处理，分支包括 WRITE_ONLYONE_NODE、WRITE_RANDOM_NODE。 */
 	public PhysicalDatasource getSource() {
 		
 		switch (writeType) {
@@ -216,10 +231,12 @@ public class PhysicalDBPool {
 
 	}
 
+	/** 在 PhysicalDBNode.getConnection 中读取 activedIndex，可从该调用定位这一状态的使用时机。 */
 	public int getActivedIndex() {
 		return activedIndex;
 	}
 
+	/** 在 PhysicalDBNode.getConnection 中读取 initSuccess，可从该调用定位这一状态的使用时机。 */
 	public boolean isInitSuccess() {
 		return initSuccess;
 	}
@@ -267,6 +284,7 @@ public class PhysicalDBPool {
 		return this.writeType != PhysicalDBPool.WRITE_ONLYONE_NODE || !checkIndex(newIndex) ;
 	}
 	
+	/** 在切换锁内尝试初始化候选写源，成功才更新使用下标并处理旧源连接。切写源与重新计算表分片是两件独立的事。 */
 	public boolean switchSource(int newIndex, boolean isAlarm, String reason) {
 		LOGGER.warn("switchSource: active=" + activedIndex + " new=" + newIndex + " alarm=" + isAlarm + " reason=" + reason);
 		if (notSwitchSource(newIndex)) {
@@ -324,6 +342,7 @@ public class PhysicalDBPool {
 		return false;
 	}
 
+	/** 完成上述计算后以 {@code s.toString()} 作为此路径的返回值。 */
 	private String switchMessage(int current, int newIndex, boolean alarm, String reason) {
 		StringBuilder s = new StringBuilder();
 		if (alarm) {
@@ -334,6 +353,9 @@ public class PhysicalDBPool {
 		return s.toString();
 	}
 
+	/**
+	 * 计算结果由 {@code i < writeSources.length ? i : (i - writeSources.length)} 确定。
+	 */
 	private int loop(int i) {
 		return i < writeSources.length ? i : (i - writeSources.length);
 	}
@@ -342,6 +364,7 @@ public class PhysicalDBPool {
 		init(index, "");
 	}
 
+	/** 后续调用可在 MycatServer.saveDataHostIndex 中继续追踪。 */
 	public void init(int index, String reason) {
 		
 		if (!checkIndex(index)) {
@@ -380,6 +403,7 @@ public class PhysicalDBPool {
 		}
 	}
 
+	/** 判断条件为 {@code i >= 0 && i < writeSources.length}。 */
 	private boolean checkIndex(int i) {
 		return i >= 0 && i < writeSources.length;
 	}
@@ -388,6 +412,7 @@ public class PhysicalDBPool {
 		return new StringBuilder().append(hostName).append(" index:").append(index).append(info).toString();
 	}
 
+	/** 按最小连接配置预先发起取连接请求，统计成功数来判断该物理写源是否可用。 */
 	private boolean initSource(int index, PhysicalDatasource ds) {
 		int initSize = ds.getConfig().getMinCon();
 		
@@ -423,6 +448,7 @@ public class PhysicalDBPool {
 		return !list.isEmpty();
 	}
 
+	/** 让本主机组登记的数据源执行本轮心跳，健康状态随后参与实际读写源的选择。 */
 	public void doHeartbeat() {
 
 
@@ -444,6 +470,7 @@ public class PhysicalDBPool {
 	}
 
 	/**
+	 * 后续调用可在 PhysicalDatasource.heatBeatCheck 中继续追踪。
 	 * back physical connection heartbeat check
 	 */
 	public void heartbeatCheck(long ildCheckPeriod) {
@@ -488,6 +515,7 @@ public class PhysicalDBPool {
 		}
 	}
 
+	/** 在 GlobalTableUtil.reGetColumnsForTable 中可查到这里的实参和返回后的处理。 */
 	public Collection<PhysicalDatasource> genAllDataSources() {
 		
 		LinkedList<PhysicalDatasource> allSources = new LinkedList<PhysicalDatasource>();
@@ -507,11 +535,13 @@ public class PhysicalDBPool {
 		return allSources;
 	}
 
+	/** 在 ConfigInitializer.testConnection 中读取 allDs，可从该调用定位这一状态的使用时机。 */
 	public Collection<PhysicalDatasource> getAllDataSources() {
 		return this.allDs;
 	}
 
 	/**
+	 * 对允许读的命令应用 balance 设置和候选源状态。关闭负载均衡的配置会使用写源，不能仅凭 SELECT 推断已访问从库。
 	 * return connection for read balance
 	 *
 	 * @param handler
@@ -581,6 +611,7 @@ public class PhysicalDBPool {
 	}
     
     /**
+     * 可从 PhysicalDBNode.getConnection 跟到本方法，继续追踪 PhysicalDBPool.canSelectAsReadNode 可以看到下一级处理。
      * 从 writeHost 下面的 readHost中随机获取一个 connection, 用于slave注解
      * @param schema
      * @param autocommit
@@ -692,14 +723,21 @@ public class PhysicalDBPool {
 	}
 	
 	//
+    /** 在 PostgreSQLDetector.onResult 中读取 banlance，可从该调用定位这一状态的使用时机。 */
     public int getBalance() {
         return banlance;
     }
     
+	/**
+	 * 判断条件为 {@code (theSource.getHeartbeat().getStatus() == DBHeartbeat.OK_STATUS)}。
+	 */
 	private boolean isAlive(PhysicalDatasource theSource) {
 		return (theSource.getHeartbeat().getStatus() == DBHeartbeat.OK_STATUS);
 	}
 
+	/**
+	 * {@code slaveBehindMaster == null || dbSynStatus == DBHeartbeat.DB_SYN_ERROR} 成立时直接返回 {@code false}，其余输入继续走后面的分支。
+	 */
 	private boolean canSelectAsReadNode(PhysicalDatasource theSource) {
 		
 		Integer slaveBehindMaster = theSource.getHeartbeat().getSlaveBehindMaster();
@@ -714,6 +752,7 @@ public class PhysicalDBPool {
 	}
 
 	/**
+	 * 本方法的后续处理可从 PhysicalDBPool.canSelectAsReadNode 继续跟踪。
      * return all backup write sources
      * 
      * @param includeWriteNode if include write nodes
@@ -802,10 +841,12 @@ public class PhysicalDBPool {
 		return okSources;
 	}
 
+    /** 读取当前配置或身份可见的数据库集合。 */
     public String[] getSchemas() {
 		return schemas;
 	}
 
+	/** 更新当前配置或身份可见的数据库集合。 */
 	public void setSchemas(String[] mySchemas) {
 		this.schemas = mySchemas;
 	}

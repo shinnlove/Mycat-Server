@@ -3,6 +3,7 @@ package io.mycat.memory.unsafe.ringbuffer.common;
 import io.mycat.memory.unsafe.ringbuffer.exception.InsufficientCapacityException;
 
 /**
+ * 从 RingBuffer.publishEvent 可以跟到这里的 next 调用。
  * @author lmax.Disruptor
  * @version 3.3.5
  * @date 2016/7/23

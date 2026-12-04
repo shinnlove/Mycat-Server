@@ -13,10 +13,12 @@ import io.mycat.route.RouteResultsetNode;
 import io.mycat.sqlengine.mpp.LoadData;
 
 /**
+ * 按 LOAD DATA 的后端请求读取本地缓冲或文件数据并发送数据包。
  * Created by nange on 2015/3/31.
  */
 public class LoadDataUtil
 {
+    /** 后续调用可在 AbstractConnection.write 中继续追踪。 */
     public static void requestFileDataResponse(byte[] data, BackendConnection conn)
     {
 
@@ -67,6 +69,7 @@ public class LoadDataUtil
 
     }
 
+    /** 复制时以 buffer 为来源、temp 为目标，区段由传入的偏移与长度确定。 */
     public static byte writeToBackConnection(byte packID,InputStream inputStream,BackendAIOConnection backendAIOConnection) throws IOException
     {
         try

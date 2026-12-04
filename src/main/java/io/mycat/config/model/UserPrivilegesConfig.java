@@ -5,6 +5,7 @@ import java.util.Map;
 
 
 /**
+ * 从 XMLServerLoader.loadPrivileges 可以跟到这里的 addSchemaPrivilege 调用。
  * 用户 SQL 权限配置
  *
  * @author zhuam
@@ -20,10 +21,12 @@ public class UserPrivilegesConfig {
 	/** dataNode权限 */
 	private Map<String, DataNodePrivilege> dataNodePrivileges = new HashMap<String, DataNodePrivilege>();
 
+	/** 在 MycatPrivileges.checkDmlPrivilege 中读取 check，可从该调用定位这一状态的使用时机。 */
 	public boolean isCheck() {
 		return check;
 	}
 
+	/** XMLServerLoader.loadPrivileges 会在此写入 check，随后按当前对象的生命周期保存。 */
 	public void setCheck(boolean check) {
 		this.check = check;
 	}
@@ -40,6 +43,7 @@ public class UserPrivilegesConfig {
 		this.dataNodePrivileges.put(dataNodeName, privilege);
 	}
 
+	/** 按 dataNodeName 从 dataNodePrivileges 查找对应项，返回该集合所保存的值。 */
 	public DataNodePrivilege getDataNodePrivilege(String dataNodeName) {
 		return dataNodePrivileges.get(dataNodeName);
 	}
@@ -58,6 +62,7 @@ public class UserPrivilegesConfig {
 			return name;
 		}
 		
+		/** XMLServerLoader.loadPrivileges 会在此写入 name，随后按当前对象的生命周期保存。 */
 		public void setName(String name) {
 			this.name = name;
 		}
@@ -66,6 +71,7 @@ public class UserPrivilegesConfig {
 			return dml;
 		}
 		
+		/** XMLServerLoader.loadPrivileges 会在此写入 dml，随后按当前对象的生命周期保存。 */
 		public void setDml(int[] dml) {
 			this.dml = dml;
 		}
@@ -74,6 +80,7 @@ public class UserPrivilegesConfig {
 			this.tablePrivileges.put(tableName, privilege);
 		}
 		
+		/** 在 MycatPrivileges.checkDmlPrivilege 中可查到这里的实参和返回后的处理。 */
 		public TablePrivilege getTablePrivilege(String tableName) {
 			TablePrivilege tablePrivilege = tablePrivileges.get( tableName );
 			if ( tablePrivilege == null ) {
@@ -101,6 +108,7 @@ public class UserPrivilegesConfig {
 			this.name = name;
 		}
 
+		/** 在 MycatPrivileges.checkDmlPrivilege 中读取 dml，可从该调用定位这一状态的使用时机。 */
 		public int[] getDml() {
 			return dml;
 		}
@@ -127,6 +135,7 @@ public class UserPrivilegesConfig {
 			this.name = name;
 		}
 
+		/** 在 MycatPrivileges.checkDataNodeDmlPrivilege 中读取 dml，可从该调用定位这一状态的使用时机。 */
 		public int[] getDml() {
 			return dml;
 		}

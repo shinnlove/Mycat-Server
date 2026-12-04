@@ -39,6 +39,7 @@ public class DataMigrator {
 	
 	private List<DataNodeClearGroup> clearGroup = new ArrayList<>();
 	
+	/** 后续调用可在 TableMigrateInfo.createTableToNewDataNodes 中继续追踪。 */
 	public DataMigrator(String[] args){
 		margs = new DataMigratorArgs(args);
 		executor = new ThreadPoolExecutor(margs.getThreadCount(), margs.getThreadCount(),
@@ -126,6 +127,7 @@ public class DataMigrator {
 		}
 	}
 	
+	/** 分支满足 {@code executor.isTerminated()} 时在此结束当前一层的扫描或分派。 */
 	private void migrateData() throws SQLException{
 		executor =  new ThreadPoolExecutor(margs.getThreadCount(), margs.getThreadCount(),
                 0L, TimeUnit.MILLISECONDS,
@@ -167,6 +169,7 @@ public class DataMigrator {
 	}
 
 	//校验迁移计划中数据迁移情况同数据实际落盘是否一致
+	/** 后续调用可在 DataMigratorUtil.querySize 中继续追踪。 */
 	private void validate() throws SQLException {
 		for(TableMigrateInfo table:migrateTables){
 			if (table.isError()) {
@@ -233,6 +236,7 @@ public class DataMigrator {
 		return result;
 	}
 	
+	/** {@code table.isError()} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。 */
 	private void clearData(Map<File,DataNode> map,TableMigrateInfo table){
 		if(table.isError()) {
 			return;
@@ -260,6 +264,7 @@ public class DataMigrator {
 		}
 	}
 
+	/** 后续调用可在 DataMigratorUtil.deleteDir 中继续追踪。 */
 	private void createTempParentDir(String dir){
 		File outputDir = new File(dir);
 		if(outputDir.exists()){

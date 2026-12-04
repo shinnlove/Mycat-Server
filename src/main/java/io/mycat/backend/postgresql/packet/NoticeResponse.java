@@ -2,6 +2,7 @@ package io.mycat.backend.postgresql.packet;
 
 import java.nio.ByteBuffer;
 
+/** 携带后端通知信息。 */
 public class NoticeResponse extends PostgreSQLPacket {
 	/**
 	 * 长度
@@ -20,11 +21,16 @@ public class NoticeResponse extends PostgreSQLPacket {
 		return length;
 	}
 
+	/** 报文类型标记为 {@code PacketMarker.B_NoticeResponse.getValue()}，用于协议流中识别这一消息。 */
 	@Override
 	public char getMarker() {
 		return PacketMarker.B_NoticeResponse.getValue();
 	}
 
+	/**
+	 * {@code PacketMarker.B_NoticeResponse.getValue() != (char) buffer.get(offset)} 成立时抛出 IllegalArgumentException，调用方从异常路径取得结果。
+	 * 调用处见 PacketUtils.parsePacket。
+	 */
 	public static NoticeResponse parse(ByteBuffer buffer, int offset) {
 		if (PacketMarker.B_NoticeResponse.getValue() != (char) buffer.get(offset)) {
 			throw new IllegalArgumentException("this packet not is NoticeResponse");

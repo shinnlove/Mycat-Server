@@ -5,6 +5,7 @@ import io.mycat.memory.unsafe.memory.MemoryBlock;
 import io.mycat.memory.unsafe.memory.mm.MemoryConsumer;
 
 /**
+ * 从 MemoryConsumer.allocateCharArray 可以跟到这里的构造过程。
  * @author Hash Zhang
  * @version 1.0.0
  * @date 2016/8/8
@@ -19,6 +20,7 @@ public class CharArray {
 
     private final long length;
 
+    /** 构造时保留 memory、memoryConsumer，这些值随同一实例传给后续操作。 */
     public CharArray(MemoryBlock memory,MemoryConsumer memoryConsumer) {
         assert memory.size() < (long) Integer.MAX_VALUE * 2 : "Array size > 4 billion elements";
         this.memory = memory;
@@ -67,6 +69,7 @@ public class CharArray {
     }
 
     /**
+     * 完成上述计算后以 {@code Platform.getChar(baseObj, baseOffset + index * WIDTH)} 作为此路径的返回值。
      * Returns the value at position {@code index}.
      */
     public char get(int index) {
@@ -75,6 +78,7 @@ public class CharArray {
         return Platform.getChar(baseObj, baseOffset + index * WIDTH);
     }
 
+    /** 完成上述计算后以 {@code stringBuilder.toString()} 作为此路径的返回值。 */
     public String toString() {
         StringBuilder stringBuilder = new StringBuilder((int) this.length);
         for (int i = 0; i < this.length; i++) {

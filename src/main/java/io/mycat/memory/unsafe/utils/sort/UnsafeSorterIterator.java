@@ -19,6 +19,7 @@ package io.mycat.memory.unsafe.utils.sort;
 
 import java.io.IOException;
 
+/** 从 UnsafeExternalSorter.spill 可以跟到这里的 loadNext 调用。 */
 public abstract class UnsafeSorterIterator {
 
   public abstract boolean hasNext();

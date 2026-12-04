@@ -47,6 +47,7 @@ public class SingleProducerSequencer extends SingleProducerSequencerFields{
         nextValue = sequence;
     }
 
+    /** 判断条件为 {@code sequence <= cursor.get()}。 */
     @Override
     public boolean isAvailable(long sequence) {
         return sequence <= cursor.get();
@@ -80,6 +81,7 @@ public class SingleProducerSequencer extends SingleProducerSequencerFields{
         return true;
     }
 
+    /** 完成上述计算后以 {@code getBufferSize() - (produced - consumed)} 作为此路径的返回值。 */
     @Override
     public long remainingCapacity() {
         //使用的 = 生产的 - 已经消费的
@@ -90,11 +92,13 @@ public class SingleProducerSequencer extends SingleProducerSequencerFields{
         return getBufferSize() - (produced - consumed);
     }
 
+    /** 后续调用可在 SingleProducerSequencer.next 中继续追踪。 */
     @Override
     public long next() {
         return next(1);
     }
 
+    /** {@code n < 1} 成立时抛出 IllegalArgumentException，调用方从异常路径取得结果。 */
     @Override
     public long next(int n) {
         if (n < 1) {
@@ -123,6 +127,7 @@ public class SingleProducerSequencer extends SingleProducerSequencerFields{
         return nextSequence;
     }
 
+    /** 后续调用可在 SingleProducerSequencer.tryNext 中继续追踪。 */
     @Override
     public long tryNext() throws InsufficientCapacityException {
         return tryNext(1);
@@ -150,6 +155,7 @@ public class SingleProducerSequencer extends SingleProducerSequencerFields{
         waitStrategy.signalAllWhenBlocking();
     }
 
+    /** 后续调用可在 SingleProducerSequencer.publish 中继续追踪。 */
     @Override
     public void publish(long lo, long hi) {
         publish(hi);

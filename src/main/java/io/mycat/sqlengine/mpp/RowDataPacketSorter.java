@@ -34,6 +34,7 @@ import org.slf4j.LoggerFactory;
 import io.mycat.net.mysql.RowDataPacket;
 import io.mycat.util.ByteUtil;
 
+/** 用列的位置、类型和升降序比较分片行，为跨节点 ORDER BY 生成全局可输出的顺序。 */
 public class RowDataPacketSorter {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RowDataPacketSorter.class);
@@ -53,6 +54,7 @@ public class RowDataPacketSorter {
 
     }
 
+    /** 本方法的后续处理可从 RowDataPacketSorter.mergeSort 继续跟踪。 */
     public Collection<RowDataPacket> getSortedResult() {
         try {
             this.mergeSort(sorted.toArray(new RowDataPacket[sorted.size()]));
@@ -66,6 +68,7 @@ public class RowDataPacketSorter {
         return sorted;
     }
 
+    /** 后续调用可在 RowDataPacketSorter.mergeR 中继续追踪。 */
     private RowDataPacket[] mergeSort(RowDataPacket[] result) throws Exception {
         this.sorted.clear();
         array = result;
@@ -77,6 +80,7 @@ public class RowDataPacketSorter {
         return array;
     }
 
+    /** 后续调用可在 RowDataPacketSorter.merge 中继续追踪。 */
     private void mergeR(int startIndex, int endIndex) {
         if (startIndex < endIndex) {
             int mid = (startIndex + endIndex) / 2;
@@ -89,6 +93,7 @@ public class RowDataPacketSorter {
         }
     }
 
+    /** 后续调用可在 RowDataPacketSorter.compare 中继续追踪。 */
     private void merge(int startIndex, int midIndex, int endIndex) {
         resultTemp = new RowDataPacket[(endIndex - startIndex + 1)];
 
@@ -117,6 +122,7 @@ public class RowDataPacketSorter {
     }
 
     /**
+     * 后续调用可在 RowDataPacketSorter.compareObject 中继续追踪。
      * 递归按照排序字段进行排序
      * 
      * @param byColumnIndex
@@ -158,10 +164,12 @@ public class RowDataPacketSorter {
         }
     }
 
+    /** 计算结果由 {@code compareObject(( byte[])l, (byte[])r, orderCol)} 确定。 */
     public static final int compareObject(Object l, Object r, OrderCol orderCol) {
       return compareObject(( byte[])l, (byte[])r, orderCol);
     }
     
+    /** 后续调用可在 ByteUtil.compareDouble 中继续追踪。 */
     public static final int compareObject(byte[] left,byte[] right, OrderCol orderCol) {
         int colType = orderCol.getColMeta().getColType();
         switch (colType) {

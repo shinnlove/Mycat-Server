@@ -55,6 +55,7 @@ import io.mycat.net.NIOProcessor;
 import io.mycat.net.mysql.OkPacket;
 
 /**
+ * 响应管理端的配置重载，准备新配置并与运行中的池和连接协调后发布。
  * @author mycat
  * @author zhuam
  */
@@ -62,6 +63,10 @@ public final class ReloadConfig {
 	
 	private static final Logger LOGGER = LoggerFactory.getLogger(ReloadConfig.class);
 
+	/**
+	 * 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。
+	 * 对应调用见 ReloadHandler.handle。
+	 */
 	public static void execute(ManagerConnection c, final boolean loadAll) {
 		
 		// reload @@config_all 校验前一次的事务完成情况
@@ -75,6 +80,7 @@ public final class ReloadConfig {
 		try {
 			ListenableFuture<Boolean> listenableFuture = MycatServer.getInstance().getListeningExecutorService().submit(
 				new Callable<Boolean>() {
+					/** 后续调用可在 ReloadConfig.reload_all 中继续追踪。 */
 					@Override
 					public Boolean call() throws Exception {
 						return loadAll ? reload_all() : reload();
@@ -87,6 +93,10 @@ public final class ReloadConfig {
 		}
 	}
 
+	/**
+	 * 逐个检查物理池登记的后端实例，同一逻辑分片可能有多个读写候选源。
+	 * 对应调用见 SchemaszkToxmlLoader.notiflyProcess。
+	 */
 	public static boolean reload_all() {
 		
 		/**
@@ -225,6 +235,7 @@ public final class ReloadConfig {
 		}
 	}
 
+    /** 后续调用可在 MycatServer.initRuleData 中继续追踪。 */
     public static boolean reload() {
     	
     	/**
@@ -266,6 +277,7 @@ public final class ReloadConfig {
 			this.mc = c;
 		}
 
+		/** 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。 */
 		@Override
 		public void onSuccess(Boolean result) {
 			if (result) {

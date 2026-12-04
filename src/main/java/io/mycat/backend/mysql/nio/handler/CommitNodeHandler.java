@@ -37,6 +37,7 @@ import io.mycat.route.RouteResultsetNode;
 import io.mycat.server.NonBlockingSession;
 
 /**
+ * 收集后端提交命令的响应，将节点结果汇总为前端可见的事务结束状态。
  * @author mycat
  */
 public class CommitNodeHandler extends MultiNodeHandler implements ResponseHandler {
@@ -56,6 +57,7 @@ public class CommitNodeHandler extends MultiNodeHandler implements ResponseHandl
 
     }
 
+    /** 向已纳入本会话事务的后端连接下发提交，回调计数将各分支收束到一次前端响应。 */
     public void commit() {
         final int initCount = session.getTargetCount();
         lock.lock();
@@ -70,6 +72,7 @@ public class CommitNodeHandler extends MultiNodeHandler implements ResponseHandl
         }
     }
 
+	/** 向已纳入本会话事务的后端连接下发提交，回调计数将各分支收束到一次前端响应。 */
 	public void commit(BackendConnection conn) {
 		conn.setResponseHandler(CommitNodeHandler.this);
 		boolean isClosed=conn.isClosedOrQuit();
@@ -104,6 +107,7 @@ public class CommitNodeHandler extends MultiNodeHandler implements ResponseHandl
 
 	}
 
+	/** 后端返回命令成功包，更新尚未完成的节点数，等待相应的收尾条件成立。 */
 	@Override
 	public void okResponse(byte[] ok, BackendConnection conn) {
 		if(conn instanceof MySQLConnection)
@@ -153,6 +157,7 @@ public class CommitNodeHandler extends MultiNodeHandler implements ResponseHandl
         }
 	}
 
+	/** 后端返回 MySQL 错误包，更新尚未完成的节点数，等待相应的收尾条件成立。 */
 	@Override
 	public void errorResponse(byte[] err, BackendConnection conn) {
 		ErrorPacket errPkg = new ErrorPacket();
@@ -193,6 +198,7 @@ public class CommitNodeHandler extends MultiNodeHandler implements ResponseHandl
 
 	}
 
+	/** 取得后端连接失败，更新尚未完成的节点数，等待相应的收尾条件成立。 */
 	@Override
 	public void connectionError(Throwable e, BackendConnection conn) {
         if (decrementCountBy(1)) {
@@ -201,6 +207,7 @@ public class CommitNodeHandler extends MultiNodeHandler implements ResponseHandl
 
 	}
 
+	/** 后端连接已关闭，更新尚未完成的节点数，等待相应的收尾条件成立。 */
 	@Override
 	public void connectionClose(BackendConnection conn, String reason) {
         if (decrementCountBy(1)) {
@@ -209,6 +216,7 @@ public class CommitNodeHandler extends MultiNodeHandler implements ResponseHandl
 
 	}
 
+    /** {@code session.closed()} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。 */
     private void cleanAndFeedback(byte[] responseData) {
         // clear all resources
         session.clearResources(false);

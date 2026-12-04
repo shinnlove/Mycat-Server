@@ -31,6 +31,7 @@ public class MySQLTableStructureDetector implements Runnable {
             "Create Table"};
     private static final String sqlPrefix = "show create table ";
 
+    /** 共享结构的修改由写锁保护，释放锁后其他线程才能按相同约定更新。 */
     @Override
     public void run() {
         for (SchemaConfig schema : MycatServer.getInstance().getConfig().getSchemas().values()) {

@@ -6,6 +6,8 @@ import javax.xml.bind.annotation.XmlType;
 
 
 /**
+ * ZooKeeper 配置同步使用的 Rule 模型。
+ * XML 绑定涉及 columns、algorithm，序列化与还原时沿用这些字段。
  * *<rule>
  * * *<columns>id</columns>
  * * *<algorithm>func1</algorithm>
@@ -44,6 +46,7 @@ public class Rule {
         return this;
     }
 
+    /** 把当前 Rule 的状态整理为日志文本，输出中的字段顺序由本方法的追加顺序决定。 */
     @Override
     public String toString() {
         StringBuilder builder = new StringBuilder();

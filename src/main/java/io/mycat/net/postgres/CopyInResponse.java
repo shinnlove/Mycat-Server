@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 服务器准备接收客户端的 COPY 数据。此处用类型和字段说明记录报文格式。
  * <pre>
  * CopyInResponse (B)     
  * Byte1('G') Identifies the message as a Start Copy In response. 

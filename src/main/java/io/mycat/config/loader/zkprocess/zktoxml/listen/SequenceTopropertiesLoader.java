@@ -25,6 +25,7 @@ import io.mycat.config.loader.zkprocess.zookeeper.process.ZkMultLoader;
 import io.mycat.manager.response.ReloadConfig;
 
 /**
+ * 接收 ZooKeeper 中的配置变化。监听的路径和回调决定哪些配置项会被同步。
  * 进行从sequence加载到zk中加载
 * 源文件名：SchemasLoader.java
 * 文件版本：1.0.0
@@ -85,6 +86,7 @@ public class SequenceTopropertiesLoader extends ZkMultLoader implements NotiflyS
     */
     private ZookeeperProcessListen zookeeperListen;
 
+    /** 在 ZktoXmlMain.loadZktoFile 中可查到这里的实参和返回后的处理。 */
     public SequenceTopropertiesLoader(ZookeeperProcessListen zookeeperListen, CuratorFramework curator,
             XmlProcessBase xmlParseBase) {
 
@@ -102,6 +104,7 @@ public class SequenceTopropertiesLoader extends ZkMultLoader implements NotiflyS
 
     }
 
+    /** 后续调用可在 ReloadConfig.reload 中继续追踪。 */
     @Override
     public boolean notiflyProcess() throws Exception {
 
@@ -142,6 +145,7 @@ public class SequenceTopropertiesLoader extends ZkMultLoader implements NotiflyS
     }
 
     /**
+     * 后续调用可在 ZookeeperProcessListen.watchPath 中继续追踪。
      * 将xml文件的信息写入到zk中
     * 方法描述
     * @param basePath 基本路径

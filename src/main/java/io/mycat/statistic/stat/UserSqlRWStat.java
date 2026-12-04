@@ -6,6 +6,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import io.mycat.server.parser.ServerParse;
 
 /**
+ * 从 UserStat.reset 可以跟到这里的 reset 调用。
  * SQL R/W 执行状态
  * 因为这里的所有元素都近似为非必须原子更新的，即：
  * 例如：rCount和netInBytes没有必要非得保持同步更新，在同一个事务内
@@ -67,6 +68,9 @@ public class UserSqlRWStat {
 		this.time_zone_offset = TimeZone.getDefault().getRawOffset();
 	}
 	
+	/**
+	 * 在本次处理中把 rCount 置为 {@code new AtomicLong(0L)}，再将 wCount 更新为 {@code new AtomicLong(0L)}。
+	 */
 	public void reset() {
 		this.rCount = new AtomicLong(0L);
 		this.wCount = new AtomicLong(0L);
@@ -79,6 +83,7 @@ public class UserSqlRWStat {
 		this.executeHistogram.reset();
 	}
 	
+	/** 后续调用可在 Histogram.record 中继续追踪。 */
 	public void add(int sqlType, String sql, long executeTime, long netInBytes, long netOutBytes, long startTime, long endTime) {
 		
 	
@@ -135,6 +140,7 @@ public class UserSqlRWStat {
 		this.netOutBytes.addAndGet(netOutBytes);
 	}
 	
+    /** 在 ShowSQLSumUser.getRow 中读取 lastExecuteTime，可从该调用定位这一状态的使用时机。 */
     public long getLastExecuteTime() {
         return lastExecuteTime;
     }	
@@ -147,10 +153,12 @@ public class UserSqlRWStat {
     	return netOutBytes.get();
     }
 
+	/** 在 ShowSQLSumUser.getRow 中读取 concurrentMax，可从该调用定位这一状态的使用时机。 */
 	public int getConcurrentMax() {
         return concurrentMax;
     }
 	
+	/** UserStat.update 会在此写入 concurrentMax，随后按当前对象的生命周期保存。 */
 	public void setConcurrentMax(int concurrentMax) {
 		this.concurrentMax = concurrentMax;
 	}
@@ -171,10 +179,12 @@ public class UserSqlRWStat {
         return this.wCount.get();
     }
 	
+	/** 在 ShowSQLSumUser.getRow 中读取 timeHistogram，可从该调用定位这一状态的使用时机。 */
 	public Histogram getTimeHistogram() {
         return this.timeHistogram;
     }
 	
+	/** 在 ShowSQLSumUser.getRow 中读取 executeHistogram，可从该调用定位这一状态的使用时机。 */
 	public Histogram getExecuteHistogram() {
         return this.executeHistogram;
     }

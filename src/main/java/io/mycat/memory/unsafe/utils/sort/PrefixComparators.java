@@ -6,6 +6,7 @@ import com.google.common.primitives.UnsignedLongs;
 import io.mycat.memory.unsafe.types.ByteArray;
 
 
+/** 从 RowPrefixComputer.computePrefix 可以跟到这里的 computePrefix 调用。 */
 public class PrefixComparators {
   private PrefixComparators() {}
 
@@ -80,6 +81,10 @@ public class PrefixComparators {
   public static final class UnsignedPrefixComparator extends RadixSortSupport {
     @Override public boolean sortDescending() { return false; }
     @Override public boolean sortSigned() { return false; }
+    /**
+     * 排序或比较以 {@code UnsignedLongs.compare(aPrefix, bPrefix)} 的结果决定先后。
+     * 返回零表示在本比较规则下相等。
+     */
     @Override
     public int compare(long aPrefix, long bPrefix) {
       return UnsignedLongs.compare(aPrefix, bPrefix);
@@ -98,6 +103,10 @@ public class PrefixComparators {
   public static final class SignedPrefixComparator extends RadixSortSupport {
     @Override public boolean sortDescending() { return false; }
     @Override public boolean sortSigned() { return true; }
+    /**
+     * 排序或比较以 {@code (a < b) ? -1 : (a > b) ? 1 : 0} 的结果决定先后。
+     * 返回零表示在本比较规则下相等。
+     */
     @Override
     public int compare(long a, long b) {
       return (a < b) ? -1 : (a > b) ? 1 : 0;

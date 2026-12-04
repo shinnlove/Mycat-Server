@@ -7,6 +7,7 @@ import io.mycat.sqlengine.mpp.OrderCol;
 import io.mycat.sqlengine.mpp.RowDataPacketSorter;
 
 /**
+ * 从 MaxHeap.heapify 可以跟到这里的 compare 调用。
  * 
  * @author coderczp-2014-12-8
  */
@@ -18,6 +19,7 @@ public class RowDataCmp implements Comparator<RowDataPacket> {
 		this.orderCols = orderCols;
 	}
 
+	/** 后续调用可在 RowDataPacketSorter.compareObject 中继续追踪。 */
 	@Override
 	public int compare(RowDataPacket o1, RowDataPacket o2) {
 		OrderCol[] tmp = this.orderCols;

@@ -46,6 +46,7 @@ import java.util.Properties;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
+ * 从 ConfigInitializer 的构造器 可以跟到这里的 load 调用。
  * zookeeper 实现递增序列号
  * 配置文件：sequence_conf.properties
  * 只要配置好ZK地址和表名的如下属性
@@ -70,6 +71,7 @@ public class IncrSequenceZKHandler extends IncrSequenceHandler {
     private final static String SEQ = "/seq";
     private final static IncrSequenceZKHandler instance = new IncrSequenceZKHandler();
 
+    /** 在 ConfigInitializer 的构造器 中读取 instance，可从该调用定位这一状态的使用时机。 */
     public static IncrSequenceZKHandler getInstance() {
         return instance;
     }
@@ -80,6 +82,7 @@ public class IncrSequenceZKHandler extends IncrSequenceHandler {
     private ThreadLocal<InterProcessSemaphoreMutex> interProcessSemaphoreMutexThreadLocal = new ThreadLocal<>();
     private Properties props;
 
+    /** 后续调用可在 PropertiesUtil.loadProps 中继续追踪。 */
     public void load() {
         props = PropertiesUtil.loadProps(FILE_NAME);
         String zkAddress = ZkConfig.getInstance().getZkURL();
@@ -90,6 +93,7 @@ public class IncrSequenceZKHandler extends IncrSequenceHandler {
         }
     }
 
+    /** 后续调用可在 IncrSequenceZKHandler.handle 中继续追踪。 */
     public void threadLocalLoad() throws Exception {
         Enumeration<?> enu = props.propertyNames();
         while (enu.hasMoreElements()) {
@@ -113,6 +117,7 @@ public class IncrSequenceZKHandler extends IncrSequenceHandler {
         }
     }
 
+    /** 操作目标由 ZooKeeper 路径确定，需连同此处分配的子路径一起核对监听或读写对象。 */
     private void handle(String key) throws Exception {
         String table = key.substring(0, key.indexOf(KEY_MIN_NAME));
         InterProcessSemaphoreMutex interProcessSemaphoreMutex = interProcessSemaphoreMutexThreadLocal.get();
@@ -150,6 +155,7 @@ public class IncrSequenceZKHandler extends IncrSequenceHandler {
         }
     }
 
+    /** 本方法的后续处理可从 IncrSequenceZKHandler.threadLocalLoad 继续跟踪。 */
     @Override
     public Map<String, String> getParaValMap(String prefixName) {
         Map<String, Map<String, String>> tableParaValMap = tableParaValMapThreadLocal.get();
@@ -165,6 +171,7 @@ public class IncrSequenceZKHandler extends IncrSequenceHandler {
         return paraValMap;
     }
 
+    /** 使用 ZooKeeper 协调竞争下一段序列范围，把拿到的号段留给本地连续分配。 */
     @Override
     public Boolean fetchNextPeriod(String prefixName) {
         InterProcessSemaphoreMutex interProcessSemaphoreMutex = interProcessSemaphoreMutexThreadLocal.get();
@@ -211,6 +218,9 @@ public class IncrSequenceZKHandler extends IncrSequenceHandler {
         return true;
     }
 
+    /**
+     * {@code tableParaValMap == null} 成立时抛出 IllegalStateException，调用方从异常路径取得结果。
+     */
     @Override
     public Boolean updateCURIDVal(String prefixName, Long val) {
         Map<String, Map<String, String>> tableParaValMap = tableParaValMapThreadLocal.get();

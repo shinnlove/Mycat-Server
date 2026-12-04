@@ -3,6 +3,7 @@ package io.mycat.route.function;
 import io.mycat.config.model.TableConfig;
 
 /**
+ * 标记算法需要感知它所绑定的表和规则，加载逻辑会为相应表准备独立的算法配置。
  * Created by magicdoom on 2016/9/5.
  * 考虑一类新分片算法     属于有状态算法
  * 比如PartitionByCRC32PreSlot 如果迁移过数据的话，slot映射规则会进行改变

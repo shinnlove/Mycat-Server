@@ -32,6 +32,7 @@ public class MysqlMethodInvocationHandler implements SqlMethodInvocationHandler 
             "yyyy-MM-dd HH:mm"
     };
 
+    /** {@code ret != null} 成立时直接返回 {@code ret.toString()}，其余输入继续走后面的分支。 */
     @Override
     public String invoke(SQLMethodInvokeExpr expr) throws SQLNonTransientException {
         SQLExpr ret = doInvoke(expr);
@@ -41,6 +42,7 @@ public class MysqlMethodInvocationHandler implements SqlMethodInvocationHandler 
         throw new SQLNonTransientException("unsupported mysql function expression: " + expr.toString());
     }
 
+    /** 后续调用可在 MysqlMethodInvocationHandler.invokeAddDate 中继续追踪。 */
     private SQLExpr doInvoke(SQLMethodInvokeExpr expr) throws SQLNonTransientException {
         String methodName = expr.getMethodName().toUpperCase();
         switch (methodName) {
@@ -63,6 +65,7 @@ public class MysqlMethodInvocationHandler implements SqlMethodInvocationHandler 
         return new SQLIdentifierExpr(time);
     }
 
+    /** 后续调用可在 MysqlMethodInvocationHandler.doInvoke 中继续追踪。 */
     private SQLExpr invokeAddDate(SQLMethodInvokeExpr expr, boolean negative) throws SQLNonTransientException {
         List<SQLExpr> parameters = expr.getParameters();
         if (parameters.size() != 2) {

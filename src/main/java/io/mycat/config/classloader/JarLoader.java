@@ -8,7 +8,9 @@ import java.net.URLClassLoader;
 import java.io.*;
 import java.util.*;
 
+/** 从 JAR 加载可扩展类的字节码，配合动态加载器解析业务插件。 */
 public class JarLoader {
+	  // 逐项读取 JAR 条目并保存加载所需的内容，后续才能按类名取得扩展类字节。
 	  /** Unpack a jar file into a directory. */
 	  public static void unJar(File jarFile, File toDir) throws IOException {
 	    JarFile jar = new JarFile(jarFile);
@@ -46,6 +48,7 @@ public class JarLoader {
 	    }
 	  }
 	  
+	  /** 后续调用可在 JarLoader.unJar 中继续追踪。 */
 	  public static Class<?> loadJar(String fileName,String mainJavaclass) throws Exception {
 
 		    File file = new File(fileName);
@@ -82,6 +85,7 @@ public class JarLoader {
 		    }
 
 		    Runtime.getRuntime().addShutdownHook(new Thread() {
+		        /** 后续调用可在 JarLoader.fullyDelete 中继续追踪。 */
 		        public void run() {
 		          try {
 		            fullyDelete(workDir);
@@ -110,6 +114,7 @@ public class JarLoader {
 		    return mainClass;
 		  }
 	  
+	  /** 完成上述计算后以 {@code dir.delete()} 作为此路径的返回值。 */
 	  public static boolean fullyDelete(File dir) throws IOException {
 		    if (!fullyDeleteContents(dir)) {
 		      return false;

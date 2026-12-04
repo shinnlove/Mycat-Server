@@ -11,6 +11,8 @@ import javax.xml.bind.annotation.XmlType;
 import io.mycat.config.loader.zkprocess.entity.Named;
 
 /**
+ * ZooKeeper 配置同步使用的 Schema 模型。
+ * XML 绑定涉及 name、checkSQLschema、sqlMaxLimit、dataNode、table，序列化与还原时沿用这些字段。
  * <schema name="TESTDB" checkSQLschema="false" sqlMaxLimit="100">
  * * <table name="travelrecord" dataNode="dn1,dn2,dn3" rule="auto-sharding-long" />
  * *
@@ -83,18 +85,22 @@ public class Schema implements Named {
         this.checkSQLschema = checkSQLschema;
     }
 
+    /** 读取逻辑库默认查询行数上限。 */
     public Integer getSqlMaxLimit() {
         return sqlMaxLimit;
     }
 
+    /** 更新逻辑库默认查询行数上限。 */
     public void setSqlMaxLimit(Integer sqlMaxLimit) {
         this.sqlMaxLimit = sqlMaxLimit;
     }
 
+    /** 读取逻辑节点名或当前配置指定的节点集合。 */
     public String getDataNode() {
         return dataNode;
     }
 
+    /** 更新逻辑节点名或当前配置指定的节点集合。 */
     public void setDataNode(String dataNode) {
         this.dataNode = dataNode;
     }
@@ -110,6 +116,7 @@ public class Schema implements Named {
         this.table = table;
     }
 
+    /** 把当前 Schema 的状态整理为日志文本，输出中的字段顺序由本方法的追加顺序决定。 */
     @Override
     public String toString() {
         StringBuilder builder = new StringBuilder();

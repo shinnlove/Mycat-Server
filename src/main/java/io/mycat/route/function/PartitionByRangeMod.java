@@ -32,6 +32,7 @@ import java.util.LinkedList;
 import io.mycat.config.model.rule.RuleAlgorithm;
 
 /**
+ * 先用数值范围挑选分组，在组内求余，再叠加之前各组的分区数得到最终下标。
  * 先进行范围分片计算出分片组，组内再取模
  * 优点可以避免扩容时的数据迁移，又可以一定程度上避免范围分片的热点问题
  * 
@@ -43,16 +44,19 @@ public class PartitionByRangeMod extends AbstractPartitionAlgorithm implements R
 	private LongRange[] longRanges;
 	
 	private int defaultNode = -1;
+	/** 后续调用可在 PartitionByRangeMod.initialize 中继续追踪。 */
 	@Override
 	public void init() {
 
 		initialize();
 	}
 
+	/** 更新启动时加载的分片映射资源。 */
 	public void setMapFile(String mapFile) {
 		this.mapFile = mapFile;
 	}
 
+	/** 点查从此进入。先用数值范围挑选分组，在组内求余，再叠加之前各组的分区数得到最终下标。返回的位置由绑定此函数的表解释。 */
 	@Override
 	public Integer calculate(String columnValue)  {
 //		columnValue = NumberParseUtil.eliminateQoute(columnValue);
@@ -79,6 +83,7 @@ public class PartitionByRangeMod extends AbstractPartitionAlgorithm implements R
 		}
 	}
     
+	/** 将 {@code nPartition} 作为本算法能报告的分区数量，供装配阶段与表配置的可用位置比较。 */
 	@Override
 	public int getPartitionNum() {
 		int nPartition = 0;
@@ -88,6 +93,9 @@ public class PartitionByRangeMod extends AbstractPartitionAlgorithm implements R
 		return nPartition;
 	}
 
+	/**
+	 * {@code rst ==null && defaultNode>=0} 成立时直接返回 {@code defaultNode}，其余输入继续走后面的分支。
+	 */
 	public Integer calculateStart(String columnValue) {
         long value = Long.parseLong(columnValue);
         Integer rst = null;
@@ -127,6 +135,7 @@ public class PartitionByRangeMod extends AbstractPartitionAlgorithm implements R
         return rst;
     }
 	
+	/** 分别求区间两端所覆盖的分区边界，再枚举中间的位置，以免只查点值对应的两个节点。 */
 	@Override
 	public Integer[] calculateRange(String beginValue, String endValue) {
         Integer begin = 0, end = 0;
@@ -153,6 +162,7 @@ public class PartitionByRangeMod extends AbstractPartitionAlgorithm implements R
 
 
 
+	/** 配置或映射文件经类加载器资源路径寻找，排查缺文件时应核对运行时 classpath。 */
 	private void initialize() {
 		BufferedReader in = null;
 		try {
@@ -201,10 +211,12 @@ public class PartitionByRangeMod extends AbstractPartitionAlgorithm implements R
 		}
 	}
 	
+	/** 读取分片算法对未匹配键配置的兜底节点下标。 */
 	public int getDefaultNode() {
 		return defaultNode;
 	}
 
+	/** 更新分片算法对未匹配键配置的兜底节点下标。 */
 	public void setDefaultNode(int defaultNode) {
 		this.defaultNode = defaultNode;
 	}

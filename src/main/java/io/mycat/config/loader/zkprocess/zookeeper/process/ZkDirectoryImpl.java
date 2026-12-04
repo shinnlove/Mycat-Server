@@ -7,6 +7,7 @@ import io.mycat.config.loader.zkprocess.zookeeper.DataInf;
 import io.mycat.config.loader.zkprocess.zookeeper.DiretoryInf;
 
 /**
+ * 从 ServerzkToxmlLoader.notiflyProcess 可以跟到这里的构造过程。
  * zk的目录节点信息
 * 源文件名：ZkDirectoryMsg.java
 * 文件版本：1.0.0
@@ -42,6 +43,7 @@ public class ZkDirectoryImpl implements DiretoryInf {
         this.value = value;
     }
 
+    /** 在 EcacheszkToxmlLoader.zktoEhcacheWrite 中读取 name，可从该调用定位这一状态的使用时机。 */
     public String getName() {
         return name;
     }
@@ -63,6 +65,7 @@ public class ZkDirectoryImpl implements DiretoryInf {
         return name + ":" + value;
     }
 
+    /** 在 this.subordinateInfoList 上执行 add，操作参数为 {@code branch}。 */
     @Override
     public void add(DiretoryInf branch) {
         this.subordinateInfoList.add(branch);
@@ -73,6 +76,7 @@ public class ZkDirectoryImpl implements DiretoryInf {
         return this.subordinateInfoList;
     }
 
+    /** 在 this.subordinateInfoList 上执行 add，操作参数为 {@code data}。 */
     @Override
     public void add(DataInf data) {
         this.subordinateInfoList.add(data);

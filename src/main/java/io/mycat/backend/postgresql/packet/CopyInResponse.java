@@ -20,6 +20,7 @@ import java.nio.ByteBuffer;
 import io.mycat.backend.postgresql.utils.PIOUtils;
 
 /***
+ * 服务器准备接收客户端的 COPY 数据。
  * 拷贝数据开始
  * 
  * @author Coollf
@@ -77,11 +78,16 @@ public class CopyInResponse extends PostgreSQLPacket {
 		return length;
 	}
 
+	/** 报文类型标记为 {@code marker}，用于协议流中识别这一消息。 */
 	@Override
 	public char getMarker() {
 		return marker;
 	}
 
+	/**
+	 * {@code buffer.get(offset) != PacketMarker.B_CopyInResponse.getValue()} 成立时抛出 IllegalArgumentException，调用方从异常路径取得结果。
+	 * 调用处见 PacketUtils.parsePacket。
+	 */
 	public static CopyInResponse parse(ByteBuffer buffer, int offset) {
 
 		if (buffer.get(offset) != PacketMarker.B_CopyInResponse.getValue()) {

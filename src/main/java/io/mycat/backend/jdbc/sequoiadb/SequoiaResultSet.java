@@ -32,6 +32,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 /**  
+ * 用 JDBC ResultSet 暴露 SequoiaDB 查询得到的文档，读取游标上的当前列时在文档字段与 JDBC 类型间转换。
  * 功能详细描述
  * @author sohudo[http://blog.csdn.net/wind520]
  * @create 2014年12月19日 下午6:50:23 
@@ -54,6 +55,7 @@ public class SequoiaResultSet implements ResultSet
 	 private long _sum=0;
 	 private BasicBSONList dblist;
 	 
+	/** 构造时保留 _schema、isSum，这些值随同一实例传给后续操作。 */
 	public SequoiaResultSet(SequoiaData mongo,String schema) throws SQLException {
 	    this._cursor = mongo.getCursor();
 	    this._schema = schema;
@@ -98,6 +100,7 @@ public class SequoiaResultSet implements ResultSet
 		this.select = keySet.toArray(this.select);
 
 	}
+	/** 根据文档值的运行时类型建立 JDBC 字段类型信息，供结果集元数据访问使用。 */
 	public void SetFieldType(boolean isid) throws SQLException {
 		if (isid) {
 		  fieldtype= new int[Types.VARCHAR];
@@ -134,6 +137,7 @@ public class SequoiaResultSet implements ResultSet
 		return false;
 	}
 
+	/** 推进结果游标，并依据当前查询是文档列表还是聚合结果判断是否仍有下一行。 */
 	@Override
 	public boolean next() throws SQLException {
 		
@@ -183,6 +187,7 @@ public class SequoiaResultSet implements ResultSet
 		this._closed = true;
 	}
 	
+	/** 计算结果由 {@code select[columnIndex-1]} 确定。 */
 	public String getField(int columnIndex){
 	   return select[columnIndex-1];	
 	}
@@ -193,54 +198,63 @@ public class SequoiaResultSet implements ResultSet
 		return false;
 	}
 
+	/** 列序号先经 getField 转为字段名，再交给列名重载取得 String 结果。 */
 	@Override
 	public String getString(int columnIndex) throws SQLException {
 		
 		return getString(getField(columnIndex));
 	}
 
+	/** 列序号先经 getField 转为字段名，再交给列名重载取得 boolean 结果。 */
 	@Override
 	public boolean getBoolean(int columnIndex) throws SQLException {
 		
 		return getBoolean(getField(columnIndex));
 	}
 
+	/** 列序号先经 getField 转为字段名，再交给列名重载取得 byte 结果。 */
 	@Override
 	public byte getByte(int columnIndex) throws SQLException {
 		
 		return getByte(getField(columnIndex));
 	}
 
+	/** 列序号先经 getField 转为字段名，再交给列名重载取得 short 结果。 */
 	@Override
 	public short getShort(int columnIndex) throws SQLException {
 		
 		return getShort(getField(columnIndex));
 	}
 
+	/** 列序号先经 getField 转为字段名，再交给列名重载取得 int 结果。 */
 	@Override
 	public int getInt(int columnIndex) throws SQLException {
 		
 		return getInt(getField(columnIndex));
 	}
 
+	/** 列序号先经 getField 转为字段名，再交给列名重载取得 long 结果。 */
 	@Override
 	public long getLong(int columnIndex) throws SQLException {
 		
 		return getLong(getField(columnIndex));
 	}
 
+	/** 列序号先经 getField 转为字段名，再交给列名重载取得 float 结果。 */
 	@Override
 	public float getFloat(int columnIndex) throws SQLException {
 		
 		return getFloat(getField(columnIndex));
 	}
 
+	/** 列序号先经 getField 转为字段名，再交给列名重载取得 double 结果。 */
 	@Override
 	public double getDouble(int columnIndex) throws SQLException {
 		
 		return getDouble(getField(columnIndex));
 	}
 
+	/** 列序号先经 getField 转为字段名，再交给列名重载取得 BigDecimal 结果。 */
 	@Override
 	public BigDecimal getBigDecimal(int columnIndex, int scale)
 			throws SQLException {
@@ -248,30 +262,35 @@ public class SequoiaResultSet implements ResultSet
 		return getBigDecimal(getField(columnIndex),scale);
 	}
 
+	/** 列序号先经 getField 转为字段名，再交给列名重载取得 byte[] 结果。 */
 	@Override
 	public byte[] getBytes(int columnIndex) throws SQLException {
 		
 		return getBytes(getField(columnIndex));
 	}
 
+	/** 列序号先经 getField 转为字段名，再交给列名重载取得 Date 结果。 */
 	@Override
 	public Date getDate(int columnIndex) throws SQLException {
 		
 		return getDate(getField(columnIndex));
 	}
 
+	/** 列序号先经 getField 转为字段名，再交给列名重载取得 Time 结果。 */
 	@Override
 	public Time getTime(int columnIndex) throws SQLException {
 		
 		return getTime(getField(columnIndex));
 	}
 
+	/** 列序号先经 getField 转为字段名，再交给列名重载取得 Timestamp 结果。 */
 	@Override
 	public Timestamp getTimestamp(int columnIndex) throws SQLException {
 		
 		return getTimestamp(getField(columnIndex));
 	}
 
+	/** 列序号先经 getField 转为字段名，再交给列名重载取得 InputStream 结果。 */
 	@Override
 	public InputStream getAsciiStream(int columnIndex) throws SQLException {
 		
@@ -290,6 +309,7 @@ public class SequoiaResultSet implements ResultSet
 		return getBinaryStream(getField(columnIndex));
 	}
 
+	/** {@code x == null} 成立时直接返回 {@code null}，其余输入继续走后面的分支。 */
 	@Override
 	public String getString(String columnLabel) throws SQLException {
 		
@@ -300,6 +320,7 @@ public class SequoiaResultSet implements ResultSet
 		return x.toString();
 	}
 
+	/** {@code x == null} 成立时直接返回 {@code false}，其余输入继续走后面的分支。 */
 	@Override
 	public boolean getBoolean(String columnLabel) throws SQLException {
 		
@@ -311,6 +332,7 @@ public class SequoiaResultSet implements ResultSet
 		return ((Boolean)x).booleanValue();
 	}
 	
+	/** {@code x == null} 成立时直接返回 {@code Integer.valueOf(0)}，其余输入继续走后面的分支。 */
 	public Number getNumber(String columnLabel)
 	 {
 	   Number x = (Number)this._cur.get(columnLabel);
@@ -320,36 +342,42 @@ public class SequoiaResultSet implements ResultSet
 	   return x;
 	 }
 	 
+	/** 取得当前字段值后调用 byteValue，以 JDBC 声明的 byte 类型交给调用方。 */
 	@Override
 	public byte getByte(String columnLabel) throws SQLException {
 		
 		return getNumber(columnLabel).byteValue();
 	}
 
+	/** 取得当前字段值后调用 shortValue，以 JDBC 声明的 short 类型交给调用方。 */
 	@Override
 	public short getShort(String columnLabel) throws SQLException {
 		
 		return getNumber(columnLabel).shortValue();
 	}
 
+	/** 取得当前字段值后调用 intValue，以 JDBC 声明的 int 类型交给调用方。 */
 	@Override
 	public int getInt(String columnLabel) throws SQLException {
 		
 		return getNumber(columnLabel).intValue();
 	}
 
+	/** 取得当前字段值后调用 longValue，以 JDBC 声明的 long 类型交给调用方。 */
 	@Override
 	public long getLong(String columnLabel) throws SQLException {
 		
 		return getNumber(columnLabel).longValue();
 	}
 
+	/** 取得当前字段值后调用 floatValue，以 JDBC 声明的 float 类型交给调用方。 */
 	@Override
 	public float getFloat(String columnLabel) throws SQLException {
 		
 		return getNumber(columnLabel).floatValue();
 	}
 
+	/** 取得当前字段值后调用 doubleValue，以 JDBC 声明的 double 类型交给调用方。 */
 	@Override
 	public double getDouble(String columnLabel) throws SQLException {
 		
@@ -363,6 +391,7 @@ public class SequoiaResultSet implements ResultSet
 		throw new UnsupportedOperationException();//return null;
 	}
 
+	/** 计算结果由 {@code (byte[])getObject(columnLabel)} 确定。 */
 	@Override
 	public byte[] getBytes(String columnLabel) throws SQLException {
 		
@@ -437,6 +466,7 @@ public class SequoiaResultSet implements ResultSet
 	     */
 	}
 
+	/** 列序号先经 getField 转为字段名，再交给列名重载取得 Object 结果。 */
 	@Override
 	public Object getObject(int columnIndex) throws SQLException {
 		
@@ -453,6 +483,7 @@ public class SequoiaResultSet implements ResultSet
 		 }
 	}
 
+	/** 按当前游标和聚合状态区分普通文档与汇总结果，列号或列名决定从哪个字段返回值。 */
 	@Override
 	public Object getObject(String columnLabel) throws SQLException {
 		
@@ -481,6 +512,7 @@ public class SequoiaResultSet implements ResultSet
 		return 0;
 	}
 
+	/** 列序号先经 getField 转为字段名，再交给列名重载取得 Reader 结果。 */
 	@Override
 	public Reader getCharacterStream(int columnIndex) throws SQLException {
 		

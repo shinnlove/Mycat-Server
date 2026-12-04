@@ -65,6 +65,7 @@ public class BatchInsertSequence implements Catlet {
 //		}
 	}
 
+	/** 后续调用可在 ServerParse.parse 中继续追踪。 */
 	@Override
 	public void route(SystemConfig sysConfig, SchemaConfig schema, int sqlType,
 			String realSQL, String charset, ServerConnection sc,

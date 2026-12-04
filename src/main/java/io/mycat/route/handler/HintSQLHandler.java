@@ -28,6 +28,7 @@ import io.mycat.server.ServerConnection;
 import io.mycat.server.parser.ServerParse;
 
 /**
+ * 用提示中给出的 SQL 计算节点，保留真实业务 SQL 供后端执行。
  * 处理注释中 类型为sql的情况 （按照 注释中的sql做路由解析，而不是实际的sql）
  */
 public class HintSQLHandler implements HintHandler {
@@ -38,6 +39,7 @@ public class HintSQLHandler implements HintHandler {
 		this.routeStrategy = RouteStrategyFactory.getRouteStrategy();
 	}
 
+	/** 回填逐节点执行计划，之后可在 RouteResultset.nodes 查看该分支产生的目标。 */
 	@Override
 	public RouteResultset route(SystemConfig sysConfig, SchemaConfig schema,
 			int sqlType, String realSQL, String charset, ServerConnection sc,
@@ -79,6 +81,7 @@ public class HintSQLHandler implements HintHandler {
 
 
 
+    /** 从提示携带的存储过程语句提取调用名及参数方向，执行端需要区分传入值与应返回的输出值。 */
     private   Procedure parseProcedure(String sql,Map hintMap)
     {
         boolean fields = hintMap.containsKey("list_fields");

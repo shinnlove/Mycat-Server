@@ -42,6 +42,7 @@ public final class UnsafeSortDataFormat
     throw new UnsupportedOperationException();
   }
 
+  /** 每次调用都构造新的 RecordPointerAndKeyPrefix，返回对象的生命周期由接收方管理。 */
   @Override
   public RecordPointerAndKeyPrefix newKey() {
     return new RecordPointerAndKeyPrefix();
@@ -55,6 +56,7 @@ public final class UnsafeSortDataFormat
     return reuse;
   }
 
+  /** 后续调用可在 LongArray.get 中继续追踪。 */
   @Override
   public void swap(LongArray data, int pos0, int pos1) {
     long tempPointer = data.get(pos0 * 2);
@@ -65,12 +67,14 @@ public final class UnsafeSortDataFormat
     data.set(pos1 * 2 + 1, tempKeyPrefix);
   }
 
+  /** 后续调用可在 LongArray.set 中继续追踪。 */
   @Override
   public void copyElement(LongArray src, int srcPos, LongArray dst, int dstPos) {
     dst.set(dstPos * 2, src.get(srcPos * 2));
     dst.set(dstPos * 2 + 1, src.get(srcPos * 2 + 1));
   }
 
+  /** 直接在源和目标内存区域之间搬运字节。长度与偏移决定本次读写的边界。 */
   @Override
   public void copyRange(LongArray src, int srcPos, LongArray dst, int dstPos, int length) {
     Platform.copyMemory(
@@ -81,6 +85,7 @@ public final class UnsafeSortDataFormat
       length * 16);
   }
 
+  /** 把本次操作得到的数据封装为新的 LongArray 返回给调用方。 */
   @Override
   public LongArray allocate(int length) {
     assert (length < Integer.MAX_VALUE / 2) : "Length " + length + " is too large";

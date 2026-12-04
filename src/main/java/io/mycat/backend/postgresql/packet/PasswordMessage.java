@@ -16,6 +16,7 @@ import io.mycat.backend.postgresql.utils.PIOUtils;
 //
 //String
 //口令（如果要求了，就是加密后的）。
+/** 发送认证流程要求的口令应答。 */
 public class PasswordMessage extends PostgreSQLPacket {
 
 	public PasswordMessage(String user, String password, AuthType aut, byte[] salt)
@@ -34,11 +35,13 @@ public class PasswordMessage extends PostgreSQLPacket {
 		return  4 + password.length;
 	}
 
+	/** 报文类型标记为 {@code marker}，用于协议流中识别这一消息。 */
 	@Override
 	public char getMarker() {
 		return marker;
 	}
 
+	/** 后续调用可在 PIOUtils.SendInteger4 中继续追踪。 */
 	public void write(ByteBuffer buffer) {
 		PIOUtils.SendChar(getMarker(), buffer);
 		PIOUtils.SendInteger4(getLength(), buffer);

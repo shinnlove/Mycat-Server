@@ -5,18 +5,21 @@ import java.util.Comparator;
 import java.util.PriorityQueue;
 
 /**
+ * 从 UnsafeExternalRowSorter.mergerSort 可以跟到这里的 getSortedIterator 调用。
  * Created by zagnix on 2016/6/25.
  */
 public final class UnsafeRowsMerger {
     private int numRecords = 0;
     private final PriorityQueue<UnsafeSorterIterator> priorityQueue;
 
+    /** 在 UnsafeExternalRowSorter.mergerSort 中可查到这里的实参和返回后的处理。 */
     UnsafeRowsMerger(
             final RecordComparator recordComparator,
             final PrefixComparator prefixComparator,
             final int numSpills) {
 
         final Comparator<UnsafeSorterIterator> comparator = new Comparator<UnsafeSorterIterator>() {
+            /** 后续调用可在 RecordComparator.compare 中继续追踪。 */
             @Override
             public int compare(UnsafeSorterIterator left, UnsafeSorterIterator right) {
                 final int prefixComparisonResult = prefixComparator.compare(left.getKeyPrefix(), right.getKeyPrefix());
@@ -38,6 +41,7 @@ public final class UnsafeRowsMerger {
     }
 
     /**
+     * 调用现场见 UnsafeExternalRowSorter.mergerSort，可从那里追踪本次操作所处的流程。
      * Add an UnsafeSorterIterator to this merger
      *
      */
@@ -56,6 +60,7 @@ public final class UnsafeRowsMerger {
         return numRecords;
     }
 
+    /** 从各有序输入的当前位置选择下一行，消费后推进相应输入，使对外迭代结果保持全局顺序。 */
     public UnsafeSorterIterator getSortedIterator() throws IOException {
         return new UnsafeSorterIterator() {
             private UnsafeSorterIterator spillReader;
@@ -65,6 +70,9 @@ public final class UnsafeRowsMerger {
                 return numRecords;
             }
 
+            /**
+             * 判断条件为 {@code !priorityQueue.isEmpty() || (spillReader != null && spillReader.hasNext())}。
+             */
             @Override
             public boolean hasNext() {
                 return !priorityQueue.isEmpty() || (spillReader != null && spillReader.hasNext());

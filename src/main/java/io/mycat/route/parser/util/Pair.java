@@ -24,6 +24,7 @@
 package io.mycat.route.parser.util;
 
 /**
+ * 从 PartitionByString.sequenceSlicing 可以跟到这里的构造过程。
  * (created at 2010-7-21)
  * 
  * @author mycat
@@ -38,10 +39,12 @@ public final class Pair<K, V> {
         this.value = value;
     }
 
+    /** 在 SwitchDataSource.response 中读取 key，可从该调用定位这一状态的使用时机。 */
     public K getKey() {
         return key;
     }
 
+    /** 在 ShowHeartbeatDetail.response 中读取 value，可从该调用定位这一状态的使用时机。 */
     public V getValue() {
         return value;
     }
@@ -71,6 +74,7 @@ public final class Pair<K, V> {
         return hash;
     }
 
+    /** 对象相等性检查中，{@code this == obj} 成立时直接返回 {@code true}，其余输入继续走后面的分支。 */
     @SuppressWarnings("rawtypes")
     @Override
     public boolean equals(Object obj) {
@@ -84,6 +88,7 @@ public final class Pair<K, V> {
         return isEquals(this.key, that.key) && isEquals(this.value, that.value);
     }
 
+    /** {@code o1 == o2} 成立时直接返回 {@code true}，其余输入继续走后面的分支。 */
     private boolean isEquals(Object o1, Object o2) {
         if (o1 == o2) {
             return true;

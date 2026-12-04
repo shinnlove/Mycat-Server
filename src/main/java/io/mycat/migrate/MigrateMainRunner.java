@@ -17,6 +17,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
+ * 从 MigrateTaskWatch.addOrUpdate 可以跟到这里的构造过程。
  * Created by magicdoom on 2016/12/8.
  */
 public class MigrateMainRunner implements Runnable {
@@ -27,6 +28,9 @@ public class MigrateMainRunner implements Runnable {
     private Charset charset;
     private boolean forceBinlog;
 
+    /**
+     * 构造时保留 dataHost、migrateTaskList、timeout、charset、forceBinlog，这些值随同一实例传给后续操作。
+     */
     public MigrateMainRunner(String dataHost, List<MigrateTask> migrateTaskList, int timeout, Charset charset,boolean forceBinlog) {
         this.dataHost = dataHost;
         this.migrateTaskList = migrateTaskList;
@@ -35,6 +39,7 @@ public class MigrateMainRunner implements Runnable {
         this.forceBinlog = forceBinlog;
     }
 
+    /** 操作目标由 ZooKeeper 路径确定，需连同此处分配的子路径一起核对监听或读写对象。 */
     @Override
     public void run() {
         try{

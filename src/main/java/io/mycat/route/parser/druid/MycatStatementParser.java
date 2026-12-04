@@ -10,6 +10,7 @@ import com.alibaba.druid.sql.parser.*;
 import com.alibaba.druid.util.JdbcConstants;
 
 /**
+ * 从 DruidMycatRouteStrategy.routeNormalSqlWithAST0 可以跟到这里的构造过程。
  * Created by nange on 2015/3/13.
  */
 public class MycatStatementParser extends MySqlStatementParser
@@ -31,6 +32,7 @@ public class MycatStatementParser extends MySqlStatementParser
     }
 
     protected SQLExprParser selectExprParser;
+    /** 把本次操作得到的数据封装为新的 SQLSelectStatement 返回给调用方。 */
     @Override
     public SQLSelectStatement parseSelect()
     {
@@ -47,6 +49,7 @@ public class MycatStatementParser extends MySqlStatementParser
 //        return new MycatSelectParser(this.selectExprParser);
 //    }
 
+    /** 将 LOAD DATA 的文件名、目标表、字段或行分隔选项装配为一棵语句树，之后由导入处理逻辑依据分片列拆行。 */
     @Override
     protected MySqlLoadDataInFileStatement parseLoadDataInFile()
     {

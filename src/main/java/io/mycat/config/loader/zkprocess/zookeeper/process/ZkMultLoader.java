@@ -18,6 +18,7 @@ import io.mycat.config.loader.zkprocess.zookeeper.DataInf;
 import io.mycat.config.loader.zkprocess.zookeeper.DiretoryInf;
 
 /**
+ * 从 SequenceTozkLoader.sequenceTozk 可以跟到这里的 checkAndwriteString 调用。
  * 进行zk获取数据类信息
 * 源文件名：AbstractLoader.java
 * 文件版本：1.0.0
@@ -106,6 +107,7 @@ public class ZkMultLoader {
     }
 
     /**
+     * 操作目标由 ZooKeeper 路径确定，需连同此处分配的子路径一起核对监听或读写对象。
      * get data from zookeeper and convert to string with check not null.
      */
     protected String getDataToString(String path) throws Exception {
@@ -123,6 +125,10 @@ public class ZkMultLoader {
         return curator.getChildren().forPath(path);
     }
 
+    /**
+     * 操作目标由 ZooKeeper 路径确定，需连同此处分配的子路径一起核对监听或读写对象。
+     * 对应调用见 SequenceTozkLoader.sequenceTozk。
+     */
     protected void checkAndwriteString(String parentPath, String currpath, String value) throws Exception {
         checkNotNull(parentPath, "data of path" + parentPath + " must be not null!");
         checkNotNull(currpath, "data of path" + currpath + " must be not null!");
@@ -240,10 +246,12 @@ public class ZkMultLoader {
         return null;
     }
 
+    /** 在 OthermsgTozkLoader.notiflyProcess 中读取 curator，可从该调用定位这一状态的使用时机。 */
     public CuratorFramework getCurator() {
         return curator;
     }
 
+    /** ServerzkToxmlLoader 的构造器 会在此写入 curator，随后按当前对象的生命周期保存。 */
     public void setCurator(CuratorFramework curator) {
         this.curator = curator;
     }

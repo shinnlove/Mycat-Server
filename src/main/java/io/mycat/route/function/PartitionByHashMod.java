@@ -5,6 +5,7 @@ import io.mycat.config.model.rule.RuleAlgorithm;
 import java.math.BigInteger;
 
 /**
+ * 对字符串哈希后才按分片数归约。节点数为二的幂时可用位操作计算下标。
  * 哈希值取模
  * 根据分片列的哈希值对分片个数取模，哈希算法为Wang/Jenkins
  * 用法和简单取模相似，规定分片个数和分片列即可。
@@ -39,6 +40,7 @@ public class PartitionByHashMod extends AbstractPartitionAlgorithm implements Ru
         return key;
     }
 
+    /** 点查从此进入。对字符串哈希后才按分片数归约。节点数为二的幂时可用位操作计算下标。返回的位置由绑定此函数的表解释。 */
     @Override
     public Integer calculate(String columnValue) {
 //        columnValue = columnValue.replace("\'", " ");
@@ -56,6 +58,7 @@ public class PartitionByHashMod extends AbstractPartitionAlgorithm implements Ru
         super.init();
     }
 
+	/** 将 {@code count} 作为本算法能报告的分区数量，供装配阶段与表配置的可用位置比较。 */
 	@Override
 	public int getPartitionNum() {
 		int count = this.count;

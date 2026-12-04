@@ -1,5 +1,6 @@
 package io.mycat.server.interceptor;
 /**
+ * 从 AbstractRouteStrategy.route 可以跟到这里的 interceptSQL 调用。
  * used for interceptor sql before execute ,can modify sql befor execute
  * @author wuzhih
  *

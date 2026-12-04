@@ -31,10 +31,12 @@ import java.nio.channels.SocketChannel;
 import io.mycat.MycatServer;
 
 /**
+ * 从 MySQLConnectionFactory.make 可以跟到这里的 openSocketChannel 调用。
  * @author mycat
  */
 public abstract class BackendConnectionFactory {
 
+	/** 在 MySQLConnectionFactory.make 中可查到这里的实参和返回后的处理。 */
 	protected NetworkChannel openSocketChannel(boolean isAIO)
 			throws IOException {
 		if (isAIO) {

@@ -24,6 +24,7 @@
 package io.mycat.backend.mysql;
 
 /**
+ * 保存预编译参数的类型、空值标记和解码后的数值，供 EXECUTE 请求重建参数。
  * @author mycat
  */
 public class BindValue {
@@ -36,6 +37,7 @@ public class BindValue {
     public int type; /* data type */
     public byte scale;
 
+    // 在本次处理中把 isNull 置为 {@code false}，再将 isLongData 更新为 {@code false}。
     /** 数据值 **/
     public byte byteBinding;
     public short shortBinding;

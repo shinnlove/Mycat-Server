@@ -56,6 +56,8 @@ import io.mycat.route.sequence.handler.IncrSequenceTimeHandler;
 import io.mycat.route.sequence.handler.IncrSequenceZKHandler;
 
 /**
+ * 把配置描述编译成可工作的对象图。
+ * XML 加载器交付 SchemaConfig 等定义，在此才能得到可向后端申请连接的 PhysicalDBNode。
  * @author mycat
  */
 public class ConfigInitializer {
@@ -70,6 +72,10 @@ public class ConfigInitializer {
 	private volatile Map<String, PhysicalDBNode> dataNodes;
 	private volatile Map<String, PhysicalDBPool> dataHosts;
 
+	/**
+	 * 先让 XMLSchemaLoader 解析规则和拓扑，再由 XMLConfigLoader 合并 server.xml。
+	 * loadDataHost 决定是否重建物理池，末尾还会核对用户引用的逻辑库。
+	 */
 	public ConfigInitializer(boolean loadDataHost) {
 		
 		//读取rule.xml和schema.xml
@@ -88,6 +94,7 @@ public class ConfigInitializer {
 		//是否重新加载DataHost和对应的DataNode
 		if (loadDataHost) {
 			this.dataHosts = initDataHosts(configLoader);
+			// 池已经创建完成。多个 dataNode 通过名称挂到同一池，但各自保留不同的数据库名。
 			this.dataNodes = initDataNodes(configLoader);
 		}
 		
@@ -115,9 +122,11 @@ public class ConfigInitializer {
 		/**
 		 * 配置文件初始化， 自检
 		 */
+		// 自检验证账号、schema 和节点引用。真实数据库连接探测另有入口。
 		this.selfChecking0();
 	}
 	
+	/** 核对用户声明的 schema 与已装载逻辑库。已构建物理拓扑的情况下再逐个核对逻辑库引用的节点名。此处处理引用完整性。 */
 	private void selfChecking0() throws ConfigException {
 		
 		// 检查user与schema配置对应以及schema配置不为空
@@ -168,6 +177,7 @@ public class ConfigInitializer {
 		
 	}
 	
+	/** 对实际数据源和数据库组合做连通性测试。同一组合通过 map 去重，这一步与仅验证 XML 中的引用处于不同层次。 */
 	public void testConnection() {
 		
 		// 实际链路的连接测试		
@@ -218,34 +228,42 @@ public class ConfigInitializer {
 		
 	}
 
+	/** 在 MycatConfig 的构造器 中读取 system，可从该调用定位这一状态的使用时机。 */
 	public SystemConfig getSystem() {
 		return system;
 	}
 
+	/** 在 MycatConfig 的构造器 中读取 cluster，可从该调用定位这一状态的使用时机。 */
 	public MycatCluster getCluster() {
 		return cluster;
 	}
 
+	/** 在 MycatConfig 的构造器 中读取 firewall，可从该调用定位这一状态的使用时机。 */
 	public FirewallConfig getFirewall() {
 		return firewall;
 	}
 
+	/** 在 MycatConfig 的构造器 中读取 users，可从该调用定位这一状态的使用时机。 */
 	public Map<String, UserConfig> getUsers() {
 		return users;
 	}
 
+	/** 读取当前配置或身份可见的数据库集合。 */
 	public Map<String, SchemaConfig> getSchemas() {
 		return schemas;
 	}
 
+	/** 在 MycatConfig 的构造器 中读取 dataNodes，可从该调用定位这一状态的使用时机。 */
 	public Map<String, PhysicalDBNode> getDataNodes() {
 		return dataNodes;
 	}
 
+	/** 在 MycatConfig 的构造器 中读取 dataHosts，可从该调用定位这一状态的使用时机。 */
 	public Map<String, PhysicalDBPool> getDataHosts() {
 		return this.dataHosts;
 	}
 
+	/** 每次调用都构造新的 MycatCluster，返回对象的生命周期由接收方管理。 */
 	private MycatCluster initCobarCluster(ConfigLoader configLoader) {
 		return new MycatCluster(configLoader.getClusterConfig());
 	}
@@ -267,6 +285,10 @@ public class ConfigInitializer {
 		return nodes;
 	}
 
+	/**
+	 * 根据 dataHost 的驱动与数据库类型构造数据源，把读节点标志传给实现。
+	 * 同一条前端 MySQL 请求随后可能走 JDBC 或原生协议。
+	 */
 	private PhysicalDatasource[] createDataSource(DataHostConfig conf,
 			String hostName, String dbType, String dbDriver,
 			DBHostConfig[] nodes, boolean isRead) {
@@ -297,6 +319,7 @@ public class ConfigInitializer {
 		return dataSources;
 	}
 
+	/** 把写源和按写源序号组织的读源装在同一个池里，执行阶段在这个范围内选主机。 */
 	private PhysicalDBPool getPhysicalDBPool(DataHostConfig conf,
 			ConfigLoader configLoader) {
 		String name = conf.getName();
@@ -323,6 +346,10 @@ public class ConfigInitializer {
 		return pool;
 	}
 
+	/**
+	 * 按 dataNode 的 dataHost 引用查到已创建的池，连同 database 名构造 PhysicalDBNode。
+	 * 两个分片可以共用一个池。
+	 */
 	private Map<String, PhysicalDBNode> initDataNodes(ConfigLoader configLoader) {
 		Map<String, DataNodeConfig> nodeConfs = configLoader.getDataNodes();
 		Map<String, PhysicalDBNode> nodes = new HashMap<String, PhysicalDBNode>(

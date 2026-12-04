@@ -33,6 +33,7 @@ import java.io.UnsupportedEncodingException;
 import java.util.Iterator;
 import java.util.List;
 
+/** 从 DataNodeMergeManager.onRowMetaData 可以跟到这里的构造过程。 */
 public final class UnsafeExternalRowSorter {
 
     private final Logger logger = LoggerFactory.getLogger(UnsafeExternalSorter.class);
@@ -49,6 +50,7 @@ public final class UnsafeExternalRowSorter {
     protected abstract long computePrefix(UnsafeRow row) throws UnsupportedEncodingException;
   }
 
+  /** 构造时保留 schema、prefixComputer、prefixComparator，这些值随同一实例传给后续操作。 */
   public UnsafeExternalRowSorter(DataNodeMemoryManager dataNodeMemoryManager,
                                  @Nonnull MyCatMemory myCatMemory,
                                  StructType schema,
@@ -74,6 +76,7 @@ public final class UnsafeExternalRowSorter {
   }
 
 
+  /** 后续调用可在 UnsafeExternalSorter.insertRecord 中继续追踪。 */
   public void insertRow(UnsafeRow row) throws IOException {
     final long prefix = prefixComputer.computePrefix(row);
 
@@ -109,6 +112,7 @@ public final class UnsafeExternalRowSorter {
       sorter.cleanupResources();
   }
 
+  /** 在 TestSorter.runSorter 中可查到这里的实参和返回后的处理。 */
   public Iterator<UnsafeRow> sort() throws IOException {
     try {
       final UnsafeSorterIterator sortedIterator = sorter.getSortedIterator();
@@ -126,6 +130,7 @@ public final class UnsafeExternalRowSorter {
           return sortedIterator.hasNext();
         }
 
+        /** 后续调用可在 UnsafeRow.pointTo 中继续追踪。 */
         @Override
         public UnsafeRow next() {
           try {
@@ -165,6 +170,7 @@ public final class UnsafeExternalRowSorter {
   }
 
 
+    /** 后续调用可在 UnsafeRowsMerger.addSpillIfNotEmpty 中继续追踪。 */
     public Iterator<UnsafeRow> mergerSort(List<UnsafeSorterIterator> list) throws IOException {
 
         UnsafeRowsMerger unsafeRowsMerger = new UnsafeRowsMerger(recordComparator,prefixComparator,list.size());
@@ -227,6 +233,7 @@ public final class UnsafeExternalRowSorter {
     }
 
 
+  /** 后续调用可在 UnsafeExternalRowSorter.insertRow 中继续追踪。 */
   public Iterator<UnsafeRow> sort(Iterator<UnsafeRow> inputIterator) throws IOException {
 
     while (inputIterator.hasNext()) {
@@ -244,6 +251,9 @@ public final class UnsafeExternalRowSorter {
     private final UnsafeRow row2;
     private final StructType schema;
 
+    /**
+     * 在本次处理中把 numFields 置为 {@code schema.length()}，再将 row1 更新为 {@code new UnsafeRow(numFields)}。
+     */
     RowComparator(StructType schema) {
 
       assert schema.length()>=0;
@@ -254,6 +264,7 @@ public final class UnsafeExternalRowSorter {
       this.row2 = new UnsafeRow(numFields);
     }
 
+    /** {@code orderCols == null} 成立时直接返回 {@code 0}，其余输入继续走后面的分支。 */
     @Override
     public int compare(Object baseObj1, long baseOff1, Object baseObj2, long baseOff2) {
       OrderCol[] orderCols =  schema.getOrderCols();

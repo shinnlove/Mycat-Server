@@ -52,6 +52,8 @@ import io.mycat.util.SplitUtil;
 import io.mycat.util.TimeUtil;
 
 /**
+ * 单个客户端持有的业务连接。
+ * execute 解决逻辑库和事务前置条件，routeEndExecuteSQL 产生节点计划并用当前连接自己的队列依次执行。
  * @author mycat
  */
 public class ServerConnection extends FrontendConnection {
@@ -76,6 +78,7 @@ public class ServerConnection extends FrontendConnection {
     private Queue<SqlEntry> executeSqlQueue;
     private SqlExecuteStageListener listener;
 	
+	/** 构造时保留 txInterrupted、autocommit、preAcStates、txReadonly，这些值随同一实例传给后续操作。 */
 	public ServerConnection(NetworkChannel channel)
 			throws IOException {
 		super(channel);
@@ -87,6 +90,7 @@ public class ServerConnection extends FrontendConnection {
         this.listener = new DefaultSqlExecuteStageListener(this);
 	}
 
+	/** 用当前时间与最近一次活动时刻比较，判定本轮空闲或超时检查的结果。 */
 	@Override
 	public boolean isIdleTimeout() {
 		if (isAuthenticated) {
@@ -100,46 +104,59 @@ public class ServerConnection extends FrontendConnection {
 		return authTimeout;
 	}
 
+	/**
+	 * ServerConnectionFactory.getConnection 会在此写入 authTimeout，随后按当前对象的生命周期保存。
+	 */
 	public void setAuthTimeout(long authTimeout) {
 		this.authTimeout = authTimeout;
 	}
 
+	/** 读取同后端连接同步的事务隔离级别。 */
 	public int getTxIsolation() {
 		return txIsolation;
 	}
 
+	/** 更新同后端连接同步的事务隔离级别。 */
 	public void setTxIsolation(int txIsolation) {
 		this.txIsolation = txIsolation;
 	}
 
+	/** 读取当前会话的自动提交状态。 */
 	public boolean isAutocommit() {
 		return autocommit;
 	}
 
+	/** 更新当前会话的自动提交状态。 */
 	public void setAutocommit(boolean autocommit) {
 		this.autocommit = autocommit;
 	}
 
+	/** 读取会话的事务只读标志。 */
 	public boolean isTxReadonly() {
 		return txReadonly;
 	}
 
+	/** 更新会话的事务只读标志。 */
 	public void setTxReadonly(boolean txReadonly) {
 		this.txReadonly = txReadonly;
 	}
 
+	/** 在 JDBCConnection.ouputResultSet 中读取 sqlSelectLimit，可从该调用定位这一状态的使用时机。 */
 	public int getSqlSelectLimit() {
 		return sqlSelectLimit;
 	}
 
+	/** SetHandler.handle 会在此写入 sqlSelectLimit，随后按当前对象的生命周期保存。 */
 	public void setSqlSelectLimit(int sqlSelectLimit) {
 		this.sqlSelectLimit = sqlSelectLimit;
 	}
 
+	/** 在 SelectLastInsertId.response 中读取 lastInsertId，可从该调用定位这一状态的使用时机。 */
 	public long getLastInsertId() {
 		return lastInsertId;
 	}
 
+	/** SingleNodeHandler.okResponse 会在此写入 lastInsertId，随后按当前对象的生命周期保存。 */
 	public void setLastInsertId(long lastInsertId) {
 		this.lastInsertId = lastInsertId;
 	}
@@ -165,36 +182,50 @@ public class ServerConnection extends FrontendConnection {
 		}
 	}
 	
+	/**
+	 * 在 MultiNodeCoordinator.tryErrorFinished 中读取 txInterrupted，可从该调用定位这一状态的使用时机。
+	 */
 	public boolean isTxInterrupted()
 	{
 		return txInterrupted;
 	}
+	/**
+	 * 在 MultiNodeQueryHandler.outputMergeResult 中读取 session，可从该调用定位这一状态的使用时机。
+	 */
 	public NonBlockingSession getSession2() {
 		return session;
 	}
 
+	/** ServerConnectionFactory.getConnection 会在此写入 session，随后按当前对象的生命周期保存。 */
 	public void setSession2(NonBlockingSession session2) {
 		this.session = session2;
 	}
 	
+	/**
+	 * 在 NonBlockingSession.releaseConnectionIfSafe 中读取 isLocked，可从该调用定位这一状态的使用时机。
+	 */
 	public boolean isLocked() {
 		return isLocked;
 	}
 
+	/** NonBlockingSession.lockTable 会在此写入 isLocked，随后按当前对象的生命周期保存。 */
 	public void setLocked(boolean isLocked) {
 		this.isLocked = isLocked;
 	}
 
+	/** 后续调用可在 Ping.response 中继续追踪。 */
 	@Override
 	public void ping() {
 		Ping.response(this);
 	}
 
+	/** 后续调用可在 Heartbeat.response 中继续追踪。 */
 	@Override
 	public void heartbeat(byte[] data) {
 		Heartbeat.response(this, data);
 	}
 
+    /** 从连接上下文、SQL 和用户配置确定逻辑库。没有对应 SchemaConfig 时就在前端返回错误，路由器不会得到这条请求。 */
     public void execute(String sql, int type) {
 		//连接状态检查
 		if (this.isClosed()) {
@@ -288,6 +319,10 @@ public class ServerConnection extends FrontendConnection {
 		return ServerParse.SELECT==type||ServerParse.INSERT==type||ServerParse.UPDATE==type||ServerParse.DELETE==type||ServerParse.DDL==type;
 	}
 
+    /**
+     * 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。
+     * 对应调用见 ServerLoadDataInfileHandler.parseOneLine。
+     */
     public RouteResultset routeSQL(String sql, int type) {
 
 		// 检查当前使用的DB
@@ -334,6 +369,7 @@ public class ServerConnection extends FrontendConnection {
 
 
 
+	/** 向 RouteService 取得计划。成功的非空计划进入本连接队列。只有队列原先为空时立即派发，其余由完成回调继续推动。 */
 	public void routeEndExecuteSQL(String sql, final int type, final SchemaConfig schema) {
 		// 路由计算
 		RouteResultset rrs = null;
@@ -357,12 +393,14 @@ public class ServerConnection extends FrontendConnection {
             boolean executeNow = false;
             synchronized (this.executeSqlQueue) {
                 executeNow = this.executeSqlQueue.isEmpty();
+                // 每条 SQL 的计划属于本连接的一个队列项。当前已有 SQL 执行时，由其结束事件交接下一个。
                 this.executeSqlQueue.add(new SqlEntry(sql, type, rrs));
                 if (LOGGER.isDebugEnabled()) {
                     LOGGER.debug("add queue,executeSqlQueue size {}", executeSqlQueue.size());
                 }
             }
 
+            // 只让原先的空队列立即启动执行，避免一个客户端的多条请求同时回写互相穿插的协议包。
             if (executeNow) {
                 this.executeSqlId++;
                 session.execute(rrs, rrs.isSelectForUpdate() ? ServerParse.UPDATE : type);
@@ -448,6 +486,7 @@ public class ServerConnection extends FrontendConnection {
 		});
 	}
 
+	/** 结束前端连接后终止属于它的执行会话，并清理导入等可能尚未完成的连接级资源。 */
 	@Override
 	public void close(String reason) {
 		super.close(reason);
@@ -473,6 +512,7 @@ public class ServerConnection extends FrontendConnection {
 	    }
 	    return count;
 	}
+	/** 在 ShowCobarCluster.getRows 中可查到这里的实参和返回后的处理。 */
 	@Override
 	public String toString() {
 		
@@ -483,14 +523,17 @@ public class ServerConnection extends FrontendConnection {
 		
 	}
 
+	/** 在 NonBlockingSession.commit 中读取 preAcStates，可从该调用定位这一状态的使用时机。 */
 	public boolean isPreAcStates() {
 		return preAcStates;
 	}
 
+	/** SetHandler.handle 会在此写入 preAcStates，随后按当前对象的生命周期保存。 */
 	public void setPreAcStates(boolean preAcStates) {
 		this.preAcStates = preAcStates;
 	}
 
+    /** 在 NonBlockingSession.execute 中读取 listener，可从该调用定位这一状态的使用时机。 */
     public SqlExecuteStageListener getListener() {
         return listener;
     }
@@ -499,6 +542,9 @@ public class ServerConnection extends FrontendConnection {
         this.listener = listener;
     }
 
+    /**
+     * {@code rrs != null && rrs.getNodes().length > 1 && session.getRrs().needMerge()} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。
+     */
     @Override
     public void checkQueueFlow() {
         RouteResultset rrs = session.getRrs();
@@ -511,6 +557,7 @@ public class ServerConnection extends FrontendConnection {
         }
     }
 
+    /** 后续调用可在 NonBlockingSession.closeAndClearResources 中继续追踪。 */
     @Override
     public void resetConnection() {
         // 1 简单点直接关闭后端连接。若按照mysql官方的提交事务或回滚事务，mycat都会回包给应用，引发包乱序。
@@ -526,11 +573,13 @@ public class ServerConnection extends FrontendConnection {
         super.resetConnection();
     }
     /**
+     * 移除队首并读取下一项，继续执行同一连接中排队的语句。观察包有序返回时，断点需要从路由入口移到这个回调。
      * sql执行完成后回调函数
      */
     public void onEventSqlCompleted() {
         SqlEntry sqlEntry = null;
         synchronized (this.executeSqlQueue) {
+            // 前一项完成后才释放队首位置，此处关联客户端发包次序与后端异步完成事件。
             this.executeSqlQueue.poll();// 弹出已经执行成功的
             sqlEntry = this.executeSqlQueue.peek();
             if (LOGGER.isDebugEnabled()) {

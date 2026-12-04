@@ -52,6 +52,7 @@ public final class SmallSet<E> extends AbstractSet<E> implements Set<E>, Cloneab
         this.initSize = initSize;
     }
 
+    /** 按 {@code size} 分派处理，分支包括 0、1。 */
     @Override
     public boolean add(E e) {
         switch (size) {
@@ -81,6 +82,7 @@ public final class SmallSet<E> extends AbstractSet<E> implements Set<E>, Cloneab
         }
     }
 
+    /** 完成上述计算后以 {@code e1.equals(e2)} 作为此路径的返回值。 */
     private boolean isEquals(E e1, E e2) {
         if (e1 == null) {
             return e2 == null;
@@ -93,17 +95,20 @@ public final class SmallSet<E> extends AbstractSet<E> implements Set<E>, Cloneab
         return super.clone();
     }
 
+    /** 少量元素直接使用紧凑存储。迭代器要兼顾单元素和升级到集合后的表示及删除行为。 */
     @Override
     public Iterator<E> iterator() {
         return new Iterator<E>() {
             private int i;
             private boolean next;
 
+            /** 判断条件为 {@code i < size}。 */
             @Override
             public boolean hasNext() {
                 return i < size;
             }
 
+            /** 以 {@code size} 选择分支，本实现分别处理 {@code 0}、{@code 1}、{@code 0} 等取值。 */
             @Override
             public E next() {
                 next = true;
@@ -129,6 +134,7 @@ public final class SmallSet<E> extends AbstractSet<E> implements Set<E>, Cloneab
                 }
             }
 
+            /** {@code !next} 成立时抛出 IllegalStateException，调用方从异常路径取得结果。 */
             @Override
             public void remove() {
                 if (!next) {

@@ -35,11 +35,16 @@ import io.mycat.route.parser.ManagerParseReload;
 import io.mycat.route.parser.util.ParseUtil;
 
 /**
+ * 从 ZKHandler.handle 可以跟到这里的 handle 调用。
  * @author mycat
  */
 public final class ReloadHandler
 {
 
+    /**
+     * 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。
+     * 对应调用见 ZKHandler.handle。
+     */
     public static void handle(String stmt, ManagerConnection c, int offset)
     {
         int rs = ManagerParseReload.parse(stmt, offset);

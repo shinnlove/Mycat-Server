@@ -41,6 +41,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import io.mycat.util.SelectorUtil;
 
 /**
+ * 接管需要建立的后端 SocketChannel，通过 Selector 跟进连接完成事件。
  * @author mycat
  */
 public final class NIOConnector extends Thread implements SocketConnector {
@@ -53,6 +54,7 @@ public final class NIOConnector extends Thread implements SocketConnector {
 	private long connectCount;
 	private final NIOReactorPool reactorPool;
 
+	/** 构造时保留 name、reactorPool，这些值随同一实例传给后续操作。 */
 	public NIOConnector(String name, NIOReactorPool reactorPool)
 			throws IOException {
 		super.setName(name);
@@ -71,6 +73,7 @@ public final class NIOConnector extends Thread implements SocketConnector {
 		selector.wakeup();
 	}
 
+	/** 后续调用可在 SelectorUtil.rebuildSelector 中继续追踪。 */
 	@Override
 	public void run() {
 		int invalidSelectCount = 0;
@@ -125,6 +128,7 @@ public final class NIOConnector extends Thread implements SocketConnector {
 		}
 	}
 
+	/** 后续调用可在 AbstractConnection.close 中继续追踪。 */
 	private void connect(Selector selector) {
 		AbstractConnection c = null;
 		while ((c = connectQueue.poll()) != null) {
@@ -140,6 +144,7 @@ public final class NIOConnector extends Thread implements SocketConnector {
 		}
 	}
 
+	/** 后续调用可在 MycatServer.nextProcessor 中继续追踪。 */
 	private void finishConnect(SelectionKey key, Object att) {
 		BackendAIOConnection c = (BackendAIOConnection) att;
 		try {

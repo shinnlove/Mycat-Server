@@ -32,12 +32,14 @@ import io.mycat.backend.mysql.StreamUtil;
 import io.mycat.net.BackendAIOConnection;
 
 /**
+ * 旧版口令握手使用的兼容应答。
  * @author mycat
  */
 public class Reply323Packet extends MySQLPacket {
 
     public byte[] seed;
 
+    /** 先以三个小端字节写入包体长度，再写包序号及本报文字段，与 MySQL 前端按长度拆包的顺序相配合。 */
     public void write(OutputStream out) throws IOException {
         StreamUtil.writeUB3(out, calcPacketSize());
         StreamUtil.write(out, packetId);
@@ -48,6 +50,10 @@ public class Reply323Packet extends MySQLPacket {
         }
     }
 
+    /**
+     * 先以三个小端字节写入包体长度，再写包序号及本报文字段，与 MySQL 前端按长度拆包的顺序相配合。
+     * 对应调用见 MySQLConnectionAuthenticator.auth323。
+     */
     @Override
     public void write(BackendAIOConnection c) {
         ByteBuffer buffer = c.allocate();
@@ -61,6 +67,7 @@ public class Reply323Packet extends MySQLPacket {
         c.write(buffer);
     }
 
+    /** 计算该报文有效载荷的长度，供写包时填写包头或预留缓冲。包头字节需按调用方约定另行处理。 */
     @Override
     public int calcPacketSize() {
         return seed == null ? 1 : seed.length + 1;

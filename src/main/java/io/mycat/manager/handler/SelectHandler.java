@@ -35,10 +35,16 @@ import io.mycat.manager.response.SelectVersionComment;
 import io.mycat.route.parser.ManagerParseSelect;
 
 /**
+ * 对查询做本地快速分流。
+ * SELECT DATABASE() 等本地查询与普通查表在此分开，后者交给 ServerConnection.execute。
  * @author mycat
  */
 public final class SelectHandler {
 
+    /**
+     * 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。
+     * 对应调用见 ManagerQueryHandler.query。
+     */
     public static void handle(String stmt, ManagerConnection c, int offset) {
         switch (ManagerParseSelect.parse(stmt, offset)) {
         case VERSION_COMMENT:

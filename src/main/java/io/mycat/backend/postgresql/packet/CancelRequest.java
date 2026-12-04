@@ -18,6 +18,7 @@ import io.mycat.backend.postgresql.utils.PIOUtils;
 //		目标后端的密钥（secret key）。
 
 /***
+ * 以目标后端进程的标识和键请求取消查询。
  * 取消请求
  * 
  * @author Coollf
@@ -44,6 +45,7 @@ public class CancelRequest extends PostgreSQLPacket {
 		return 0;
 	}
 
+	/** 后续调用可在 PIOUtils.SendInteger4 中继续追踪。 */
 	public void write(ByteBuffer buffer) {
 		PIOUtils.SendInteger4(length, buffer);
 		PIOUtils.SendInteger4(cancelCode, buffer);

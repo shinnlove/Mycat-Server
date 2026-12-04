@@ -6,6 +6,7 @@ import com.alibaba.druid.sql.ast.SQLObject;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.statement.SQLSelect;
 
+/** 从 DruidMycatRouteStrategy.buildSql 可以跟到这里的 dohandler 调用。 */
 public interface RouteMiddlerReaultHandler {
 	
 	/**

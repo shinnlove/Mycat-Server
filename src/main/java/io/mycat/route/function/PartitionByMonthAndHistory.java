@@ -13,6 +13,7 @@ import org.apache.log4j.Logger;
 import io.mycat.config.model.rule.RuleAlgorithm;
 
 /**
+ * 按月份将历史数据与后续月份区分，计算相应的分片范围与下标。
  * 例子 按月份列分区 ，每个自然月一个分片，格式 between操作解析的范例
  * 
  * @author wzh
@@ -30,6 +31,7 @@ public class PartitionByMonthAndHistory extends AbstractPartitionAlgorithm imple
 
     private ThreadLocal<SimpleDateFormat> formatter;
 
+    /** 从日期格式和起始月份建立历史分片的参照时间，使每次计算使用相同的月份原点。 */
     @Override
     public void init() {
         try {
@@ -37,6 +39,7 @@ public class PartitionByMonthAndHistory extends AbstractPartitionAlgorithm imple
             beginDate.setTime(new SimpleDateFormat(dateFormat)
                     .parse(sBeginDate));
             formatter = new ThreadLocal<SimpleDateFormat>() {
+                /** 每次调用都构造新的 SimpleDateFormat，返回对象的生命周期由接收方管理。 */
                 @Override
                 protected SimpleDateFormat initialValue() {
                     return new SimpleDateFormat(dateFormat);
@@ -79,6 +82,7 @@ public class PartitionByMonthAndHistory extends AbstractPartitionAlgorithm imple
         return targetPartition;
     }
 
+    /** 点查从此进入。按月份将历史数据与后续月份区分，计算相应的分片范围与下标。返回的位置由绑定此函数的表解释。 */
     @Override
     public Integer calculate(String columnValue)  {
         try {
@@ -103,6 +107,7 @@ public class PartitionByMonthAndHistory extends AbstractPartitionAlgorithm imple
         }
     }
 
+    /** 后续调用可在 PartitionByMonthAndHistory.reCalculatePartition 中继续追踪。 */
     @Override
     public Integer[] calculateRange(String beginValue, String endValue) {
         try {
@@ -134,14 +139,17 @@ public class PartitionByMonthAndHistory extends AbstractPartitionAlgorithm imple
         }
     }
 
+    /** 更新日期分片用作计算原点的起始日期。 */
     public void setsBeginDate(String sBeginDate) {
         this.sBeginDate = sBeginDate;
     }
 
+    /** 更新解析分片键时采用的日期文本格式。 */
     public void setDateFormat(String dateFormat) {
         this.dateFormat = dateFormat;
     }
 
+    /** 更新用于约束日期分片范围的结束日期。 */
     public void setsEndDate(String sEndDate) {
         this.sEndDate = sEndDate;
     }

@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 提交待准备的 SQL 以及参数类型。此处用类型和字段说明记录报文格式。
  * <pre>
  * Parse (F) 
  * Byte1('P') Identifies the message as a Parse command. 

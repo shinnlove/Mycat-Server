@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
+ * 从 MycatServer.startup 可以跟到这里的构造过程。
  * 封装netty pooled Direct Memory 接口，为mycat提供内存分配功能
  * 由于Mycat目前使用ByteBuffer,而Netty分配的是ByteBuf，为了管理ByteBuf
  * 在MyCatMemoryAllocator中定义recycleMaps ByteBuffer(address) -->ByteBuf
@@ -54,6 +55,7 @@ public class NettyBufferPool implements BufferPool {
     }
 
     /**
+     * 在 ShowDirectMemory.showDirectMemoryTotal 中读取 allocator，可从该调用定位这一状态的使用时机。
      * return memory allocator
      *
      * @return
@@ -77,6 +79,7 @@ public class NettyBufferPool implements BufferPool {
         return size();
     }
 
+    /** 完成上述计算后以 {@code chunkCount * chunkSizeBytes} 作为此路径的返回值。 */
     @Override
     public long size() {
 
@@ -122,6 +125,7 @@ public class NettyBufferPool implements BufferPool {
         return null;
     }
 
+    /** 每次调用都构造新的 BufferArray，返回对象的生命周期由接收方管理。 */
     @Override
     public BufferArray allocateArray() {
         return new BufferArray(this);

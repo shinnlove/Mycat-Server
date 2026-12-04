@@ -24,12 +24,14 @@ import io.mycat.route.RouteResultset;
 
 
 /**
+ * 在通用 SELECT 解析上处理 Db2 方言，分页和结果集合并仍需与 RouteResultset 的语义配合。
  * 由于druid的db2解析部分不够完整，且使用oracle的解析基本能满足需求
  * 所以基于oracle的扩展
  */
 public class DruidSelectDb2Parser extends DruidSelectOracleParser
 {
 
+    /** 后续调用可在 DruidSelectOracleParser.parseOrderAggGroupOracle 中继续追踪。 */
     protected void parseNativePageSql(SQLStatement stmt, RouteResultset rrs, OracleSelectQueryBlock mysqlSelectQuery, SchemaConfig schema)
     {
         //第一层子查询

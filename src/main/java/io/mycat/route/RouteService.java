@@ -46,6 +46,10 @@ import io.mycat.route.handler.HintSQLHandler;
 import io.mycat.server.ServerConnection;
 import io.mycat.server.parser.ServerParse;
 
+/**
+ * 对外的 SQL 路由入口。
+ * 普通 SQL 交给默认策略，含 Mycat 提示的语句走对应处理器，符合条件的 SELECT 可复用路由计划。
+ */
 public class RouteService {
     private static final Logger LOGGER = LoggerFactory
             .getLogger(RouteService.class);
@@ -63,10 +67,14 @@ public class RouteService {
 				.getCachePool("TableID2DataNodeCache");
 	}
 
+	/**
+	 * 在 MultiNodeQueryHandler.rowResponse 中读取 tableId2DataNodeCache，可从该调用定位这一状态的使用时机。
+	 */
 	public LayerCachePool getTableId2DataNodeCache() {
 		return tableId2DataNodeCache;
 	}
 
+	/** 可缓存的查询按逻辑库与 SQL 查找计划。提示路由和普通路由在这里分流。执行之前还需检查受迁移切换限制的写请求。 */
 	public RouteResultset route(SystemConfig sysconf, SchemaConfig schema,
 			int sqlType, String stmt, String charset, ServerConnection sc)
 			throws SQLNonTransientException {
@@ -78,6 +86,7 @@ public class RouteService {
 		 *  SELECT 类型的SQL, 检测
 		 */
 		if (sqlType == ServerParse.SELECT) {
+			// 缓存的是这条 SELECT 的路由计划。同一 SQL 文本在不同逻辑库可能对应不同节点。
 			cacheKey = schema.getName() + stmt;			
 			rrs = (RouteResultset) sqlRouteCache.get(cacheKey);
 			if (rrs != null) {
@@ -91,6 +100,7 @@ public class RouteService {
 //      boolean isMatchOldHint = stmt.startsWith(OLD_MYCAT_HINT);
 //      boolean isMatchNewHint = stmt.startsWith(NEW_MYCAT_HINT);
 //		if (isMatchOldHint || isMatchNewHint ) {
+		// 应用可通过 Mycat SQL 注释表达节点或主从等提示，提示语句另选路由处理器。
 		int hintLength = RouteService.isHintSql(stmt);
 		if(hintLength != -1){
 			int endPos = stmt.indexOf("*/");
@@ -149,6 +159,7 @@ public class RouteService {
 	}
 
 	 //数据迁移的切换准备阶段，需要拒绝写操作和所有的跨多节点写操作
+		/** 对进入切换窗口的表检查写操作，跨节点写以及命中迁移槽位的写可能在真正访问后端前被拒绝。 */
 		private   void checkMigrateRule(String schemal,RouteResultset rrs,int sqlType ) throws SQLNonTransientException {
 		if(rrs!=null&&rrs.getTables()!=null){
 			boolean isUpdate=isUpdateSql(sqlType);
@@ -182,6 +193,7 @@ public class RouteService {
 		return ServerParse.INSERT==type||ServerParse.UPDATE==type||ServerParse.DELETE==type||ServerParse.DDL==type;
 	}
 
+	/** 完成上述计算后以 {@code -1} 作为此路径的返回值。 调用方见 ServerQueryHandler.query。 */
 	public static int isHintSql(String sql){
 		int j = 0;
 		int len = sql.length();
@@ -210,6 +222,7 @@ public class RouteService {
 	}
 	
     /**
+     * 后续调用可在 RouteService.parseKeyValue 中继续追踪。
       最原始的代码，不知道要实现什么功能，注释掉。会有#2754 bug
      */
     @Deprecated

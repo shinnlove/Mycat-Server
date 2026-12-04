@@ -11,6 +11,7 @@ import io.mycat.config.loader.zkprocess.entity.Propertied;
 import io.mycat.config.loader.zkprocess.entity.Property;
 
 /**
+ * ZooKeeper 配置同步使用的 System 模型。XML 绑定涉及 property，序列化与还原时沿用这些字段。
  * 系统信息
 * 源文件名：System.java
 * 文件版本：1.0.0
@@ -65,6 +66,7 @@ public class System implements Propertied {
         }
     }
 
+    /** 把当前 System 的状态整理为日志文本，输出中的字段顺序由本方法的追加顺序决定。 */
     @Override
     public String toString() {
         StringBuilder builder = new StringBuilder();

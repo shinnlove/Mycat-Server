@@ -29,6 +29,7 @@ import io.mycat.backend.mysql.BufferUtil;
 import io.mycat.net.FrontendConnection;
 
 /**
+ * 服务端在本地文件导入流程中向客户端请求数据。
  * load data local infile 向客户端请求发送文件用
  */
 public class RequestFilePacket extends MySQLPacket
@@ -38,6 +39,10 @@ public class RequestFilePacket extends MySQLPacket
     public byte[] fileName;
 
 
+    /**
+     * 先以三个小端字节写入包体长度，再写包序号及本报文字段，与 MySQL 前端按长度拆包的顺序相配合。
+     * 对应调用见 ServerLoadDataInfileHandler.start。
+     */
     @Override
     public ByteBuffer write(ByteBuffer buffer, FrontendConnection c, boolean writeSocketIfFull)
     {
@@ -58,6 +63,7 @@ public class RequestFilePacket extends MySQLPacket
         return buffer;
     }
 
+    /** 计算该报文有效载荷的长度，供写包时填写包头或预留缓冲。包头字节需按调用方约定另行处理。 */
     @Override
     public int calcPacketSize()
     {

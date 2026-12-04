@@ -24,6 +24,7 @@ import java.io.*;
 import java.nio.channels.FileChannel;
 
 /**
+ * 从 UnsafeSorterSpillWriter.close 可以跟到这里的 commitAndClose 调用。
  * A class for writing JVM objects directly to a file on disk. This class allows data to be appended
  * to an existing block and can guarantee atomicity in the case of faults as it allows the caller to
  * revert partial writes.
@@ -80,6 +81,9 @@ public  class DiskRowWriter extends OutputStream {
   private ConnectionId blockId;
 
 
+  /**
+   * 构造时保留 file、serializerInstance、bufferSize、compressStream、syncWrites，这些值随同一实例传给后续操作。
+   */
   public DiskRowWriter(
           File file,
           SerializerInstance serializerInstance,
@@ -99,6 +103,7 @@ public  class DiskRowWriter extends OutputStream {
   }
 
 
+  /** {@code hasBeenClosed} 成立时抛出 IllegalStateException，调用方从异常路径取得结果。 */
   public DiskRowWriter open() throws FileNotFoundException {
 
     if (hasBeenClosed) {
@@ -117,6 +122,7 @@ public  class DiskRowWriter extends OutputStream {
   }
 
 
+  /** 结束当前磁盘写入并处理流及缓冲的收尾，避免溢写文件仍持有打开的资源。 */
   @Override
   public void close() {
     if (initialized) {
@@ -143,11 +149,13 @@ public  class DiskRowWriter extends OutputStream {
     }
   }
 
+  /** 判断条件为 {@code objOut != null}。 */
   public boolean isOpen(){
     return objOut != null;
   }
 
   /**
+   * 后续调用可在 DiskRowWriter.close 中继续追踪。
    * Flush the partial writes and commit them as a single atomic block.
    */
   public void commitAndClose() throws IOException {
@@ -200,6 +208,7 @@ public  class DiskRowWriter extends OutputStream {
   }
 
   /**
+   * 后续调用可在 DiskRowWriter.open 中继续追踪。
    * Writes a key-value pair.
    */
   private void write(Object key, Object value) throws IOException {

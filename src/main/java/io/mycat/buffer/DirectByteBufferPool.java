@@ -9,6 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
+ * 从 MycatServer.startup 可以跟到这里的构造过程。
  * DirectByteBuffer池，可以分配任意指定大小的DirectByteBuffer，用完需要归还
  * @author wuzhih
  * @author zagnix
@@ -31,6 +32,7 @@ public class DirectByteBufferPool implements BufferPool{
      */
     private final ConcurrentHashMap<Long,Long> memoryUsage;
 
+    /** 构造时保留 chunkSize、pageSize、pageCount、conReadBuferChunk，这些值随同一实例传给后续操作。 */
     public DirectByteBufferPool(int pageSize, short chunkSize, short pageCount,int conReadBuferChunk) {
         allPages = new ByteBufferPage[pageCount];
         this.chunkSize = chunkSize;
@@ -45,6 +47,7 @@ public class DirectByteBufferPool implements BufferPool{
         memoryUsage = new ConcurrentHashMap<>();
     }
 
+    /** 每次调用都构造新的 BufferArray，返回对象的生命周期由接收方管理。 */
     public BufferArray allocateArray() {
         return new BufferArray(this);
     }
@@ -68,6 +71,9 @@ public class DirectByteBufferPool implements BufferPool{
         return null;
     }
 
+    /**
+     * {@code byteBuf==null} 成立时直接返回 {@code ByteBuffer.allocate(size)}，其余输入继续走后面的分支。
+     */
     public ByteBuffer allocate(int size) {
        final int theChunkCount = size / chunkSize + (size % chunkSize == 0 ? 0 : 1);
         int selectedPage =  (int)(prevAllocatedPage.incrementAndGet() % allPages.length);
@@ -97,6 +103,7 @@ public class DirectByteBufferPool implements BufferPool{
         return byteBuf;
     }
 
+    /** 后续调用可在 ByteBufferPage.recycleBuffer 中继续追踪。 */
     public void recycle(ByteBuffer theBuf) {
     	//堆内buffer直接就清空就好
       	if(theBuf !=null && (!(theBuf instanceof DirectBuffer) )){
@@ -131,6 +138,7 @@ public class DirectByteBufferPool implements BufferPool{
 
     }
 
+    /** 后续调用可在 ByteBufferPage.allocatChunk 中继续追踪。 */
     private ByteBuffer allocateBuffer(int theChunkCount, int startPage, int endPage) {
         for (int i = startPage; i < endPage; i++) {
             ByteBuffer buffer = allPages[i].allocatChunk(theChunkCount);
@@ -146,6 +154,7 @@ public class DirectByteBufferPool implements BufferPool{
         return chunkSize;
     }
 
+	 /** 在 ShowProcessor.getRow 中读取 memoryUsage，可从该调用定位这一状态的使用时机。 */
 	 @Override
     public ConcurrentHashMap<Long,Long> getNetDirectMemoryUsage() {
         return memoryUsage;

@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 调用指定函数并传递实参。此处用类型和字段说明记录报文格式。
  * <pre>
  * FunctionCall (F) 
  * Byte1('F') Identifies the message as a function call.

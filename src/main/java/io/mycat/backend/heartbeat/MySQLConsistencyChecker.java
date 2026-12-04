@@ -43,6 +43,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
+ * 对全局表发起记录数、时间戳或内部列探测，比较不同副本上的结果。
  * @author digdeep@126.com
  */
 public class MySQLConsistencyChecker{
@@ -66,6 +67,7 @@ public class MySQLConsistencyChecker{
 	protected List<SQLQueryResult<Map<String, String>>> list = new ArrayList<>();
 
 	
+	/** 构造时保留 source、tableName，这些值随同一实例传给后续操作。 */
 	public MySQLConsistencyChecker(MySQLDataSource source, String tableName) {
 		this.source = source;
 		this.lock = new ReentrantLock(false);
@@ -77,6 +79,10 @@ public class MySQLConsistencyChecker{
 		this.columnExistSQL += this.tableName +"' ";
 	}
 
+	/**
+	 * 这段逻辑需要协调共享状态，进入和退出临界区的边界由同一把锁确定。
+	 * 对应调用见 GlobalTableUtil.consistencyCheck。
+	 */
 	public void checkRecordCout() {
         // ["db3","db2","db1"]
 		lock.lock();
@@ -98,6 +104,7 @@ public class MySQLConsistencyChecker{
 		}
 	}
 	
+	/** 对全局表的内部时间戳列做最大值探测，比较各副本最近变更记录的时间。 */
 	public void checkMaxTimeStamp() {
         // ["db3","db2","db1"]
 		lock.lock();
@@ -120,6 +127,8 @@ public class MySQLConsistencyChecker{
 	}
 	
 	/**
+	 * 这段逻辑需要协调共享状态，进入和退出临界区的边界由同一把锁确定。
+	 * 对应调用见 GlobalTableUtil.reGetColumnsForTable。
 	 * check inner column exist or not
 	 */
 	public void checkInnerColumnExist() {
@@ -145,6 +154,10 @@ public class MySQLConsistencyChecker{
 		}
 	}
 	
+	/**
+	 * 这段逻辑需要协调共享状态，进入和退出临界区的边界由同一把锁确定。
+	 * 对应调用见 MySQLConsistencyHelper.onResult。
+	 */
 	public void setResult(SQLQueryResult<Map<String, String>> result) {
 		// LOGGER.debug("setResult::::::::::" + JSON.toJSONString(result));
 		lock.lock();
@@ -179,18 +192,30 @@ public class MySQLConsistencyChecker{
 		return TimeUnit.MINUTES.convert(duration, TimeUnit.MILLISECONDS) > 1; // 1分钟超时
 	}
 	
+	/**
+	 * 在 MySQLConsistencyCheckerHandler.checkRecordCout 中读取 countSQL，可从该调用定位这一状态的使用时机。
+	 */
 	public String getCountSQL() {
 		return countSQL;
 	}
+	/**
+	 * 在 MySQLConsistencyCheckerHandler.setResult 中读取 columnExistSQL，可从该调用定位这一状态的使用时机。
+	 */
 	public String getColumnExistSQL() {
 		return columnExistSQL;
 	}
 	public void setColumnExistSQL(String columnExistSQL) {
 		this.columnExistSQL = columnExistSQL;
 	}
+	/**
+	 * 在 MySQLConsistencyCheckerHandler.checkMaxTimeStamp 中读取 maxSQL，可从该调用定位这一状态的使用时机。
+	 */
 	public String getMaxSQL() {
 		return maxSQL;
 	}
+	/**
+	 * 在 MySQLConsistencyCheckerHandler.setResult 中读取 tableName，可从该调用定位这一状态的使用时机。
+	 */
 	public String getTableName() {
 		return tableName;
 	}

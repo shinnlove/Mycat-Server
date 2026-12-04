@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+/** 从 UTF8String.substring 可以跟到这里的 copyMemory 调用。 */
 public final class Platform {
 
     private final static Logger logger = LoggerFactory.getLogger(Platform.class);
@@ -93,6 +94,7 @@ public final class Platform {
     }
 
     /**
+     * 读取当前 JVM 可用的直接内存上限，供执行内存预算和缓冲池初始化使用。
      * GET  MaxDirectMemory Size,from Netty Project!
      */
     private static long maxDirectMemory() {
@@ -151,6 +153,9 @@ public final class Platform {
         }
     }
 
+    /**
+     * 在 ShowDirectMemory.showDirectMemoryTotal 中读取 MAX_DIRECT_MEMORY，可从该调用定位这一状态的使用时机。
+     */
     public static long getMaxDirectMemory() {
         return MAX_DIRECT_MEMORY;
     }
@@ -240,6 +245,7 @@ public final class Platform {
         _UNSAFE.freeMemory(address);
     }
 
+    /** 直接在源和目标内存区域之间搬运字节。长度与偏移决定本次读写的边界。 */
     public static long reallocateMemory(long address, long oldSize, long newSize) {
         long newMemory = _UNSAFE.allocateMemory(newSize);
         copyMemory(null, address, null, newMemory, oldSize);
@@ -248,6 +254,7 @@ public final class Platform {
     }
 
     /**
+     * 分配可由 ByteBuffer 访问的直接内存，释放逻辑必须与这里实际取得内存的方式保持一致。
      * Uses internal JDK APIs to allocate a DirectByteBuffer while ignoring the JVM's
      * MaxDirectMemorySize limit (the default limit is too low and we do not want to require users
      * to increase it).
@@ -280,6 +287,7 @@ public final class Platform {
         _UNSAFE.setMemory(address, size, value);
     }
 
+    /** 直接在源和目标内存区域之间搬运字节。长度与偏移决定本次读写的边界。 对应调用见 UTF8String.substring。 */
     public static void copyMemory(
             Object src, long srcOffset, Object dst, long dstOffset, long length) {
         // Check if dstOffset is before or after srcOffset to determine if we should copy
@@ -366,6 +374,7 @@ public final class Platform {
         _UNSAFE.putLongVolatile(object, valueOffset, value);
     }
 
+    /** 通过长整型 CAS 推进共享状态。读到旧值的竞争者需要按返回结果处理。 */
     public static boolean compareAndSwapLong(Object object, long valueOffset, long expectedValue, long newValue) {
         return _UNSAFE.compareAndSwapLong(object, valueOffset, expectedValue, newValue);
     }

@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 携带结果行各列的长度和数据内容。此处用类型和字段说明记录报文格式。
  * <pre>
  * DataRow (B) 
  * Byte1('D') Identifies the message as a data row. 

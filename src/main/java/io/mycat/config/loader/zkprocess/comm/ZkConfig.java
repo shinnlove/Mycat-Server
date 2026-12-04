@@ -13,6 +13,7 @@ import io.mycat.config.loader.zkprocess.zktoxml.ZktoXmlMain;
 
 
 /**
+ * 从 PhysicalDBPool.switchSource 可以跟到这里的 getValue 调用。
  * 进行zk的配制信息
 * 源文件名：ZkConfig.java
 * 文件版本：1.0.0
@@ -57,6 +58,7 @@ public class ZkConfig {
     {
         return ZKPROPERTIES==null?null:ZKPROPERTIES.getProperty(ZkParamCfg.ZK_CFG_URL.getKey())  ;
     }
+    /** 后续调用可在 ZktoXmlMain.loadZktoFile 中继续追踪。 */
     public void initZk()
     {
         try {
@@ -95,6 +97,7 @@ public class ZkConfig {
     }
 
     /**
+     * 配置或映射文件经类加载器资源路径寻找，排查缺文件时应核对运行时 classpath。
      * 加载myid配制文件信息
     * 方法描述
     * @return

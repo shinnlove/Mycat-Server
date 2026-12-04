@@ -31,6 +31,7 @@ import java.util.Map;
 import java.util.Properties;
 
 /**
+ * 从 DruidSequenceHandler 的构造器 可以跟到这里的 getInstance 调用。
  * 本地prop文件实现递增序列号
  * 
  * @author <a href="http://www.micmiu.com">Michael</a>
@@ -44,6 +45,9 @@ public class IncrSequencePropHandler extends IncrSequenceHandler {
 		private static final IncrSequencePropHandler instance = new IncrSequencePropHandler();
 	}
 
+	/**
+	 * 在 DruidSequenceHandler 的构造器 中读取 IncrSequencePropHandlerHolder.instance，可从该调用定位这一状态的使用时机。
+	 */
 	public static IncrSequencePropHandler getInstance() {
 		return IncrSequencePropHandlerHolder.instance;
 	}
@@ -55,6 +59,7 @@ public class IncrSequencePropHandler extends IncrSequenceHandler {
 		// filePath = SystemConfig.getHomePath() + "/conf/seq_gloal.properties";
 	}
 
+	/** 从序列属性中取出该序列名对应的参数，组成后续号段更新使用的键值集合。 */
 	@Override
 	public Map<String, String> getParaValMap(String prefixName) {
 
@@ -78,6 +83,7 @@ public class IncrSequencePropHandler extends IncrSequenceHandler {
 		return valMap;
 	}
 
+	/** 从属性配置取得并推进一段可用序列，为本地消费预留号段。 */
 	@Override
 	public Boolean fetchNextPeriod(String prefixName) {
 		Properties props = new Properties();

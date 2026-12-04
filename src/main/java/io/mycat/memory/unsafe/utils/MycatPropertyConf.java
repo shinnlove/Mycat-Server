@@ -3,6 +3,7 @@ package io.mycat.memory.unsafe.utils;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
+ * 从 DataNodeMergeManager.onRowMetaData 可以跟到这里的 getSizeAsBytes 调用。
  * Created by zagnix on 2016/6/2.
  */
 public class MycatPropertyConf {
@@ -20,6 +21,7 @@ public class MycatPropertyConf {
     }
 
 
+    /** {@code key == null} 成立时抛出 NullPointerException，调用方从异常路径取得结果。 */
     public MycatPropertyConf set(String key, String value, boolean silent){
 
         if (key == null) {
@@ -36,6 +38,9 @@ public class MycatPropertyConf {
         return this;
     }
 
+    /**
+     * {@code value !=null} 成立时直接返回 {@code byteStringAsBytes(value)}，其余输入继续走后面的分支。
+     */
     public long getSizeAsBytes(String s, long i) {
         String value = (String) settings.get(s);
         if(value !=null){
@@ -57,6 +62,7 @@ public class MycatPropertyConf {
         return v;
     }
 
+    /** 在 DataNodeMergeManager.onRowMetaData 中可查到这里的实参和返回后的处理。 */
     public boolean getBoolean(String s, boolean b) {
         String value = (String) settings.get(s);
         if(value !=null){
@@ -79,6 +85,7 @@ public class MycatPropertyConf {
         return  true;
     }
 
+    /** 在 DataNodeFileManager 的构造器 中读取 i，可从该调用定位这一状态的使用时机。 */
     public int getInt(String s, int i) {
         return  i;
     }
@@ -128,6 +135,7 @@ public class MycatPropertyConf {
        return (int) (JavaUtils.byteStringAsBytes(str) / 1024 / 1024);
     }
 
+    /** {@code value !=null} 成立时直接返回 {@code value}，其余输入继续走后面的分支。 */
     public String getString(String s, String defaultValue) {
 
         String value = (String) settings.get(s);

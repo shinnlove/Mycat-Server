@@ -4,6 +4,7 @@ package io.mycat.memory.unsafe.utils.sort;
 import io.mycat.memory.unsafe.row.StructType;
 
 /**
+ * 从 UnsafeKVExternalSorter 的构造器 可以跟到这里的 canSortFullyWithPrefix 调用。
  * Created by zagnix on 2016/6/6.
  */
 public final class SortPrefixUtils {

@@ -27,6 +27,8 @@ import io.mycat.server.util.SchemaUtil;
 import io.mycat.util.StringUtil;
 
 /**
+ * MySQL 客户端查询响应的列布局由本类定义。
+ * 返回字段包括 Tables in 、Table_type  ，行数据按相同次序编码。
  * show tables impl
  * @author yanglixue
  *
@@ -43,6 +45,8 @@ public class ShowFullTables {
     //private static final   Pattern pattern = Pattern.compile("^\\s*(SHOW)\\s++(FULL)*\\s*(TABLES)(\\s+(FROM)\\s+([a-zA-Z_0-9]+))?(\\s+(LIKE\\s+'(.*)'))?\\s*",Pattern.CASE_INSENSITIVE);
 
 	/**
+	 * 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。
+	 * 对应调用见 ShowHandler.handle。
 	 * response method.
 	 * @param c
 	 */
@@ -69,6 +73,7 @@ public class ShowFullTables {
         }
 	}
 
+	/** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
 	private static void reponseLogicTable(ServerConnection c, String stmt) {
 		// 分库的schema，直接从SchemaConfig中获取所有表名
         Map<String,String> parm = buildFields(c,stmt);
@@ -115,12 +120,14 @@ public class ShowFullTables {
         c.write(buffer);
 	}
 
+	/** 根据逻辑库及过滤条件构造 SHOW FULL TABLES 所需的表集合。 */
 	public static Set<String> getTableSet(ServerConnection c, String stmt) {
 		Map<String, String> parm = buildFields(c, stmt);
 		return getTableSet(c, parm);
 
 	}
 
+	/** 根据逻辑库及过滤条件构造 SHOW FULL TABLES 所需的表集合。 */
 	private static Set<String> getTableSet(ServerConnection c, Map<String, String> parm) {
         TreeSet<String> tableSet = new TreeSet<String>();
         MycatConfig conf = MycatServer.getInstance().getConfig();
@@ -160,6 +167,7 @@ public class ShowFullTables {
     }
 
     /**
+     * 后续调用可在 SchemaUtil.parseShowTable 中继续追踪。
 	 * build fields
 	 * @param c
 	 * @param stmt

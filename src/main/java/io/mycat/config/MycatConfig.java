@@ -40,6 +40,8 @@ import io.mycat.net.AbstractConnection;
 import io.mycat.util.TimeUtil;
 
 /**
+ * 保存代理当前采用的系统、用户、逻辑库、物理库节点与池。
+ * 路由线程使用 schemas，执行线程再用路由节点名查 dataNodes。
  * @author mycat
  */
 public class MycatConfig {
@@ -66,6 +68,10 @@ public class MycatConfig {
 	private int status;
 	private final ReentrantLock lock;
 
+	/**
+	 * 首次构造要求 ConfigInitializer 装配物理后端，并把每个主机组使用的数据库名回填给池。
+	 * 一个 dataHost 可以服务多个 database。
+	 */
 	public MycatConfig() {
 		
 		//读取schema.xml，rule.xml和server.xml
@@ -92,10 +98,12 @@ public class MycatConfig {
 		this.lock = new ReentrantLock();
 	}
 
+	/** 在 FrontendCommandHandler.handle 中读取 system，可从该调用定位这一状态的使用时机。 */
 	public SystemConfig getSystem() {
 		return system;
 	}
 
+	/** 调用现场见 ServerConnectionFactory.getConnection，可从那里追踪本次操作所处的流程。 */
 	public void setSocketParams(AbstractConnection con, boolean isFrontChannel)
 			throws IOException {
 		
@@ -126,22 +134,27 @@ public class MycatConfig {
 
 	}
 
+	/** 在 ServerConnection.execute 中读取 users，可从该调用定位这一状态的使用时机。 */
 	public Map<String, UserConfig> getUsers() {
 		return users;
 	}
 
+	/** 在 RollbackConfig.rollback 中读取 _users，可从该调用定位这一状态的使用时机。 */
 	public Map<String, UserConfig> getBackupUsers() {
 		return _users;
 	}
 
+	/** 读取当前配置或身份可见的数据库集合。 */
 	public Map<String, SchemaConfig> getSchemas() {
 		return schemas;
 	}
 
+	/** 在 RollbackConfig.rollback 中读取 _schemas，可从该调用定位这一状态的使用时机。 */
 	public Map<String, SchemaConfig> getBackupSchemas() {
 		return _schemas;
 	}
 
+	/** 在 NonBlockingSession.kill 中读取 dataNodes，可从该调用定位这一状态的使用时机。 */
 	public Map<String, PhysicalDBNode> getDataNodes() {
 		return dataNodes;
 	}
@@ -150,6 +163,9 @@ public class MycatConfig {
 		this.dataNodes = map;
 	}
 
+	/**
+	 * 完成上述计算后以 {@code schemas.toArray(new String[schemas.size()])} 作为此路径的返回值。
+	 */
 	public String[] getDataNodeSchemasOfDataHost(String dataHost) {
 		ArrayList<String> schemas = new ArrayList<String>(30);
 		for (PhysicalDBNode dn: dataNodes.values()) {
@@ -160,46 +176,59 @@ public class MycatConfig {
 		return schemas.toArray(new String[schemas.size()]);
 	}
 
+	/** 在 RollbackConfig.rollback 中读取 _dataNodes，可从该调用定位这一状态的使用时机。 */
 	public Map<String, PhysicalDBNode> getBackupDataNodes() {
 		return _dataNodes;
 	}
 
+	/** 在 MycatServer.startup 中读取 dataHosts，可从该调用定位这一状态的使用时机。 */
 	public Map<String, PhysicalDBPool> getDataHosts() {
 		return dataHosts;
 	}
 
+	/** 在 RollbackConfig.rollback 中读取 _dataHosts，可从该调用定位这一状态的使用时机。 */
 	public Map<String, PhysicalDBPool> getBackupDataHosts() {
 		return _dataHosts;
 	}
 
+	/** 在 ShowCobarCluster.getRows 中读取 cluster，可从该调用定位这一状态的使用时机。 */
 	public MycatCluster getCluster() {
 		return cluster;
 	}
 
+	/** 在 RollbackConfig.rollback 中读取 _cluster，可从该调用定位这一状态的使用时机。 */
 	public MycatCluster getBackupCluster() {
 		return _cluster;
 	}
 
+	/**
+	 * 在 MycatPrivileges.checkFirewallWhiteHostPolicy 中读取 firewall，可从该调用定位这一状态的使用时机。
+	 */
 	public FirewallConfig getFirewall() {
 		return firewall;
 	}
 
+	/** 在 RollbackConfig.rollback 中读取 _firewall，可从该调用定位这一状态的使用时机。 */
 	public FirewallConfig getBackupFirewall() {
 		return _firewall;
 	}
 
+	/** 在 CommandPathListener.reload 中读取 lock，可从该调用定位这一状态的使用时机。 */
 	public ReentrantLock getLock() {
 		return lock;
 	}
 
+	/** 在 ShowServer.getRow 中读取 reloadTime，可从该调用定位这一状态的使用时机。 */
 	public long getReloadTime() {
 		return reloadTime;
 	}
 
+	/** 在 ShowServer.getRow 中读取 rollbackTime，可从该调用定位这一状态的使用时机。 */
 	public long getRollbackTime() {
 		return rollbackTime;
 	}
 
+	/** 后续调用可在 MycatConfig.apply 中继续追踪。 */
 	public void reload(
 			Map<String, UserConfig> newUsers, 
 			Map<String, SchemaConfig> newSchemas,
@@ -214,6 +243,7 @@ public class MycatConfig {
 		this.status = reloadAll?RELOAD_ALL:RELOAD;
 	}
 
+	/** 在 RollbackConfig.rollback 中可查到这里的实参和返回后的处理。 */
 	public boolean canRollback() {
 		if (_users == null || _schemas == null || _dataNodes == null
 				|| _dataHosts == null || _cluster == null
@@ -237,6 +267,7 @@ public class MycatConfig {
 		this.status = ROLLBACK;
 	}
 
+	/** 这段逻辑需要协调共享状态，进入和退出临界区的边界由同一把锁确定。 */
 	private void apply(Map<String, UserConfig> newUsers,
 			Map<String, SchemaConfig> newSchemas,
 			Map<String, PhysicalDBNode> newDataNodes,

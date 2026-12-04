@@ -33,6 +33,7 @@ import java.util.Map;
 import io.mycat.config.model.rule.RuleAlgorithm;
 
 /**
+ * 对数值键取绝对值后按 count 求余。修改 count 会改变已有键的目标下标，配置变更和存量数据迁移需要对应考虑。
  * number column partion by Mod operator
  * if count is 10 then 0 to 0,21 to 1 (21 % 10 =1)
  * @author wuzhih
@@ -49,10 +50,12 @@ public class PartitionByMod extends AbstractPartitionAlgorithm implements RuleAl
 
 
 
+	/** RehashLauncher.initHashAlg 会在此写入 count，随后按当前对象的生命周期保存。 */
 	public void setCount(int count) {
 		this.count = count;
 	}
 
+	/** 点查从此进入。对数值键取绝对值后按 count 求余。返回的位置由绑定此函数的表解释。 */
 	@Override
 	public Integer calculate(String columnValue)  {
 //		columnValue = NumberParseUtil.eliminateQoute(columnValue);
@@ -76,12 +79,14 @@ public class PartitionByMod extends AbstractPartitionAlgorithm implements RuleAl
 	}
 	
 
+	/** 将 {@code nPartition} 作为本算法能报告的分区数量，供装配阶段与表配置的可用位置比较。 */
 	@Override
 	public int getPartitionNum() {
 		int nPartition = this.count;
 		return nPartition;
 	}
 
+	/** 后续调用可在 StringUtil.removeBackquote 中继续追踪。 */
 	private static void hashTest()  {
 		PartitionByMod hash=new PartitionByMod();
 		hash.setCount(11);

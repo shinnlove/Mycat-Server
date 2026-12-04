@@ -9,6 +9,7 @@ import io.mycat.sqlengine.mpp.ColumnRoutePair;
 import io.mycat.sqlengine.mpp.RangeValue;
 
 /**
+ * 保存一个逻辑条件分支内的表、列与候选值集合。OR 的不同分支可以各算节点再取并集。
  * 路由计算单元
  * 
  * @author wang.dw
@@ -19,10 +20,17 @@ import io.mycat.sqlengine.mpp.RangeValue;
 public class RouteCalculateUnit {
 	private Map<String, Map<String, Set<ColumnRoutePair>>> tablesAndConditions = new LinkedHashMap<String, Map<String, Set<ColumnRoutePair>>>();
 
+	/**
+	 * 在 RouterUtil.tryRouteForTables 中读取 tablesAndConditions，可从该调用定位这一状态的使用时机。
+	 */
 	public Map<String, Map<String, Set<ColumnRoutePair>>> getTablesAndConditions() {
 		return tablesAndConditions;
 	}
 
+	/**
+	 * {@code value == null} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。
+	 * 调用处见 DefaultDruidParser.buildRouteCalculateUnits。
+	 */
 	public void addShardingExpr(String tableName, String columnName, Object value) {
 		Map<String, Set<ColumnRoutePair>> tableColumnsMap = tablesAndConditions.get(tableName);
 		

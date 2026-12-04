@@ -27,6 +27,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
+ * 从 ConfigInitializer 的构造器 可以跟到这里的 load 调用。
  * 基于ZK与本地配置的分布式ID生成器(可以通过ZK获取集群（机房）唯一InstanceID，也可以通过配置文件配置InstanceID)
  * ID结构：long 64位，ID最大可占63位
  * |current time millis(微秒时间戳38位,可以使用17年)|clusterId（机房或者ZKid，通过配置文件配置5位）|instanceId（实例ID，可以通过ZK或者配置文件获取，5位）|threadId（线程ID，9位）|increment(自增,6位)
@@ -137,6 +138,7 @@ public class DistributedSequenceHandler extends LeaderSelectorListenerAdapter im
         ID = mycatConfig.getBindIp() + mycatConfig.getServerPort();
     }
 
+    /** 后续调用可在 PropertiesUtil.loadProps 中继续追踪。 */
     public void load() {
         // load sequnce properties
         Properties props = PropertiesUtil.loadProps(SEQUENCE_DB_PROPS);
@@ -150,6 +152,7 @@ public class DistributedSequenceHandler extends LeaderSelectorListenerAdapter im
 
     }
 
+    /** 操作目标由 ZooKeeper 路径确定，需连同此处分配的子路径一起核对监听或读写对象。 */
     public void initializeZK(String zkAddress) {
         this.client = CuratorFrameworkFactory.newClient(zkAddress, new ExponentialBackoffRetry(1000, 3));
         this.client.start();
@@ -191,6 +194,7 @@ public class DistributedSequenceHandler extends LeaderSelectorListenerAdapter im
         timerExecutor.scheduleAtFixedRate(runnable, 1L, 10L, TimeUnit.SECONDS);
     }
 
+    /** 把时间、实例身份和本地递增部分组合成序列值，处理同一时间窗口内的重复请求。 */
     @Override
     public long nextId(String prefixName) {
         // System.out.println(instanceId);
@@ -247,6 +251,7 @@ public class DistributedSequenceHandler extends LeaderSelectorListenerAdapter im
         }
     }
 
+    /** 取得 ZooKeeper 领导权后承担序列节点身份分配职责。退出领导阶段时必须让后继实例接手。 */
     @Override
     public void takeLeadership(final CuratorFramework curatorFramework) {
         this.isLeader = true;
@@ -306,6 +311,7 @@ public class DistributedSequenceHandler extends LeaderSelectorListenerAdapter im
         }
     }
 
+    /** 完成上述计算后以 {@code -1} 作为此路径的返回值。 */
     private int nextFree() {
         for (int i = 0; i < mark.length; i++) {
             if (i == 1) {

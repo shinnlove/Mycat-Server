@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 服务器要求使用 SSPI 进行认证。此处用类型和字段说明记录报文格式。
  * <pre>
  * AuthenticationSSPI (B) 
  * Byte1('R') Identifies the message as an authentication request. 

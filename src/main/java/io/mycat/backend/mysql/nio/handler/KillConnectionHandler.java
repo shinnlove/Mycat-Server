@@ -36,6 +36,7 @@ import io.mycat.net.mysql.MySQLPacket;
 import io.mycat.server.NonBlockingSession;
 
 /**
+ * 借独立后端连接执行终止操作，并处理目标连接和控制连接的收尾。
  * @author mycat
  */
 public class KillConnectionHandler implements ResponseHandler {
@@ -51,6 +52,7 @@ public class KillConnectionHandler implements ResponseHandler {
 		this.session = session;
 	}
 
+	/** 在后端连接上登记接收者，后续的字段、数据或错误由登记的处理器接收。 */
 	@Override
 	public void connectionAcquired(BackendConnection conn) {
 		MySQLConnection mysqlCon = (MySQLConnection) conn;
@@ -63,11 +65,13 @@ public class KillConnectionHandler implements ResponseHandler {
 		packet.write(mysqlCon);
 	}
 
+	/** 把关闭请求传给 killee，由底层资源完成实际释放。 */
 	@Override
 	public void connectionError(Throwable e, BackendConnection conn) {
 		killee.close("exception:" + e.toString());
 	}
 
+	/** 后端返回命令成功包，在此处理路径归还连接，避免该连接持续占用借用名额。 */
 	@Override
 	public void okResponse(byte[] ok, BackendConnection conn) {
 		if (LOGGER.isDebugEnabled()) {
@@ -79,6 +83,7 @@ public class KillConnectionHandler implements ResponseHandler {
 
 	}
 
+	/** 后续调用可在 MySQLConnection.close 中继续追踪。 */
 	@Override
 	public void rowEofResponse(byte[] eof, BackendConnection conn) {
 		LOGGER.warn(new StringBuilder().append("unexpected packet for ")
@@ -88,6 +93,7 @@ public class KillConnectionHandler implements ResponseHandler {
 		killee.close("killed");
 	}
 
+	/** 后端返回 MySQL 错误包，在此处理路径归还连接，避免该连接持续占用借用名额。 */
 	@Override
 	public void errorResponse(byte[] data, BackendConnection conn) {
 		ErrorPacket err = new ErrorPacket();

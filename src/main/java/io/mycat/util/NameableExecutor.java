@@ -29,6 +29,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 /**
+ * 从 ExecutorUtil.create 可以跟到这里的构造过程。
  * @author mycat
  */
 public class NameableExecutor extends ThreadPoolExecutor {
@@ -40,6 +41,7 @@ public class NameableExecutor extends ThreadPoolExecutor {
         this.name = name;
     }
 
+    /** 在 ShowThreadPool.getRow 中读取 name，可从该调用定位这一状态的使用时机。 */
     public String getName() {
         return name;
     }

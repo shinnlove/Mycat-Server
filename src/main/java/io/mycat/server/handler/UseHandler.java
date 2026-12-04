@@ -33,10 +33,15 @@ import io.mycat.server.ServerConnection;
 import io.mycat.util.StringUtil;
 
 /**
+ * 从 ServerQueryHandler.query 可以跟到这里的 handle 调用。
  * @author mycat
  */
 public final class UseHandler {
 
+    /**
+     * 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。
+     * 对应调用见 ServerQueryHandler.query。
+     */
     public static void handle(String sql, ServerConnection c, int offset) {
         String schema = sql.substring(offset).trim();
         int length = schema.length();

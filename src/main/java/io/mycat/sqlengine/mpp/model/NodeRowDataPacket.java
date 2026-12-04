@@ -30,6 +30,7 @@ public class NodeRowDataPacket {
 		return this.loadTrimTotal() + this.loadNotTrimTotal();
 	}
 	
+	/** 完成上述计算后以 {@code this.trimTotal} 作为此路径的返回值。 */
 	public long loadTrimTotal() {
 		this.trimTotal = 0;
 		for (RangRowDataPacket packet : trimRangRDPacketList) {
@@ -40,6 +41,7 @@ public class NodeRowDataPacket {
 		return this.trimTotal;
 	}
 	
+	/** 后续调用可在 RangRowDataPacket.allSize 中继续追踪。 */
 	public long loadNotTrimTotal() {
 		long total = 0;
 		for (RangRowDataPacket packet : rangRDPacketList) {
@@ -89,6 +91,7 @@ public class NodeRowDataPacket {
 		}
 	}
 	
+	/** 后续调用可在 RangRowDataPacket.leftHeadTail 中继续追踪。 */
 	public void moveAllToTrim() {
 		int m = 0;
 		while ((m = this.rangRDPacketList.size()) > 0) {
@@ -133,6 +136,9 @@ public class NodeRowDataPacket {
 		return this.loadTailPacket(1);
 	}
 	
+	/**
+	 * {@code size >= 0} 成立时直接返回 {@code rangRDPacketList.get(size)}，其余输入继续走后面的分支。
+	 */
 	public RangRowDataPacket loadTailPacket(int tailIndex) {
 		int size = rangRDPacketList.size() - tailIndex;
 		if (size >= 0) {

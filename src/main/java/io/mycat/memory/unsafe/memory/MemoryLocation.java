@@ -20,6 +20,7 @@ package io.mycat.memory.unsafe.memory;
 import javax.annotation.Nullable;
 
 /**
+ * 从 BytesToBytesMap.spill 可以跟到这里的 getBaseObject 调用。
  * A memory location. Tracked either by a memory address (with off-heap allocation),
  * or by an offset from a JVM object (in-heap allocation).
  */
@@ -44,10 +45,12 @@ public class MemoryLocation {
     this.offset = newOffset;
   }
 
+  /** 在 BytesToBytesMap.spill 中读取 obj，可从该调用定位这一状态的使用时机。 */
   public final Object getBaseObject() {
     return obj;
   }
 
+  /** 在 BytesToBytesMap.spill 中读取 offset，可从该调用定位这一状态的使用时机。 */
   public final long getBaseOffset() {
     return offset;
   }

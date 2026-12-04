@@ -20,6 +20,7 @@ package io.mycat.memory.unsafe.utils.sort;
 import java.util.Comparator;
 
 /**
+ * 从 UnsafeInMemorySorter 的构造器 可以跟到这里的构造过程。
  * A simple wrapper over the Java implementation [[TimSort]].
  *
  * The Java implementation is package private, and hence it cannot be called outside package

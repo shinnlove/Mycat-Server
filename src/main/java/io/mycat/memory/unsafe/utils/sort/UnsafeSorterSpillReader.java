@@ -27,6 +27,7 @@ import io.mycat.memory.unsafe.storage.SerializerManager;
 import java.io.*;
 
 /**
+ * 从 BytesToBytesMap.next 可以跟到这里的 loadNext 调用。
  * Reads spill files written by {@link UnsafeSorterSpillWriter} (see that class for a description
  * of the file format).
  */
@@ -45,6 +46,7 @@ public final class UnsafeSorterSpillReader extends UnsafeSorterIterator implemen
   private Object baseObject = arr;
   private final long baseOffset = Platform.BYTE_ARRAY_OFFSET;
 
+  /** 在 UnsafeSorterSpillWriter.getReader 中可查到这里的实参和返回后的处理。 */
   public UnsafeSorterSpillReader(
       SerializerManager serializerManager,
       File file,
@@ -66,11 +68,13 @@ public final class UnsafeSorterSpillReader extends UnsafeSorterIterator implemen
     return numRecords;
   }
 
+  /** 判断条件为 {@code (numRecordsRemaining > 0)}。 */
   @Override
   public boolean hasNext() {
     return (numRecordsRemaining > 0);
   }
 
+  /** 后续调用可在 UnsafeSorterSpillReader.close 中继续追踪。 */
   @Override
   public void loadNext() throws IOException {
     recordLength = din.readInt();
@@ -86,16 +90,19 @@ public final class UnsafeSorterSpillReader extends UnsafeSorterIterator implemen
     }
   }
 
+  /** 在 BytesToBytesMap.next 中读取 baseObject，可从该调用定位这一状态的使用时机。 */
   @Override
   public Object getBaseObject() {
     return baseObject;
   }
 
+  /** 在 BytesToBytesMap.next 中读取 baseOffset，可从该调用定位这一状态的使用时机。 */
   @Override
   public long getBaseOffset() {
     return baseOffset;
   }
 
+  /** 在 BytesToBytesMap.next 中读取 recordLength，可从该调用定位这一状态的使用时机。 */
   @Override
   public int getRecordLength() {
     return recordLength;
@@ -106,6 +113,7 @@ public final class UnsafeSorterSpillReader extends UnsafeSorterIterator implemen
     return keyPrefix;
   }
 
+  /** 调用现场见 BytesToBytesMap.next，可从那里追踪本次操作所处的流程。 */
   @Override
   public void close() throws IOException {
    if (in != null) {

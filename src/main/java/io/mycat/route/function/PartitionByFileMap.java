@@ -34,6 +34,8 @@ import java.util.Set;
 import io.mycat.config.model.rule.RuleAlgorithm;
 
 /**
+ * 适合枚举型分片键。
+ * 默认 customer 规则使用此类建立值到位置的字典，10010 对应位置 1，再由 TableConfig 取出 dn2。
  * 
  * @author mycat
  */
@@ -61,12 +63,14 @@ public class PartitionByFileMap extends AbstractPartitionAlgorithm implements Ru
 	 */
 	private int defaultNode = -1;
 
+	/** 后续调用可在 PartitionByFileMap.initialize 中继续追踪。 */
 	@Override
 	public void init() {
 
 		initialize();
 	}
 
+	/** 更新启动时加载的分片映射资源。 */
 	public void setMapFile(String mapFile) {
 		this.mapFile = mapFile;
 	}
@@ -75,10 +79,12 @@ public class PartitionByFileMap extends AbstractPartitionAlgorithm implements Ru
 		this.type = type;
 	}
 
+	/** 更新分片算法对未匹配键配置的兜底节点下标。 */
 	public void setDefaultNode(int defaultNode) {
 		this.defaultNode = defaultNode;
 	}
 
+	/** 默认用 Integer 作键，先查显式映射，未命中再取默认节点。未配置默认节点时返回 null，调用者据此报告无法定位。 */
 	@Override
 	public Integer calculate(String columnValue)  {
 		try {
@@ -87,6 +93,7 @@ public class PartitionByFileMap extends AbstractPartitionAlgorithm implements Ru
 				value = Integer.valueOf(columnValue);
 			}
 			Integer rst = null;
+			// 示例映射文件只登记了 10000 与 10010。缺省节点要单独从 DEFAULT_NODE 取。
 			Integer pid = app2Partition.get(value);
 			if (pid != null) {
 				rst = pid;
@@ -99,6 +106,7 @@ public class PartitionByFileMap extends AbstractPartitionAlgorithm implements Ru
 		}
 	}
 	
+	/** 对字典的目标下标去重后计数。多个业务值可以落在同一个节点。 */
 	@Override
 	public int getPartitionNum() {
 		Set<Integer> set = new HashSet<Integer>(app2Partition.values());
@@ -106,6 +114,7 @@ public class PartitionByFileMap extends AbstractPartitionAlgorithm implements Ru
 		return count;
 	}
 
+	/** 读取 mapFile 的键值行并建立驻内存字典，type 决定键的类型。defaultNode 非负时才加入兜底项。 */
 	private void initialize() {
 		BufferedReader in = null;
 		try {

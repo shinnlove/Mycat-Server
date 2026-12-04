@@ -33,6 +33,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
+ * 从 UnsafeExternalSorter.spill 可以跟到这里的 bytesToString 调用。
  * Utility class,
  */
 
@@ -63,6 +64,10 @@ public class JavaUtils {
    * Delete a file or directory and its contents recursively.
    * Don't follow directories if they are symlinks.
    * Throws an exception if deletion is unsuccessful.
+   */
+  /**
+   * {@code file == null} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。
+   * 调用处见 UnsafeExternalSorter.deleteSpillFiles。
    */
   public static void deleteRecursively(File file) throws IOException {
     if (file == null) { return; }
@@ -139,6 +144,7 @@ public class JavaUtils {
       .build();
 
   /**
+   * 检测到 {@code !m.matches()} 时抛出 NumberFormatException，该输入不会沿当前分支继续处理。
    * Convert a passed time string (e.g. 50s, 100ms, or 250us) to a time count in the given unit.
    * The unit is also considered the default if the given string does not specify a unit.
    */
@@ -187,6 +193,7 @@ public class JavaUtils {
   }
 
   /**
+   * 检测到 {@code suffix != null && !byteSuffixes.containsKey(suffix)} 时抛出 NumberFormatException，该输入不会沿当前分支继续处理。
    * Convert a passed byte string (e.g. 50b, 100kb, or 250mb) to the given. If no suffix is
    * provided, a direct conversion to the provided unit is attempted.
    */
@@ -265,6 +272,10 @@ public class JavaUtils {
   }
 
 
+  /**
+   * 完成上述计算后以 {@code value + " " + unit} 作为此路径的返回值。
+   * 调用方见 UnsafeExternalSorter.spill。
+   */
   public static String bytesToString(long size) {
     long TB = 1L << 40;
     long GB = 1L << 30;
@@ -295,6 +306,10 @@ public class JavaUtils {
 
 
 
+  /**
+   * 完成上述计算后以 {@code value + unit} 作为此路径的返回值。
+   * 调用方见 ShowDirectMemory.showDirectMemoryDetail。
+   */
   public static String bytesToString2(long size) {
     long TB = 1L << 40;
     long GB = 1L << 30;
@@ -324,6 +339,10 @@ public class JavaUtils {
   }
 
 
+  /**
+   * 完成上述计算后以 {@code dir.getCanonicalFile()} 作为此路径的返回值。
+   * 调用方见 DataNodeFileManager.createLocalDirs。
+   */
   public static File createDirectory(String rootDir, String blockmgr) throws IOException {
 
     int attempts = 0;
@@ -352,6 +371,7 @@ public class JavaUtils {
 * i.e. if 'x' is negative, than 'x' % 'mod' is negative too
 * so function return (x % mod) + mod in that case.
 */
+  /** 完成上述计算后以 {@code (rawMod + temp)} 作为此路径的返回值。 */
   public static int nonNegativeMod(int x,int mod) {
     int rawMod = x % mod;
     int temp;
@@ -363,6 +383,7 @@ public class JavaUtils {
   }
 
 
+  /** {@code obj == null} 成立时直接返回 {@code 0}，其余输入继续走后面的分支。 */
   public static int nonNegativeHash(Object obj) {
     // Required ?
     if (obj == null) return 0;

@@ -18,6 +18,8 @@ import io.mycat.util.StringUtil;
 import io.mycat.util.TimeUtil;
 
 /**
+ * 管理端口查询响应的列布局由本类定义。
+ * 返回字段包括 id、mysqlId、host、port、l_port 等，行数据按相同次序编码。
  * 查询 reload @@config_all 后产生的后端连接（待回收）
  * 
  * @author zhuam
@@ -56,6 +58,7 @@ public class ShowBackendOld {
 		eof.packetId = ++packetId;
 	}
 
+	/** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
 	public static void execute(ManagerConnection c) {
 		ByteBuffer buffer = c.allocate();
 		buffer = header.write(buffer, c, true);
@@ -80,6 +83,7 @@ public class ShowBackendOld {
 		c.write(buffer);
 	}
 
+	/** 按结果头中 id、mysqlId、host 等字段的原有顺序组装行值。字段定义与行值需要按位置对应。 */
 	private static RowDataPacket getRow(BackendConnection c, String charset) {
 		RowDataPacket row = new RowDataPacket(FIELD_COUNT);
 		row.add(LongUtil.toBytes(c.getId()));

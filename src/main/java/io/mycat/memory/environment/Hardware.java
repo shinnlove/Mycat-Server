@@ -29,6 +29,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
+ * 从 HardwareDescription.extractFromSystem 可以跟到这里的 getSizeOfPhysicalMemory 调用。
  * Convenience class to extract hardware specifics of the computer executing this class
  */
 public class Hardware {
@@ -51,6 +52,7 @@ public class Hardware {
 	}
 	
 	/**
+	 * 按 {@code OperatingSystem.getCurrentOperatingSystem} 分派处理，分支包括 LINUX、WINDOWS、MAC_OS、FREE_BSD。
 	 * Returns the size of the physical memory in bytes.
 	 * 
 	 * @return the size of the physical memory in bytes or <code>-1</code> if
@@ -81,6 +83,7 @@ public class Hardware {
 	}
 
 	/**
+	 * 输入按行读取，本方法负责解释单行内容以及决定何时结束本轮读取。
 	 * Returns the size of the physical memory in bytes on a Linux-based
 	 * operating system.
 	 * 
@@ -112,6 +115,7 @@ public class Hardware {
 	}
 
 	/**
+	 * 在 macOS 上查询物理内存字节数，再交给统一的运行环境信息接口。
 	 * Returns the size of the physical memory in bytes on a Mac OS-based
 	 * operating system
 	 * 
@@ -153,6 +157,7 @@ public class Hardware {
 	}
 
 	/**
+	 * 通过 FreeBSD 的系统查询取得机器内存容量，返回值供环境探测层使用。
 	 * Returns the size of the physical memory in bytes on FreeBSD.
 	 * 
 	 * @return the size of the physical memory in bytes or <code>-1</code> if
@@ -193,6 +198,7 @@ public class Hardware {
 	}
 
 	/**
+	 * 从 Windows 的系统查询结果中提取机器物理内存大小，供内存管理器估算资源上限。
 	 * Returns the size of the physical memory in bytes on Windows.
 	 * 
 	 * @return the size of the physical memory in bytes or <code>-1</code> if

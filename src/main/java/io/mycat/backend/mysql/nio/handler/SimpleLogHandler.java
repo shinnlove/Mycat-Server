@@ -30,6 +30,7 @@ import org.slf4j.LoggerFactory;
 
 import io.mycat.backend.BackendConnection;
 
+/** 从 CommandHandler.rowEofResponse0 可以跟到这里的 bytesToHex 调用。 */
 public class SimpleLogHandler implements ResponseHandler{
 	private static final Logger LOGGER = LoggerFactory
 			.getLogger(SimpleLogHandler.class);
@@ -45,6 +46,7 @@ public class SimpleLogHandler implements ResponseHandler{
 		
 	}
 
+	/** 后续调用可在 SimpleLogHandler.bytesToHex 中继续追踪。 */
 	@Override
 	public void errorResponse(byte[] err, BackendConnection conn) {
 		LOGGER.warn("caught error resp: " + conn + " " + bytesToHex(err));
@@ -93,6 +95,7 @@ public class SimpleLogHandler implements ResponseHandler{
 		
 	}
 
+	/** 在 CommandHandler.rowEofResponse0 中可查到这里的实参和返回后的处理。 */
 	public static String bytesToHex(byte[] bytes) {
 		StringBuilder sb = new StringBuilder();
 		for (byte b : bytes) {

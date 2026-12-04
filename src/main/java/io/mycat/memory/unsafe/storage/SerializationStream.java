@@ -3,6 +3,7 @@ package io.mycat.memory.unsafe.storage;
 import java.util.Iterator;
 
 /**
+ * 从 DiskRowWriter.close 可以跟到这里的 flush 调用。
  * Created by zagnix on 2016/6/3.
  */
 public abstract  class SerializationStream{

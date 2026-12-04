@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 请求指定语句或 portal 的参数和结果描述。此处用类型和字段说明记录报文格式。
  * <pre>
  * Describe (F) 
  * Byte1('D') Identifies the message as a Describe command.

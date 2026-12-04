@@ -29,6 +29,7 @@ import io.mycat.config.loader.zkprocess.zookeeper.process.ZkDirectoryImpl;
 import io.mycat.config.loader.zkprocess.zookeeper.process.ZkMultLoader;
 
 /**
+ * 接收 ZooKeeper 中的配置变化。本类负责的资源包含 schema.xml。
  * 进行schema的文件从zk中加载
 * 源文件名：SchemasLoader.java
 * 文件版本：1.0.0
@@ -89,6 +90,7 @@ public class SchemaszkToxmlLoader extends ZkMultLoader implements NotiflyService
     */
     private ZookeeperProcessListen zookeeperListen;
 
+    /** 在 ZktoXmlMain.loadZktoFile 中可查到这里的实参和返回后的处理。 */
     public SchemaszkToxmlLoader(ZookeeperProcessListen zookeeperListen, CuratorFramework curator,
             XmlProcessBase xmlParseBase) {
 
@@ -108,6 +110,7 @@ public class SchemaszkToxmlLoader extends ZkMultLoader implements NotiflyService
         this.parseSchemaXmlService = new SchemasParseXmlImpl(xmlParseBase);
     }
 
+    /** 后续调用可在 ReloadConfig.reload_all 中继续追踪。 */
     @Override
     public boolean notiflyProcess() throws Exception {
         // 1,将集群schema目录下的所有集群按层次结构加载出来
@@ -141,6 +144,7 @@ public class SchemaszkToxmlLoader extends ZkMultLoader implements NotiflyService
     }
 
     /**
+     * 后续调用可在 ZookeeperProcessListen.watchPath 中继续追踪。
      * 将zk上面的信息转换为javabean对象
     * 方法描述
     * @param zkDirectory

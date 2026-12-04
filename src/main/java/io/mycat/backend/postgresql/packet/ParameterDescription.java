@@ -13,6 +13,7 @@ package io.mycat.backend.postgresql.packet;
 //		
 //		Int32
 //		声明参数数据类型的对象 ID。
+/** 描述预编译语句各参数的数据类型。 */
 public class ParameterDescription {
 
 }

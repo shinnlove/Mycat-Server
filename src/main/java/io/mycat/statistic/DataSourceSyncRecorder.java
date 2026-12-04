@@ -35,6 +35,7 @@ import io.mycat.config.model.DataHostConfig;
 import io.mycat.util.TimeUtil;
 
 /**
+ * 从 MySQLDetector.onResult 可以跟到这里的 set 调用。
  * 记录最近3个时段的平均响应时间，默认1，10，30分钟。
  * 
  * @author songwie
@@ -61,6 +62,9 @@ public class                                                                    
          return records.toString();
     }
 
+    /**
+     * 可从 MySQLDetector.onResult 跟到本方法，继续追踪 DataSourceSyncRecorder.remove 可以看到下一级处理。
+     */
     public void set(Map<String, String> resultResult,int switchType) {
     	try{
     		long time = TimeUtil.currentTimeMillis();
@@ -106,15 +110,19 @@ public class                                                                    
         }
     }
 
+    /** 读取数据源故障处理使用的切换策略。 */
     public int getSwitchType() {
 		return this.switchType;
 	}
+	/** 更新数据源故障处理使用的切换策略。 */
 	public void setSwitchType(int switchType) {
 		this.switchType = switchType;
 	}
+	/** 在 ShowDatasourceCluster.getRows 中读取 records，可从该调用定位这一状态的使用时机。 */
 	public Map<String, String> getRecords() {
 		return this.records;
 	}
+	/** 在 ShowDatasourceSynDetail.getRows 中读取 asynRecords，可从该调用定位这一状态的使用时机。 */
 	public List<Record> getAsynRecords() {
 		return this.asynRecords;
 	}
@@ -133,12 +141,14 @@ public class                                                                    
             this.time = time;
             this.value = value;
         }
+		/** 在 ShowDatasourceSynDetail.getRows 中读取 value，可从该调用定位这一状态的使用时机。 */
 		public Object getValue() {
 			return this.value;
 		}
 		public void setValue(Object value) {
 			this.value = value;
 		}
+		/** 在 ShowDatasourceSynDetail.getRows 中读取 time，可从该调用定位这一状态的使用时机。 */
 		public long getTime() {
 			return this.time;
 		}

@@ -15,6 +15,7 @@ import io.mycat.util.TimeUtil;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+/** 从 PostgreSQLHeartbeat.heartbeat 可以跟到这里的 heartbeat 调用。 */
 public class PostgreSQLDetector implements
 		SQLQueryResultListener<SQLQueryResult<Map<String, String>>> {
 
@@ -38,6 +39,7 @@ public class PostgreSQLDetector implements
 		this.isQuit = new AtomicBoolean(false);
 	}
 
+	/** 读取后端探测作业的结果，把可用性或失败反馈给心跳状态机。 */
 	@Override
 	public void onResult(SQLQueryResult<Map<String, String>> result) {
 		if (result.isSuccess()) {
@@ -81,10 +83,14 @@ public class PostgreSQLDetector implements
 		return heartbeat;
 	}
 
+	/**
+	 * 在 PostgreSQLHeartbeat.getTimeout 中读取 heartbeatTimeout，可从该调用定位这一状态的使用时机。
+	 */
 	public long getHeartbeatTimeout() {
 		return heartbeatTimeout;
 	}
 
+	/** 后续调用可在 SQLJob.run 中继续追踪。 */
 	public void heartbeat() {
 		lastSendQryTime = System.currentTimeMillis();
 		PostgreSQLDataSource ds = heartbeat.getSource();
@@ -100,6 +106,7 @@ public class PostgreSQLDetector implements
 		sqlJob.run();
 	}
 
+	/** 后续调用可在 SQLJob.teminate 中继续追踪。 */
 	public void close(String msg) {
 		SQLJob curJob = sqlJob;
 		if (curJob != null && !curJob.isFinished()) {
@@ -108,15 +115,20 @@ public class PostgreSQLDetector implements
 		}
 	}
 
+	/** 用当前时间与最近一次活动时刻比较，判定本轮空闲或超时检查的结果。 */
 	public boolean isHeartbeatTimeout() {
 		return TimeUtil.currentTimeMillis() > Math.max(lastSendQryTime,
 				lasstReveivedQryTime) + heartbeatTimeout;
 	}
 
+	/** 在 PostgreSQLHeartbeat.setOk 中读取 lastSendQryTime，可从该调用定位这一状态的使用时机。 */
 	public long getLastSendQryTime() {
 		return lastSendQryTime;
 	}
 
+	/**
+	 * 在 PostgreSQLHeartbeat.getLastActiveTime 中读取 lasstReveivedQryTime，可从该调用定位这一状态的使用时机。
+	 */
 	public long getLasstReveivedQryTime() {
 		return lasstReveivedQryTime;
 	}

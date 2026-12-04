@@ -31,6 +31,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 
 /**
+ * 启用堆外合并时接管多节点行，以 UnsafeRow 等结构保存和排序中间结果。
+ * 输出仍回到 MultiNodeQueryHandler，沿用同一前端协议。
  * Created by zagnix on 2016/6/21.
  */
 public class DataNodeMergeManager extends AbstractDataNodeMerge {
@@ -75,6 +77,9 @@ public class DataNodeMergeManager extends AbstractDataNodeMerge {
     
 
     private AtomicBoolean isMiddleResultDone;
+    /**
+     * 在本次处理中把 memoryManager 置为 {@code myCatMemory.getResultMergeMemoryManager()}，再将 conf 更新为 {@code myCatMemory.getConf()}。
+     */
     public DataNodeMergeManager(MultiNodeQueryHandler handler, RouteResultset rrs,AtomicBoolean isMiddleResultDone) {
         super(handler,rrs);
         this.isMiddleResultDone = isMiddleResultDone;
@@ -86,6 +91,7 @@ public class DataNodeMergeManager extends AbstractDataNodeMerge {
     }
 
 
+    /** 根据实际字段构建紧凑行结构和排序描述，此后才能正确解读各个分片返回的字节。 */
     public void onRowMetaData(Map<String, ColMeta> columToIndx, int fieldCount) throws IOException {
 
         if (LOGGER.isDebugEnabled()) {
@@ -293,6 +299,7 @@ public class DataNodeMergeManager extends AbstractDataNodeMerge {
         }
     }
     
+    /** 依据排序列数据类型和升降序选择前缀比较器，前缀相等时仍需走完整行比较。 */
     private PrefixComparator getPrefixComparator(OrderCol[] orderCols) {
 		PrefixComparator prefixComparator = null;
 		OrderCol firstOrderCol = orderCols[0];
@@ -346,6 +353,7 @@ public class DataNodeMergeManager extends AbstractDataNodeMerge {
 
     private volatile int clearStatus = ClearStatusEnum.INIT;
 
+    /** 用比较并更新决定哪个并发调用取得本轮状态转换，观察返回值可定位竞争分支。 */
     @Override
     public void run() {
 
@@ -494,6 +502,7 @@ public class DataNodeMergeManager extends AbstractDataNodeMerge {
         }
     }
     /**
+     * {@code !flag} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。
      * 释放DataNodeMergeManager所申请的资源
      */
     public void clear() {

@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.*;
 
+/** 从 MycatServer 的构造器 可以跟到这里的 getZKBasePath 调用。 */
 public class ZKUtils {
     private static final Logger LOGGER = LoggerFactory.getLogger(ZKUtils.class);
     static CuratorFramework curatorFramework = null;
@@ -49,6 +50,7 @@ public class ZKUtils {
         return "/mycat/" + clasterID + "/";
     }
 
+    /** 在 MycatServer 的构造器 中读取 curatorFramework，可从该调用定位这一状态的使用时机。 */
     public static CuratorFramework getConnection() {
         return curatorFramework;
     }
@@ -75,6 +77,7 @@ public class ZKUtils {
         throw new RuntimeException("failed to connect to zookeeper service : " + url);
     }
 
+    /** 后续调用可在 ZKUtils.closeWatch 中继续追踪。 */
     public static void closeWatch(List<String> watchs) {
         for (String watch : watchs) {
             closeWatch(watch);
@@ -92,6 +95,7 @@ public class ZKUtils {
         }
     }
 
+    /** 调用现场见 ZktoXmlMain.loadZktoFile，可从那里追踪本次操作所处的流程。 */
     public static void addChildPathCache(String path, PathChildrenCacheListener listener) {
         NameableExecutor businessExecutor = MycatServer.getInstance().getBusinessExecutor();
         ExecutorService executor = businessExecutor == null ? Executors.newFixedThreadPool(5) : businessExecutor;
@@ -111,6 +115,10 @@ public class ZKUtils {
     
 
   //写数据到某个路径底下
+    /**
+     * 操作目标由 ZooKeeper 路径确定，需连同此处分配的子路径一起核对监听或读写对象。
+     * 对应调用见 MycatServer.saveDataHostIndexToZk。
+     */
   	public static boolean writeProperty( String path, Map<String, String> propertyMap) throws Exception {
   		// save to  zk
   		//try {
@@ -152,6 +160,7 @@ public class ZKUtils {
   		//	lock.release();
   		//}
   	}
+	/** 操作目标由 ZooKeeper 路径确定，需连同此处分配的子路径一起核对监听或读写对象。 */
 	public static void createPath(String path, String data) {
 		//这边应该将结果写入到 dnindex.properties
 		CuratorFramework client = ZKUtils.getConnection();

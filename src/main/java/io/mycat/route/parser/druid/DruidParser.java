@@ -9,6 +9,7 @@ import io.mycat.config.model.SchemaConfig;
 import io.mycat.route.RouteResultset;
 
 /**
+ * 约定语句遍历、特定语句处理、改写 SQL 和取得解析上下文的入口。
  * 对SQLStatement解析
  * 主要通过visitor解析和statement解析：有些类型的SQLStatement通过visitor解析足够了，
  *  有些只能通过statement解析才能得到所有信息

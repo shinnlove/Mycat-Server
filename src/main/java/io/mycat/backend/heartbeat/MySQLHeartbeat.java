@@ -36,6 +36,7 @@ import io.mycat.backend.mysql.nio.MySQLDataSource;
 import io.mycat.config.model.DataHostConfig;
 
 /**
+ * 原生数据源的心跳控制器。定时探测、响应回调和错误重试共同决定健康状态。是否切换写源还取决于主机配置、当前角色和候选源状态。
  * @author mycat
  */
 public class MySQLHeartbeat extends DBHeartbeat {
@@ -50,6 +51,7 @@ public class MySQLHeartbeat extends DBHeartbeat {
 
 	private MySQLDetector detector;
 
+	/** 构造时保留 source、status，这些值随同一实例传给后续操作。 */
 	public MySQLHeartbeat(MySQLDataSource source) {
 		this.source = source;
 		this.lock = new ReentrantLock(false);
@@ -58,6 +60,7 @@ public class MySQLHeartbeat extends DBHeartbeat {
 		this.heartbeatSQL = source.getHostConfig().getHearbeatSQL();
 	}
 
+	/** 在 MySQLDetector.heartbeat 中读取 source，可从该调用定位这一状态的使用时机。 */
 	public MySQLDataSource getSource() {
 		return source;
 	}
@@ -66,6 +69,7 @@ public class MySQLHeartbeat extends DBHeartbeat {
 		return detector;
 	}
 
+	/** {@code detector == null} 成立时直接返回 {@code -1L}，其余输入继续走后面的分支。 */
 	public long getTimeout() {
 		MySQLDetector detector = this.detector;
 		if (detector == null) {
@@ -74,6 +78,7 @@ public class MySQLHeartbeat extends DBHeartbeat {
 		return detector.getHeartbeatTimeout();
 	}
 
+	/** {@code detector == null} 成立时直接返回 {@code null}，其余输入继续走后面的分支。 */
 	public String getLastActiveTime() {
 		MySQLDetector detector = this.detector;
 		if (detector == null) {
@@ -84,6 +89,7 @@ public class MySQLHeartbeat extends DBHeartbeat {
 		return sdf.format(new Date(t));
 	}
 
+	/** 用比较并更新决定哪个并发调用取得本轮状态转换，观察返回值可定位竞争分支。 */
 	public void start() {
 		final ReentrantLock lock = this.lock;
 		lock.lock();
@@ -156,6 +162,9 @@ public class MySQLHeartbeat extends DBHeartbeat {
 		}
 	}
 
+	/**
+	 * 以 {@code result} 选择分支，本实现分别处理 {@code OK_STATUS}、{@code ERROR_STATUS}、{@code TIMEOUT_STATUS} 等取值。
+	 */
 	public void setResult(int result, MySQLDetector detector, String msg) {
 		this.isChecking.set(false);
 		switch (result) {
@@ -175,10 +184,12 @@ public class MySQLHeartbeat extends DBHeartbeat {
 
 	}
 
+	/** 若上一状态为 TIMEOUT，先回到 INIT 并立即补测。下一次成功才进入 OK，避免一次迟到响应立即宣布恢复。 */
 	private void setOk(MySQLDetector detector) {
 		switch (status) {
 		case DBHeartbeat.TIMEOUT_STATUS:
 			writeStatusMsg(source.getDbPool().getHostName(), source.getName() ,DBHeartbeat.INIT_STATUS);
+			// 从超时恢复需要再次探测，一次成功先回到待确认状态。
 			this.status = DBHeartbeat.INIT_STATUS;
 			this.errorCount.set(0);			
 			//前一个状态为超时 当前状态为正常状态  那就马上发送一个请求 来验证状态是否恢复为Ok
@@ -258,6 +269,7 @@ public class MySQLHeartbeat extends DBHeartbeat {
 	}
 
 	/**
+	 * 后续调用可在 PhysicalDBPool.next 中继续追踪。
 	 * switch data source
 	 */
 	private void switchSourceIfNeed(String reason) {

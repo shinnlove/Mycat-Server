@@ -29,10 +29,12 @@ import io.mycat.manager.response.StopHeartbeat;
 import io.mycat.route.parser.ManagerParseStop;
 
 /**
+ * 从 ManagerQueryHandler.query 可以跟到这里的 handle 调用。
  * @author mycat
  */
 public final class StopHandler {
 
+    /** 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。 */
     public static void handle(String stmt, ManagerConnection c, int offset) {
         switch (ManagerParseStop.parse(stmt, offset)) {
         case ManagerParseStop.HEARTBEAT:

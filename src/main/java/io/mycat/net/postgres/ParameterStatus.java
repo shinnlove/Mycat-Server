@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 告知客户端一项会话参数及其当前值。此处用类型和字段说明记录报文格式。
  * <pre>
  * ParameterStatus (B) 
  * Byte1('S') Identifies the message as a run-time parameter status report. 

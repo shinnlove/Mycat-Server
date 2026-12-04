@@ -6,6 +6,7 @@ import java.util.List;
 import io.mycat.net.mysql.RowDataPacket;
 
 /**
+ * 从 RowDataSorter.setLimit 可以跟到这里的构造过程。
  * 最大堆排序，适用于顺序排序
  *
  * @author coderczp-2014-12-8
@@ -20,6 +21,7 @@ public class MaxHeap implements HeapItf {
 		this.data = new ArrayList<>();
 	}
 
+	/** 后续调用可在 MaxHeap.heapifyRecursive 中继续追踪。 */
 	@Override
 	public void buildHeap() {
 		int len = data.size();
@@ -28,6 +30,7 @@ public class MaxHeap implements HeapItf {
 		}
 	}
 
+    /** 后续调用可在 RowDataCmp.compare 中继续追踪。 */
     private void heapify(int i, int size) {
         int max = 0;
         int mid = size >> 1;// ==size/2
@@ -73,10 +76,12 @@ public class MaxHeap implements HeapItf {
     }
 
 
+    /** 计算结果由 {@code (i + 1) << 1} 确定。 */
     private int right(int i) {
 		return (i + 1) << 1;
 	}
 
+	/** 计算结果由 {@code ((i + 1) << 1) - 1} 确定。 */
 	private int left(int i) {
 		return ((i + 1) << 1) - 1;
 	}
@@ -88,6 +93,7 @@ public class MaxHeap implements HeapItf {
 		data.set(j, tmp);
 	}
 
+	/** 按 0 从 data 查找对应项，返回该集合所保存的值。 */
 	@Override
 	public RowDataPacket getRoot() {
 		return data.get(0);
@@ -104,6 +110,7 @@ public class MaxHeap implements HeapItf {
 		return data;
 	}
 
+	/** 在 data 上执行 add，操作参数为 {@code row}。 */
 	@Override
 	public void add(RowDataPacket row) {
 		data.add(row);
@@ -120,6 +127,7 @@ public class MaxHeap implements HeapItf {
 		return false;
 	}
 
+	/** 后续调用可在 MaxHeap.swap 中继续追踪。 */
 	@Override
 	public void heapSort(int size) {
 		final int total = data.size();

@@ -51,6 +51,7 @@ public class MigrateDumpRunner implements Runnable {
         this.sucessTask = sucessTask;
     }
 
+    /** 后续调用可在 DataMigratorUtil.paramsAssignment 中继续追踪。 */
     @Override
     public void run() {
         try {
@@ -116,6 +117,9 @@ public class MigrateDumpRunner implements Runnable {
 
     }
 
+    /**
+     * 完成上述计算后以 {@code rtn.replace("CREATE TABLE", "CREATE TABLE IF not EXISTS ")} 作为此路径的返回值。
+     */
     private String extractCreateSql(List<String> lines) {
         StringBuilder sb = new StringBuilder();
         boolean isAdd = false;
@@ -154,6 +158,7 @@ public class MigrateDumpRunner implements Runnable {
     }
 
 
+    /** 操作目标由 ZooKeeper 路径确定，需连同此处分配的子路径一起核对监听或读写对象。 */
     private void pushMsgToZK(String rootZkPath, String child, int status, String msg, String binlogFile, String pos) throws Exception {
         LOGGER.error(msg);
         String path = rootZkPath + "/" + child;
@@ -171,6 +176,7 @@ public class MigrateDumpRunner implements Runnable {
         }
     }
 
+    /** 后续调用可在 MigrateDumpRunner.pushMsgToZK 中继续追踪。 */
     private void loaddataToDn(File loaddataFile, String toDn, String table) throws SQLException, IOException {
         PhysicalDBNode dbNode = MycatServer.getInstance().getConfig().getDataNodes().get(toDn);
         PhysicalDBPool dbPool = dbNode.getDbPool();
@@ -193,6 +199,7 @@ public class MigrateDumpRunner implements Runnable {
         }
     }
 
+    /** 完成上述计算后以 {@code Joiner.on(" or ").join(whereList)} 作为此路径的返回值。 */
     private String makeWhere(MigrateTask task) {
         List<String> whereList = new ArrayList<>();
         List<Range> slotRanges = task.getSlots();

@@ -63,6 +63,7 @@ import java.util.concurrent.TimeUnit;
 public class SwitchCommitListener implements PathChildrenCacheListener {
     private static final Logger LOGGER = LoggerFactory.getLogger(SwitchCommitListener.class);
 
+    /** 按 {@code event.getType} 分派处理，分支包括 CHILD_ADDED。 */
     @Override
     public void childEvent(CuratorFramework curatorFramework,
                            PathChildrenCacheEvent event) throws Exception {
@@ -75,6 +76,7 @@ public class SwitchCommitListener implements PathChildrenCacheListener {
         }
     }
 
+    /** 操作目标由 ZooKeeper 路径确定，需连同此处分配的子路径一起核对监听或读写对象。 */
     private void checkCommit(PathChildrenCacheEvent event) {
         InterProcessMutex taskLock = null;
         try {
@@ -179,6 +181,7 @@ public class SwitchCommitListener implements PathChildrenCacheListener {
         }
     }
 
+    /** 从表规则取回启动时绑定的算法实例，计算的是表内节点位置。 */
     private void forceRuleDataToLocal(TaskNode taskNode) throws Exception {
         SchemaConfig schemaConfig = MycatServer.getInstance().getConfig().getSchemas().get(taskNode.getSchema());
         TableConfig tableConfig = schemaConfig.getTables().get(taskNode.getTable().toUpperCase());
@@ -270,6 +273,7 @@ public class SwitchCommitListener implements PathChildrenCacheListener {
     }
 
 
+    /** 后续调用可在 MigrateUtils.execulteSql 中继续追踪。 */
     private void clean(String taskID, List<MigrateTask> allTaskList) throws IOException, SQLException {
 
         //clean
@@ -279,6 +283,7 @@ public class SwitchCommitListener implements PathChildrenCacheListener {
         }
     }
 
+    /** 后续调用可在 MigrateUtils.makeCountSql 中继续追踪。 */
     private void check(String taskID, List<MigrateTask> allTaskList) throws SQLException, IOException {
         for (MigrateTask migrateTask : allTaskList) {
             String sql = MigrateUtils.makeCountSql(migrateTask);
@@ -311,6 +316,7 @@ public class SwitchCommitListener implements PathChildrenCacheListener {
     }
 
 
+    /** 切换提交阶段更新规则槽位映射，使迁移后的槽范围与对应目标节点一致。 */
     private CuratorTransactionFinal modifyRuleData(CuratorTransactionFinal transactionFinal, List<MigrateTask> allTaskList, TableConfig tableConfig, List<String> allNewDataNodes)
             throws Exception {
 
@@ -347,6 +353,7 @@ public class SwitchCommitListener implements PathChildrenCacheListener {
         return transactionFinal;
     }
 
+    /** 切换提交阶段更新规则槽位映射，使迁移后的槽范围与对应目标节点一致。 */
     private void modifyRuleData(Properties prop, MigrateTask task, List<String> allNewDataNodes) {
         int fromIndex = -1;
         int toIndex = -1;
@@ -368,6 +375,9 @@ public class SwitchCommitListener implements PathChildrenCacheListener {
         prop.setProperty(String.valueOf(toIndex), newTo);
     }
 
+    /**
+     * 完成上述计算后以 {@code MigrateUtils.convertRangeListToString(ramain)} 作为此路径的返回值。
+     */
     private String removeRangesRemain(String ori, List<Range> rangeList) {
         List<Range> ranges = MigrateUtils.convertRangeStringToList(ori);
         List<Range> ramain = MigrateUtils.removeAndGetRemain(ranges, rangeList);
@@ -375,6 +385,7 @@ public class SwitchCommitListener implements PathChildrenCacheListener {
     }
 
 
+    /** 将切换后需要生效的规则信息写回 ZooKeeper 的规则配置路径，使其他实例可以接到变更。 */
     private static CuratorTransactionFinal modifyZkRules(CuratorTransactionFinal transactionFinal, String ruleName, List<String> newDataNodes)
             throws Exception {
         CuratorFramework client = ZKUtils.getConnection();
@@ -403,6 +414,7 @@ public class SwitchCommitListener implements PathChildrenCacheListener {
         return transactionFinal;
     }
 
+    /** 在切换阶段更新与迁移表有关的规则配置，将新的节点布局传播给后续配置同步。 */
     private static CuratorTransactionFinal modifyTableConfigRules(CuratorTransactionFinal transactionFinal, String schemal, String table, List<String> newDataNodes)
             throws Exception {
         CuratorFramework client = ZKUtils.getConnection();

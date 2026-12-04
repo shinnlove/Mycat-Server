@@ -27,6 +27,7 @@ import io.mycat.backend.datasource.PhysicalDatasource;
 
 import java.util.ArrayList;
 
+/** 物理池的候选源选择接口。输入是已筛出的可用实例，输出是本次借连接的目标。 */
 public interface LoadBalance {
 
     PhysicalDatasource doSelect(String hostName, ArrayList<PhysicalDatasource> okSources);

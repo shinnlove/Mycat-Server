@@ -43,6 +43,7 @@ import io.mycat.util.NameableExecutor;
 import io.mycat.util.TimeUtil;
 
 /**
+ * 维护所辖前后端连接、缓冲池及命令计数，定时检查连接生命周期。
  * @author mycat
  */
 public final class NIOProcessor {
@@ -65,6 +66,7 @@ public final class NIOProcessor {
 	//前端已连接数
 	private AtomicInteger frontendsLength = new AtomicInteger(0);
 
+	/** 构造时保留 name、bufferPool、executor，这些值随同一实例传给后续操作。 */
 	public NIOProcessor(String name, BufferPool bufferPool,
 			NameableExecutor executor) throws IOException {
 		this.name = name;
@@ -75,14 +77,17 @@ public final class NIOProcessor {
 		this.commands = new CommandCount();
 	}
 
+	/** 在 ShowProcessor.getRow 中读取 name，可从该调用定位这一状态的使用时机。 */
 	public String getName() {
 		return name;
 	}
 
+	/** 在 NIOSocketWR.asynRead 中读取 bufferPool，可从该调用定位这一状态的使用时机。 */
 	public BufferPool getBufferPool() {
 		return bufferPool;
 	}
 
+	/** 在 ShowProcessor.getRow 中可查到这里的实参和返回后的处理。 */
 	public int getWriteQueueSize() {
 		int total = 0;
 		for (FrontendConnection fron : frontends.values()) {
@@ -97,14 +102,17 @@ public final class NIOProcessor {
 
 	}
 
+	/** 在 ServerConnection.cancel 中读取 executor，可从该调用定位这一状态的使用时机。 */
 	public NameableExecutor getExecutor() {
 		return this.executor;
 	}
 
+	/** 在 FrontendConnection.rawHandle 中读取 commands，可从该调用定位这一状态的使用时机。 */
 	public CommandCount getCommands() {
 		return this.commands;
 	}
 
+	/** 在 ShowProcessor.getRow 中读取 netInBytes，可从该调用定位这一状态的使用时机。 */
 	public long getNetInBytes() {
 		return this.netInBytes;
 	}
@@ -113,6 +121,7 @@ public final class NIOProcessor {
 		this.netInBytes += bytes;
 	}
 
+	/** 在 ShowProcessor.getRow 中读取 netOutBytes，可从该调用定位这一状态的使用时机。 */
 	public long getNetOutBytes() {
 		return this.netOutBytes;
 	}
@@ -126,6 +135,7 @@ public final class NIOProcessor {
 		this.frontendsLength.incrementAndGet();
 	}
 
+	/** 在 KillHandler.handle 中读取 frontends，可从该调用定位这一状态的使用时机。 */
 	public ConcurrentMap<Long, FrontendConnection> getFrontends() {
 		return this.frontends;
 	}
@@ -138,6 +148,7 @@ public final class NIOProcessor {
 		this.backends.put(c.getId(), c);
 	}
 
+	/** 在 ReloadConfig.reload_all 中读取 backends，可从该调用定位这一状态的使用时机。 */
 	public ConcurrentMap<Long, BackendConnection> getBackends() {
 		return this.backends;
 	}
@@ -196,6 +207,7 @@ public final class NIOProcessor {
     }
 
 	// 后端连接检查
+	/** 后续调用可在 NIOProcessor.checkConSendQueue 中继续追踪。 */
 	private void backendCheck() {
 		long sqlTimeout = MycatServer.getInstance().getConfig().getSystem().getSqlExecuteTimeout() * 1000L;
 		Iterator<Entry<Long, BackendConnection>> it = backends.entrySet().iterator();
@@ -227,6 +239,7 @@ public final class NIOProcessor {
 		}
 	}
 
+	/** 调用现场见 AbstractConnection.close，可从那里追踪本次操作所处的流程。 */
 	public void removeConnection(AbstractConnection con) {
 		if (con instanceof BackendConnection) {
 			this.backends.remove(con.getId());

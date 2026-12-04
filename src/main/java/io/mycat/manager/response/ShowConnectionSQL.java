@@ -41,6 +41,8 @@ import io.mycat.util.StringUtil;
 import io.mycat.util.TimeUtil;
 
 /**
+ * 管理端口查询响应的列布局由本类定义。
+ * 返回字段包括 ID、HOST、USER、SCHEMA、START_TIME 等，行数据按相同次序编码。
  * @author mycat
  */
 public final class ShowConnectionSQL {
@@ -78,6 +80,7 @@ public final class ShowConnectionSQL {
         eof.packetId = ++packetId;
     }
 
+    /** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
     public static void execute(ManagerConnection c) {
         ByteBuffer buffer = c.allocate();
 
@@ -119,6 +122,7 @@ public final class ShowConnectionSQL {
         c.write(buffer);
     }
 
+    /** 按结果头中 ID、HOST、USER 等字段的原有顺序组装行值。字段定义与行值需要按位置对应。 */
     private static RowDataPacket getRow(FrontendConnection c, String charset) {
     	String executeSql = c.getExecuteSql();
         RowDataPacket row = new RowDataPacket(FIELD_COUNT);

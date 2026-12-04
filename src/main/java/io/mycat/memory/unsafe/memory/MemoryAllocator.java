@@ -17,6 +17,7 @@
 
 package io.mycat.memory.unsafe.memory;
 
+/** 从 DataNodeMemoryManager.allocatePage 可以跟到这里的 allocate 调用。 */
 public interface MemoryAllocator {
 
   /**

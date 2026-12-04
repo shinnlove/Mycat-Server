@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 
+// 把 PostgreSQL 的列描述、数据行等消息转换为 MySQL 前端可读的字段与行包。
 /*********
  * 数据包适配
  * @author Coollf

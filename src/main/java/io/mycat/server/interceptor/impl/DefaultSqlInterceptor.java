@@ -4,6 +4,7 @@ import io.mycat.MycatServer;
 import io.mycat.config.model.SystemConfig;
 import io.mycat.server.interceptor.SQLInterceptor;
 
+/** 从 StatSqlInterceptor.interceptSQL 可以跟到这里的 processEscape 调用。 */
 public class DefaultSqlInterceptor implements SQLInterceptor {
 	private static final char ESCAPE_CHAR = '\\';
 
@@ -41,6 +42,7 @@ public class DefaultSqlInterceptor implements SQLInterceptor {
 	}
 
 	/**
+	 * 后续调用可在 DefaultSqlInterceptor.processEscape 中继续追踪。
 	 * escape mysql escape letter sql type ServerParse.UPDATE,ServerParse.INSERT
 	 * etc
 	 */

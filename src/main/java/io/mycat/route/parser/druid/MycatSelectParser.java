@@ -7,6 +7,7 @@ import com.alibaba.druid.sql.parser.SQLExprParser;
 import com.alibaba.druid.sql.parser.Token;
 
 /**
+ * 从 MycatStatementParser.parseSelect 可以跟到这里的构造过程。
  * Created by nange on 2015/3/13.
  */
 public class MycatSelectParser extends MySqlSelectParser
@@ -28,6 +29,7 @@ public class MycatSelectParser extends MySqlSelectParser
 //    return super.query();
 //}
 
+    /** 识别 SELECT 中的 TOP 限制并读取对应表达式，保存为语法树中的分页信息。 */
     public void parseTop()
     {
         if (lexer.token() == Token.TOP)

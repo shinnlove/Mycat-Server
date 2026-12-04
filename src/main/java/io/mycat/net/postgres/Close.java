@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 请求关闭指定语句或 portal。此处用类型和字段说明记录报文格式。
  * <pre>
  * Close (F) 
  * Byte1('C') Identifies the message as a Close command. 

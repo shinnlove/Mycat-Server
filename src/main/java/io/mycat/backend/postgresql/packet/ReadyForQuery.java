@@ -19,6 +19,7 @@ import java.nio.ByteBuffer;
 // Byte1
 // 当前后端事务状态指示器。可能的值是空闲状况下的 'I'（不在事务块里）；在事务块里是 'T'； 或者在一个失败的事务块里是
 // 'E'（在事务块结束之前，任何查询都将被拒绝）。
+/** 后端就绪，并携带当前事务状态。 */
 public class ReadyForQuery extends PostgreSQLPacket {
 
 	/*****
@@ -36,11 +37,15 @@ public class ReadyForQuery extends PostgreSQLPacket {
 		return length;
 	}
 
+	/** 报文类型标记为 {@code PacketMarker.B_ReadyForQuery.getValue()}，用于协议流中识别这一消息。 */
 	@Override
 	public char getMarker() {
 		return PacketMarker.B_ReadyForQuery.getValue();
 	}
 
+	/**
+	 * {@code buffer.get(offset) != PacketMarker.B_ReadyForQuery.getValue()} 成立时抛出 IllegalArgumentException，调用方从异常路径取得结果。
+	 */
 	public static ReadyForQuery parse(ByteBuffer buffer, int offset) {
 		if (buffer.get(offset) != PacketMarker.B_ReadyForQuery.getValue()) {
 			throw new IllegalArgumentException("this packet not is ReadyForQuery");
@@ -83,6 +88,7 @@ public class ReadyForQuery extends PostgreSQLPacket {
 			this.vlaue = value;
 		}
 
+		/** {@code v == NOT_IN.getVlaue()} 成立时直接返回 {@code NOT_IN}，其余输入继续走后面的分支。 */
 		public static TransactionState valueOf(char v) {
 			if (v == NOT_IN.getVlaue()) {
 				return NOT_IN;
@@ -98,6 +104,7 @@ public class ReadyForQuery extends PostgreSQLPacket {
 	}
 
 	/**
+	 * 在 PostgreSQLBackendConnectionHandler.doProcessReadyForQuery 中读取 state，可从该调用定位这一状态的使用时机。
 	 * @return the state
 	 */
 	public TransactionState getState() {

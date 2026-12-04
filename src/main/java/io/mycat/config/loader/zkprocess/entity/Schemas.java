@@ -11,6 +11,10 @@ import io.mycat.config.loader.zkprocess.entity.schema.datahost.DataHost;
 import io.mycat.config.loader.zkprocess.entity.schema.datanode.DataNode;
 import io.mycat.config.loader.zkprocess.entity.schema.schema.Schema;
 
+/**
+ * ZooKeeper 配置同步使用的 Schemas 模型。
+ * XML 绑定涉及 schema、dataNode、dataHost，序列化与还原时沿用这些字段。
+ */
 @XmlAccessorType(XmlAccessType.FIELD)
 @XmlRootElement(namespace = "http://io.mycat/", name = "schema")
 public class Schemas {
@@ -39,10 +43,12 @@ public class Schemas {
         return schema;
     }
 
+    /** SchemaszkToxmlLoader.zktoSchemasBean 会在此写入 schema，随后按当前对象的生命周期保存。 */
     public void setSchema(List<Schema> schema) {
         this.schema = schema;
     }
 
+    /** 读取逻辑节点名或当前配置指定的节点集合。 */
     public List<DataNode> getDataNode() {
         if (this.dataNode == null) {
             dataNode = new ArrayList<>();
@@ -50,10 +56,12 @@ public class Schemas {
         return dataNode;
     }
 
+    /** 更新逻辑节点名或当前配置指定的节点集合。 */
     public void setDataNode(List<DataNode> dataNode) {
         this.dataNode = dataNode;
     }
 
+    /** 读取dataNode 引用的物理主机组。 */
     public List<DataHost> getDataHost() {
         if (this.dataHost == null) {
             dataHost = new ArrayList<>();
@@ -61,10 +69,12 @@ public class Schemas {
         return dataHost;
     }
 
+    /** 更新dataNode 引用的物理主机组。 */
     public void setDataHost(List<DataHost> dataHost) {
         this.dataHost = dataHost;
     }
 
+    /** 把当前 Schemas 的状态整理为日志文本，输出中的字段顺序由本方法的追加顺序决定。 */
     @Override
     public String toString() {
         StringBuilder builder = new StringBuilder();

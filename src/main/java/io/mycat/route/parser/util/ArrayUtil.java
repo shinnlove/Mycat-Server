@@ -27,6 +27,9 @@ package io.mycat.route.parser.util;
  * @author mycat
  */
 public class ArrayUtil {
+    /**
+     * 对象相等性检查中，{@code str1 == null} 成立时直接返回 {@code str2 == null}，其余输入继续走后面的分支。
+     */
     public static boolean equals(String str1, String str2) {
         if (str1 == null) {
             return str2 == null;
@@ -34,6 +37,7 @@ public class ArrayUtil {
         return str1.equals(str2);
     }
 
+    /** {@code list == null} 成立时直接返回 {@code false}，其余输入继续走后面的分支。 */
     public static boolean contains(String[] list, String str) {
         if (list == null) {
             return false;

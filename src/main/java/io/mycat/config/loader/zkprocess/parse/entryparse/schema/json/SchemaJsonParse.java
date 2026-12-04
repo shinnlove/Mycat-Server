@@ -10,6 +10,7 @@ import io.mycat.config.loader.zkprocess.parse.JsonProcessBase;
 import io.mycat.config.loader.zkprocess.parse.ParseJsonServiceInf;
 
 /**
+ * 在配置同步时按 JSON 表示读写 List<Schema，网络上的配置内容需要经这一层还原成 Java 对象。
  * 进行schema部分的转换
 * 源文件名：SchemaJsonParse.java
 * 文件版本：1.0.0
@@ -22,11 +23,16 @@ import io.mycat.config.loader.zkprocess.parse.ParseJsonServiceInf;
 */
 public class SchemaJsonParse extends JsonProcessBase implements ParseJsonServiceInf<List<Schema>> {
 
+    /** 后续调用可在 JsonProcessBase.toJsonFromBean 中继续追踪。 */
     @Override
     public String parseBeanToJson(List<Schema> t) {
         return this.toJsonFromBean(t);
     }
 
+    /**
+     * 完成上述计算后以 {@code this.toBeanformJson(json, parseType)} 作为此路径的返回值。
+     * 调用方见 SwitchCommitListener.forceTableToLocal。
+     */
     @Override
     public List<Schema> parseJsonToBean(String json) {
         // 转换为集合的bean

@@ -16,6 +16,7 @@ package io.mycat.backend.postgresql.utils;
 
 import java.security.MessageDigest;
 
+/** 从 PasswordMessage 的构造器 可以跟到这里的 encode 调用。 */
 public class MD5Digest
 {
     private MD5Digest()
@@ -32,6 +33,7 @@ public class MD5Digest
      *
      * @return A 35-byte array, comprising the string "md5" and an MD5 digest.
      */
+    /** 后续调用可在 MD5Digest.bytesToHex 中继续追踪。 */
     public static byte[] encode(byte user[], byte password[], byte salt[])
     {
         MessageDigest md;

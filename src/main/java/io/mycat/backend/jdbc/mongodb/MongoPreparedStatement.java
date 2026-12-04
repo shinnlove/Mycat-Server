@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 /**  
+ * 为 MongoDB 提供 JDBC PreparedStatement 的接口表面，具体方法实现决定可接受的参数与调用。
  * 功能详细描述
  * @author sohudo[http://blog.csdn.net/wind520]
  * @create 2014年12月19日 下午6:50:23 
@@ -34,6 +35,7 @@ public class MongoPreparedStatement extends MongoStatement implements
 	final MongoSQLParser _mongosql;
 	List _params = new ArrayList();
 
+	/** 在 MongoConnection.prepareStatement 中可查到这里的实参和返回后的处理。 */
 	public MongoPreparedStatement(MongoConnection conn, int type,
 			int concurrency, int holdability, String sql)
 			throws MongoSQLException {
@@ -48,6 +50,7 @@ public class MongoPreparedStatement extends MongoStatement implements
 		return null;
 	}
 
+	/** 完成上述计算后以 {@code this._mongosql.executeUpdate()} 作为此路径的返回值。 */
 	@Override
 	public int executeUpdate() throws SQLException {
 		
@@ -68,48 +71,56 @@ public class MongoPreparedStatement extends MongoStatement implements
 
 	}
 
+	/** 把 parameterIndex 指定位置的 Boolean 参数交给 setValue，在真正执行前完成占位值绑定。 */
 	@Override
 	public void setBoolean(int parameterIndex, boolean x) throws SQLException {
 		
 		setValue(parameterIndex, Boolean.valueOf(x));
 	}
 
+	/** 把 parameterIndex 指定位置的 Byte 参数交给 setValue，在真正执行前完成占位值绑定。 */
 	@Override
 	public void setByte(int parameterIndex, byte x) throws SQLException {
 		
 		setValue(parameterIndex, Byte.valueOf(x));
 	}
 
+	/** 把 parameterIndex 指定位置的 Short 参数交给 setValue，在真正执行前完成占位值绑定。 */
 	@Override
 	public void setShort(int parameterIndex, short x) throws SQLException {
 		
 		setValue(parameterIndex, Short.valueOf(x));
 	}
 
+	/** 把 parameterIndex 指定位置的 Int 参数交给 setValue，在真正执行前完成占位值绑定。 */
 	@Override
 	public void setInt(int parameterIndex, int x) throws SQLException {
 		
 		setValue(parameterIndex, Integer.valueOf(x));
 	}
 
+	/** 把 parameterIndex 指定位置的 Long 参数交给 setValue，在真正执行前完成占位值绑定。 */
 	@Override
 	public void setLong(int parameterIndex, long x) throws SQLException {
 		
 		setValue(parameterIndex, Long.valueOf(x));
 	}
 
+	/** 把 parameterIndex 指定位置的 Float 参数交给 setValue，在真正执行前完成占位值绑定。 */
 	@Override
 	public void setFloat(int parameterIndex, float x) throws SQLException {
 		
 		setValue(parameterIndex, Float.valueOf(x));
 	}
 
+	/** 把 parameterIndex 指定位置的 Double 参数交给 setValue，在真正执行前完成占位值绑定。 */
 	@Override
 	public void setDouble(int parameterIndex, double x) throws SQLException {
 		
 		setValue(parameterIndex, Double.valueOf(x));
 	}
 
+	/** 把 parameterIndex 指定位置的 BigDecimal 参数交给 setValue，在真正执行前完成占位值绑定。 */
 	@Override
 	public void setBigDecimal(int parameterIndex, BigDecimal x)
 			throws SQLException {
@@ -117,30 +128,35 @@ public class MongoPreparedStatement extends MongoStatement implements
 		setValue(parameterIndex, x);
 	}
 
+	/** 把 parameterIndex 指定位置的 String 参数交给 setValue，在真正执行前完成占位值绑定。 */
 	@Override
 	public void setString(int parameterIndex, String x) throws SQLException {
 		
 		setValue(parameterIndex, x);
 	}
 
+	/** 把 parameterIndex 指定位置的 Bytes 参数交给 setValue，在真正执行前完成占位值绑定。 */
 	@Override
 	public void setBytes(int parameterIndex, byte[] x) throws SQLException {
 		
 		setValue(parameterIndex, x);
 	}
 
+	/** 把 parameterIndex 指定位置的 Date 参数交给 setValue，在真正执行前完成占位值绑定。 */
 	@Override
 	public void setDate(int parameterIndex, Date x) throws SQLException {
 		
 		setValue(parameterIndex, x);
 	}
 
+	/** 把 parameterIndex 指定位置的 Time 参数交给 setValue，在真正执行前完成占位值绑定。 */
 	@Override
 	public void setTime(int parameterIndex, Time x) throws SQLException {
 		
 		setValue(parameterIndex, x);
 	}
 
+	/** 把 parameterIndex 指定位置的 Timestamp 参数交给 setValue，在真正执行前完成占位值绑定。 */
 	@Override
 	public void setTimestamp(int parameterIndex, Timestamp x)
 			throws SQLException {
@@ -182,6 +198,7 @@ public class MongoPreparedStatement extends MongoStatement implements
 
 	}
 
+	/** 把 parameterIndex 指定位置的 Object 参数交给 setValue，在真正执行前完成占位值绑定。 */
 	@Override
 	public void setObject(int parameterIndex, Object x) throws SQLException {
 		

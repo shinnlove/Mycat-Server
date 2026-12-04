@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.FutureTask;
 
+/** 从 RouteService.route 可以跟到这里的 getHintHandler 调用。 */
 public class HintHandlerFactory {
 	
 	private static volatile boolean isInit = false;

@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 携带后端通知信息。此处用类型和字段说明记录报文格式。
  * <pre>
  * NoticeResponse (B) 
  * Byte1('N') Identifies the message as a notice. 

@@ -4,6 +4,7 @@ import java.nio.ByteBuffer;
 
 import io.mycat.backend.postgresql.utils.PIOUtils;
 
+/** 后端返回认证类型以及后续认证需要的数据。 */
 public class AuthenticationPacket extends PostgreSQLPacket {
 	public static enum AuthType {
 		Ok(0), KerberosV5(2), CleartextPassword(3), CryptPassword(4), MD5Password(5), SCMCredential(6);
@@ -18,6 +19,7 @@ public class AuthenticationPacket extends PostgreSQLPacket {
 			return value;
 		}
 
+		/** {@code v == Ok.value} 成立时直接返回 {@code Ok}，其余输入继续走后面的分支。 */
 		public static AuthType valueOf(int v) {
 			if (v == Ok.value) {
 				return Ok;
@@ -56,6 +58,9 @@ public class AuthenticationPacket extends PostgreSQLPacket {
 
 	private AuthType authType;
 
+	/**
+	 * 在 PostgreSQLBackendConnectionHandler.doConnecting 中读取 authType，可从该调用定位这一状态的使用时机。
+	 */
 	public AuthType getAuthType() {
 		return authType;
 	}
@@ -65,11 +70,15 @@ public class AuthenticationPacket extends PostgreSQLPacket {
 		return length;
 	}
 
+	/** 报文类型标记为 {@code marker}，用于协议流中识别这一消息。 */
 	@Override
 	public char getMarker() {
 		return marker;
 	}
 
+	/**
+	 * 在 PostgreSQLBackendConnectionHandler.doConnecting 中读取 salt，可从该调用定位这一状态的使用时机。
+	 */
 	public byte[] getSalt() {
 		return salt;
 	}
@@ -78,6 +87,9 @@ public class AuthenticationPacket extends PostgreSQLPacket {
 		this.salt = salt;
 	}
 
+	/**
+	 * {@code buffer.get(offset) != PacketMarker.B_Auth.getValue()} 成立时抛出 IllegalArgumentException，调用方从异常路径取得结果。
+	 */
 	public static AuthenticationPacket parse(ByteBuffer buffer, int offset){
 		if (buffer.get(offset) != PacketMarker.B_Auth.getValue()) {
 			throw new IllegalArgumentException("this packetData not is AuthenticationPacket");

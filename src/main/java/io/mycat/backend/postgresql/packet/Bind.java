@@ -43,6 +43,7 @@ package io.mycat.backend.postgresql.packet;
 //		结果字段格式代码。目前每个必须是零（文本）或者一（二进制）。
 
 
+/** 将参数值及其格式绑定到指定预编译语句，生成可执行的 portal。 */
 public class Bind extends PostgreSQLPacket {
 
 	public static class DataParameter {
@@ -115,6 +116,7 @@ public class Bind extends PostgreSQLPacket {
 		return length;
 	}
 
+	/** 报文类型标记为 {@code marker}，用于协议流中识别这一消息。 */
 	@Override
 	public char getMarker() {
 		return marker;

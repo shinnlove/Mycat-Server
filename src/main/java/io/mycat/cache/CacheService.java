@@ -31,6 +31,7 @@ import java.util.Properties;
 import org.slf4j.Logger; import org.slf4j.LoggerFactory;
 
 /**
+ * 按缓存配置创建并注册各缓存池。SQL 路由计划与主键到节点的映射使用不同的键和值。
  * cache service for other component default using memory cache encache
  * 
  * @author wuzhih
@@ -42,6 +43,7 @@ public class CacheService {
 	private final Map<String, CachePoolFactory> poolFactorys = new HashMap<String, CachePoolFactory>();
 	private final Map<String, CachePool> allPools = new HashMap<String, CachePool>();
 
+	/** 后续调用可在 CacheService.init 中继续追踪。 */
 	public CacheService() {
 
 		// load cache pool defined
@@ -56,11 +58,13 @@ public class CacheService {
 		}
 
 	}
+	/** 在 DruidUpdateParser.statementParse 中读取 allPools，可从该调用定位这一状态的使用时机。 */
 	public Map<String, CachePool> getAllCachePools()
 	{
 		return this.allPools;
 	}
 
+	/** 配置或映射文件经类加载器资源路径寻找，排查缺文件时应核对运行时 classpath。 */
 	private void init() throws Exception {
 		Properties props = new Properties();
 		props.load(CacheService.class
@@ -119,6 +123,7 @@ public class CacheService {
 		}
 	}
 
+	/** 后续调用可在 CacheService.checkExists 中继续追踪。 */
 	private void createLayeredPool(String cacheName, String type, int size,
 			int expireSeconds) {
 		checkExists(cacheName);
@@ -156,6 +161,7 @@ public class CacheService {
 
 	}
 
+	/** {@code facty == null} 成立时抛出 RuntimeException，调用方从异常路径取得结果。 */
 	private CachePoolFactory getCacheFact(String type) {
 		CachePoolFactory facty = this.poolFactorys.get(type);
 		if (facty == null) {
@@ -166,6 +172,7 @@ public class CacheService {
 	}
 
 	/**
+	 * {@code pool == null} 成立时抛出 IllegalArgumentException，调用方从异常路径取得结果。
 	 * get cache pool by name ,caller should cache result
 	 * 
 	 * @param poolName

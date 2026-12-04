@@ -7,6 +7,7 @@ import java.util.Map;
 
 
 
+/** 为 PostgreSQL 后端改写需要适配的 MySQL 语句或元数据查询。 */
 public class PgSqlApaterUtils {
 	/**
 	 * 查询表结构
@@ -25,6 +26,10 @@ public class PgSqlApaterUtils {
 
 
 
+	/**
+	 * {@code _mapperSql!=null} 成立时直接返回 {@code _mapperSql}，其余输入继续走后面的分支。
+	 * 调用处见 PostgreSQLBackendConnection.execute。
+	 */
 	public static String apater(String sql){
 		sql =  sql.replaceAll("`","\"");
 		final String SQL = sql.toUpperCase().replaceAll("`","\"");

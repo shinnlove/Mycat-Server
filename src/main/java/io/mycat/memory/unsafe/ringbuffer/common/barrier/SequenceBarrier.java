@@ -4,6 +4,7 @@ import io.mycat.memory.unsafe.ringbuffer.exception.AlertException;
 import io.mycat.memory.unsafe.ringbuffer.exception.TimeoutException;
 
 /**
+ * 从 BlockingWaitStrategy.waitFor 可以跟到这里的 checkAlert 调用。
  * @author lmax.Disruptor
  * @version 3.3.5
  * @date 2016/7/24

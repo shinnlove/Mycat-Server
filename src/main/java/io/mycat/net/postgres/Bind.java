@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 将参数值及其格式绑定到指定预编译语句，生成可执行的 portal。此处用类型和字段说明记录报文格式。
  * <pre>
  * Bind (F) 
  * Byte1('B') Identifies the message as a Bind command. 

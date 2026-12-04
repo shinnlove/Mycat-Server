@@ -30,6 +30,7 @@
 		</rule>
 	</tableRule>
 
+	<!-- schema.xml 中 customer.rule 引用本条配置，columns 指定匹配谓词的分片列，algorithm 引用下面的函数名。 -->
 	<tableRule name="sharding-by-intfile">
 		<rule>
 			<columns>sharding_id</columns>
@@ -101,6 +102,7 @@
 			  class="io.mycat.route.function.PartitionByCRC32PreSlot">
 		<property name="count">2</property><!-- 要分片的数据库节点数量，必须指定，否则没法分片 -->
 	</function>
+	<!-- XMLRuleLoader 反射实例化 PartitionByFileMap，并注入 mapFile。示例中 10000=0、10010=1，右侧数值是表节点列表的下标。 -->
 	<function name="hash-int"
 			  class="io.mycat.route.function.PartitionByFileMap">
 		<property name="mapFile">partition-hash-int.txt</property>

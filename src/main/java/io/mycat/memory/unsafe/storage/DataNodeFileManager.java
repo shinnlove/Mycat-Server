@@ -32,6 +32,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 
 /**
+ * 从 UnsafeSorterSpillWriter 的构造器 可以跟到这里的 createTempLocalBlock 调用。
  * Creates and maintains the logical mapping between logical blocks and physical on-disk
  * locations. One block is mapped to one file with a name given by its BlockId.
  *
@@ -57,6 +58,7 @@ public class DataNodeFileManager {
   private ConcurrentHashMap<Integer,ArrayList<File>> subDirs;
 
 
+  /** 构造时保留 conf、deleteFilesOnStop，这些值随同一实例传给后续操作。 */
   public DataNodeFileManager(MycatPropertyConf conf , boolean deleteFilesOnStop) throws IOException {
 
     this.conf = conf;
@@ -84,6 +86,7 @@ public class DataNodeFileManager {
 
   }
 
+  // 在 UnsafeSorterSpillWriter 的构造器 中可查到这里的实参和返回后的处理。
   /** Produces a unique block id and File suitable for storing local intermediate results. */
   public TempDataNodeId createTempLocalBlock() throws IOException {
 
@@ -100,6 +103,9 @@ public class DataNodeFileManager {
   /** Looks up a file by hashing it into one of our local subdirectories. */
   // This method should be kept in sync with
   // org.apache.spark.network.shuffle.ExternalShuffleBlockResolver#getFile().
+  /**
+   * 完成上述计算后以 {@code new File(subDirs.get(dirId).get(subDirId),filename)} 作为此路径的返回值。
+   */
   public File getFile(String filename) throws IOException {
     // Figure out which local directory it hashes to, and which subdirectory in that
     int hash = JavaUtils.nonNegativeHash(filename);
@@ -129,6 +135,7 @@ public class DataNodeFileManager {
     return getFile(connid.name);
   }
 
+  // 后续调用可在 JavaUtils.createDirectory 中继续追踪。
   /**TODO config root
    * Create local directories for storing block data. These directories are
    * located inside configured local directories and won't
@@ -157,6 +164,7 @@ public class DataNodeFileManager {
     doStop();
   }
 
+  /** 后续调用可在 JavaUtils.deleteRecursively 中继续追踪。 */
   private void doStop() {
     if (deleteFilesOnStop) {
       File localDir;

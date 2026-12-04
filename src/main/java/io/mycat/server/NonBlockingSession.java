@@ -60,6 +60,7 @@ import io.mycat.server.parser.ServerParse;
 import io.mycat.server.sqlcmd.SQLCmdConstant;
 
 /**
+ * 连接级执行上下文。target 将逻辑路由节点与本会话借到的后端连接关联起来，一条新 SQL 可以沿用现有事务连接。
  * @author mycat
  * @author mycat
  */
@@ -92,6 +93,7 @@ public class NonBlockingSession implements Session {
         commitHandler = new CommitNodeHandler(this);
     }
 
+    /** 在 SingleNodeHandler.execute 中读取 source，可从该调用定位这一状态的使用时机。 */
     @Override
     public ServerConnection getSource() {
         return source;
@@ -106,10 +108,12 @@ public class NonBlockingSession implements Session {
         return target.keySet();
     }
 
+    /** 按 key 从 target 查找对应项，返回该集合所保存的值。 */
     public BackendConnection getTarget(RouteResultsetNode key) {
         return target.get(key);
     }
 
+    /** 在 ServerConnection.checkQueueFlow 中读取 target，可从该调用定位这一状态的使用时机。 */
     public Map<RouteResultsetNode, BackendConnection> getTargetMap() {
         return this.target;
     }
@@ -118,6 +122,7 @@ public class NonBlockingSession implements Session {
         return target.remove(key);
     }
 
+    /** 先检查目标节点数组，再按一个或多个节点建立不同的响应处理器。跨节点写及已有多个绑定连接还要经过分布式事务策略检查。 */
     @Override
     public void execute(RouteResultset rrs, int type) {
         this.rrs = rrs;
@@ -137,8 +142,10 @@ public class NonBlockingSession implements Session {
             return;
         }
         boolean autocommit = source.isAutocommit();
+        // 这个数反映当前会话已经绑定的后端连接。本轮只命中一片时也可能涉及之前的跨片事务。
         final int initCount = target.size();
         if (nodes.length == 1) {
+            // 一个逻辑节点只需要一个结果处理器。绑定现有连接的检查仍在 handler 内执行。
             singleNodeHandler = new SingleNodeHandler(rrs, this);
             if (this.isPrepared()) {
                 singleNodeHandler.setPrepared(true);
@@ -158,6 +165,7 @@ public class NonBlockingSession implements Session {
 
         } else {
 
+            // 候选超过一处，字段头和最终 EOF 都要协调，不能把各库的完整结果原样串接。
             multiNodeHandler = new MultiNodeQueryHandler(type, rrs, autocommit, this);
             if (this.isPrepared()) {
                 multiNodeHandler.setPrepared(true);
@@ -180,6 +188,7 @@ public class NonBlockingSession implements Session {
         }
     }
 
+    /** 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。 */
     private void checkDistriTransaxAndExecute(RouteResultset rrs, int type,boolean autocommit) throws Exception {
         switch(MycatServer.getInstance().getConfig().getSystem().getHandleDistributedTransactions()) {
             case 1:
@@ -227,6 +236,7 @@ public class NonBlockingSession implements Session {
         }
     }
 
+    /** 先在连接缓冲中组织各响应片段，再提交给网络写出路径。 对应调用见 ServerConnection.commit。 */
     public void commit() {
         final int initCount = target.size();
         if (initCount <= 0) {
@@ -268,6 +278,7 @@ public class NonBlockingSession implements Session {
         return true;
     }
 
+    /** 先在连接缓冲中组织各响应片段，再提交给网络写出路径。 对应调用见 ServerConnection.rollback。 */
     public void rollback() {
         final int initCount = target.size();
         if (initCount <= 0) {
@@ -335,6 +346,7 @@ public class NonBlockingSession implements Session {
     }
 
     /**
+     * 后续调用可在 NonBlockingSession.clearHandlesResources 中继续追踪。
      * {@link ServerConnection#isClosed()} must be true before invoking this
      */
     public void terminate() {
@@ -353,6 +365,7 @@ public class NonBlockingSession implements Session {
         clearHandlesResources();
     }
 
+    /** 调用现场见 MultiNodeQueryHandler.processFinishWork，可从那里追踪本次操作所处的流程。 */
     public void closeConnection(BackendConnection con, String reason) {
         Iterator<Entry<RouteResultsetNode, BackendConnection>> itor = target.entrySet().iterator();
         while (itor.hasNext()) {
@@ -369,6 +382,7 @@ public class NonBlockingSession implements Session {
 
     }
 
+    /** 在允许释放的会话状态下才归还连接。事务、锁表等条件会影响后续 SQL 是否继续持有同一后端。 */
     public void releaseConnectionIfSafe(BackendConnection conn, boolean debug,
                                         boolean needRollback) {
         RouteResultsetNode node = (RouteResultsetNode) conn.getAttachment();
@@ -397,6 +411,7 @@ public class NonBlockingSession implements Session {
         }
     }
 
+    /** 在后端连接上登记接收者，后续的字段、数据或错误由登记的处理器接收。 */
     public void releaseConnection(RouteResultsetNode rrn, boolean debug,
                                   final boolean needRollback) {
 
@@ -430,6 +445,7 @@ public class NonBlockingSession implements Session {
         }
     }
 
+    /** 后续调用可在 NonBlockingSession.releaseConnection 中继续追踪。 */
     public void releaseConnections(final boolean needRollback) {
         boolean debug = LOGGER.isDebugEnabled();
 
@@ -438,6 +454,7 @@ public class NonBlockingSession implements Session {
         }
     }
 
+    /** 调用现场见 UnLockTablesHandler.okResponse，可从那里追踪本次操作所处的流程。 */
     public void releaseConnection(BackendConnection con) {
         Iterator<Entry<RouteResultsetNode, BackendConnection>> itor = target
                 .entrySet().iterator();
@@ -456,6 +473,8 @@ public class NonBlockingSession implements Session {
     }
 
     /**
+     * 完成上述计算后以 {@code target.put(key, conn)} 作为此路径的返回值。
+     * 调用方见 SingleNodeHandler.connectionAcquired。
      * @return previous bound connection
      */
     public BackendConnection bindConnection(RouteResultsetNode key,
@@ -474,6 +493,7 @@ public class NonBlockingSession implements Session {
         return target.put(key, conn);
     }
 
+    /** 核对已有绑定能否服务本次节点请求。特别检查读库连接是否仍可复用，以避免写请求或事务错误沿用读源。 */
     public boolean tryExistsCon(final BackendConnection conn, RouteResultsetNode node) {
         if (conn == null) {
             return false;
@@ -534,6 +554,7 @@ public class NonBlockingSession implements Session {
 //		return false;
 //	}
 
+    /** 对当前会话绑定的后端逐一发起终止操作。控制命令需要取得可发送终止请求的连接。 */
     protected void kill() {
         boolean hooked = false;
         AtomicInteger count = null;
@@ -571,6 +592,7 @@ public class NonBlockingSession implements Session {
         }
     }
 
+    /** 后续调用可在 MultiNodeQueryHandler.clearResources 中继续追踪。 */
     private void clearHandlesResources() {
         SingleNodeHandler singleHander = singleNodeHandler;
         if (singleHander != null) {
@@ -584,6 +606,7 @@ public class NonBlockingSession implements Session {
         }
     }
 
+    /** 后续调用可在 NonBlockingSession.releaseConnections 中继续追踪。 */
     public void clearResources(final boolean needRollback) {
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("clear session resources " + this);
@@ -600,6 +623,7 @@ public class NonBlockingSession implements Session {
         return MycatServer.getInstance().getXATXIDGLOBAL();
     }
 
+    /** 调用现场见 SetHandler.handle，可从那里追踪本次操作所处的流程。 */
     public void setXATXEnabled(boolean xaTXEnabled) {
 
         if (xaTXEnabled) {
@@ -613,14 +637,17 @@ public class NonBlockingSession implements Session {
         }
     }
 
+    /** 在 MultiNodeCoordinator.writeRecoverLog 中读取 xaTXID，可从该调用定位这一状态的使用时机。 */
     public String getXaTXID() {
         return xaTXID;
     }
 
+    /** 在 DruidMycatRouteStrategy.doExecute 中读取 prepared，可从该调用定位这一状态的使用时机。 */
     public boolean isPrepared() {
         return prepared;
     }
 
+    /** DruidMycatRouteStrategy.doExecute 会在此写入 prepared，随后按当前对象的生命周期保存。 */
     public void setPrepared(boolean prepared) {
         this.prepared = prepared;
     }
@@ -630,18 +657,30 @@ public class NonBlockingSession implements Session {
 		return canClose;
 	}
 
+	/**
+	 * DruidMycatRouteStrategy.middlerResultRoute 会在此写入 canClose，随后按当前对象的生命周期保存。
+	 */
 	public void setCanClose(boolean canClose) {
 		this.canClose = canClose;
 	}
 
+	/**
+	 * 在 MultiNodeQueryHandler.rowEofResponse 中读取 middlerResultHandler，可从该调用定位这一状态的使用时机。
+	 */
 	public MiddlerResultHandler getMiddlerResultHandler() {
 		return middlerResultHandler;
 	}
 
+	/**
+	 * DruidMycatRouteStrategy.middlerResultRoute 会在此写入 middlerResultHandler，随后按当前对象的生命周期保存。
+	 */
 	public void setMiddlerResultHandler(MiddlerResultHandler middlerResultHandler) {
 		this.middlerResultHandler = middlerResultHandler;
 	}
 
+    /**
+     * 可从 MultiNodeCoordinator.tryErrorFinished 跟到本方法，继续追踪 ServerConnection.clearTxInterrupt 可以看到下一级处理。
+     */
     public void setAutoCommitStatus() {
 		/* 1.  事务结束后,xa事务结束    */
 		if(this.getXaTXID()!=null){
@@ -654,6 +693,7 @@ public class NonBlockingSession implements Session {
 		this.getSource().clearTxInterrupt();
 
     }
+	/** 把当前 NonBlockingSession 的状态整理为日志文本，输出中的字段顺序由本方法的追加顺序决定。 */
 	@Override
 	public String toString() {
 		// TODO Auto-generated method stub
@@ -664,6 +704,7 @@ public class NonBlockingSession implements Session {
 		return sb.toString();
 	}
 
+    /** 在 ServerConnection.checkQueueFlow 中读取 rrs，可从该调用定位这一状态的使用时机。 */
     public RouteResultset getRrs() {
         return rrs;
     }

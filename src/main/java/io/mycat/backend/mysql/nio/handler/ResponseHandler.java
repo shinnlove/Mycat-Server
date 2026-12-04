@@ -28,6 +28,7 @@ import java.util.List;
 import io.mycat.backend.BackendConnection;
 
 /**
+ * 后端驱动与 SQL 执行器的回调边界。建连、错误、字段结束、数据行和行结束分别通知，避免把整个结果集一次性装入内存。
  * @author mycat
  * @author mycat
  */

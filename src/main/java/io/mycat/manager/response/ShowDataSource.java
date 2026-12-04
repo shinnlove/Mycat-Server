@@ -45,6 +45,8 @@ import io.mycat.util.LongUtil;
 import io.mycat.util.StringUtil;
 
 /**
+ * 管理端口查询响应的列布局由本类定义。
+ * 返回字段包括 DATANODE、NAME、TYPE、HOST、PORT 等，行数据按相同次序编码。
  * 查看数据源信息
  * 
  * @author mycat
@@ -102,6 +104,7 @@ public final class ShowDataSource {
 		eof.packetId = ++packetId;
 	}
 
+	/** 逐个检查物理池登记的后端实例，同一逻辑分片可能有多个读写候选源。 对应调用见 ShowHandler.handle。 */
 	public static void execute(ManagerConnection c, String name) {
 		ByteBuffer buffer = c.allocate();
 
@@ -158,6 +161,7 @@ public final class ShowDataSource {
 		c.write(buffer);
 	}
 
+	/** 按结果头中 DATANODE、NAME、TYPE 等字段的原有顺序组装行值。字段定义与行值需要按位置对应。 */
 	private static RowDataPacket getRow(String dataNode, PhysicalDatasource ds,
 			String charset) {
 		RowDataPacket row = new RowDataPacket(FIELD_COUNT);

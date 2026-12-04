@@ -29,6 +29,7 @@ import io.mycat.route.util.PartitionUtil;
 import io.mycat.util.StringUtil;
 
 /**
+ * 截取配置范围内的字符串参与哈希，再由 PartitionUtil 在固定槽空间查找分区位置。
  * @author <a href="mailto:daasadmin@hp.com">yangwenx</a>
  */
 public final class PartitionByString extends AbstractPartitionAlgorithm implements RuleAlgorithm  {
@@ -40,10 +41,12 @@ public final class PartitionByString extends AbstractPartitionAlgorithm implemen
     protected int[] length;
     protected PartitionUtil partitionUtil;
 
+    /** 更新分片算法配置的分段个数。 */
     public void setPartitionCount(String partitionCount) {
         this.count = toIntArray(partitionCount);
     }
 
+    /** 更新分片算法配置的槽段长度。 */
     public void setPartitionLength(String partitionLength) {
         this.length = toIntArray(partitionLength);
     }
@@ -53,6 +56,9 @@ public final class PartitionByString extends AbstractPartitionAlgorithm implemen
         setHashSlice(String.valueOf(hashLength));
     }
 
+    /**
+     * 在本次处理中把 hashSliceStart 置为 {@code p.getKey()}，再将 hashSliceEnd 更新为 {@code p.getValue()}。
+     */
     public void setHashSlice(String hashSlice) {
         Pair<Integer, Integer> p = sequenceSlicing(hashSlice);
         hashSliceStart = p.getKey();
@@ -61,6 +67,7 @@ public final class PartitionByString extends AbstractPartitionAlgorithm implemen
 
 
     /**
+     * 完成上述计算后以 {@code new Pair<Integer, Integer>(start, end)} 作为此路径的返回值。
      * "2" -&gt; (0,2)<br/>
      * "1:2" -&gt; (1,2)<br/>
      * "1:" -&gt; (1,0)<br/>
@@ -99,6 +106,7 @@ public final class PartitionByString extends AbstractPartitionAlgorithm implemen
 		partitionUtil = new PartitionUtil(count,length);
 		
 	}
+	/** 后续调用可在 SplitUtil.split 中继续追踪。 */
 	private static int[] toIntArray(String string) {
 		String[] strs = io.mycat.util.SplitUtil.split(string, ',', true);
 		int[] ints = new int[strs.length];
@@ -107,6 +115,11 @@ public final class PartitionByString extends AbstractPartitionAlgorithm implemen
 		}
 		return ints;
 	}
+	/**
+	 * 点查从此进入。
+	 * 截取配置范围内的字符串参与哈希，再由 PartitionUtil 在固定槽空间查找分区位置。
+	 * 返回的位置由绑定此函数的表解释。
+	 */
 	@Override
 	public Integer calculate(String key) {
         int start = hashSliceStart >= 0 ? hashSliceStart : key.length() + hashSliceStart;
@@ -115,6 +128,7 @@ public final class PartitionByString extends AbstractPartitionAlgorithm implemen
         return partitionUtil.partition(hash);
 	}
 
+	/** 将 {@code nPartition} 作为本算法能报告的分区数量，供装配阶段与表配置的可用位置比较。 */
 	@Override
 	public int getPartitionNum() {
 		int nPartition = 0;

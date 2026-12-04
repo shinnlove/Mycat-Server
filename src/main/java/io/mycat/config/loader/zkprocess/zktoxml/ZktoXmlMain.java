@@ -25,6 +25,7 @@ import io.mycat.migrate.MigrateTaskWatch;
 import io.mycat.util.ZKUtils;
 
 /**
+ * 从 ZkConfig.initZk 可以跟到这里的 loadZktoFile 调用。
  * 将xk的信息转换为xml文件的操作
 * 源文件名：ZktoxmlMain.java
 * 文件版本：1.0.0
@@ -54,6 +55,7 @@ public class ZktoXmlMain {
     }
 
     /**
+     * 后续调用可在 ZKUtils.addChildPathCache 中继续追踪。
      * 将zk数据放到到本地
     * 方法描述
      * @throws Exception 
@@ -114,6 +116,7 @@ public class ZktoXmlMain {
         MigrateTaskWatch.start();
     }
 
+    /** 后续调用可在 ZktoXmlMain.runWatch 中继续追踪。 */
     private static void loadZkWatch(Set<String> setPaths, final CuratorFramework zkConn,
             final ZookeeperProcessListen zkListen) throws Exception {
 
@@ -182,6 +185,7 @@ public class ZktoXmlMain {
         final NodeCache cache = new NodeCache(zkConn, path);
 
         NodeCacheListener listen = new NodeCacheListener() {
+            /** 后续调用可在 ZookeeperProcessListen.notifly 中继续追踪。 */
             @Override
             public void nodeChanged() throws Exception {
                 LOGGER.info("ZktoxmlMain runWatch  process path  event start ");

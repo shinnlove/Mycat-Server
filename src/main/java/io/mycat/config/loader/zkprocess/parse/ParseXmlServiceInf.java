@@ -1,6 +1,7 @@
 package io.mycat.config.loader.zkprocess.parse;
 
 /**
+ * 从 ServerzkToxmlLoader.notiflyProcess 可以跟到这里的 parseToXmlWrite 调用。
  *xml转化服务 
 * 源文件名：JsonParseServiceInf.java
 * 文件版本：1.0.0

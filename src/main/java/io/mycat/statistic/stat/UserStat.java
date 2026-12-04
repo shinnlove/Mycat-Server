@@ -9,6 +9,7 @@ import io.mycat.statistic.SQLRecord;
 import io.mycat.statistic.SQLRecorder;
 
 /**
+ * 从 ReloadUserStat.execute 可以跟到这里的 reset 调用。
  * 用户状态
  * 
  * @author Ben
@@ -60,6 +61,9 @@ public class UserStat {
 	 */
 //	private ReentrantReadWriteLock lock  = new ReentrantReadWriteLock();
 
+	/**
+	 * 在本次处理中把 sqlRwStat 置为 {@code new UserSqlRWStat()}，再将 sqlLastStat 更新为 {@code new UserSqlLastStat(50)}。
+	 */
 	public UserStat(String user) {
 		super();
 
@@ -74,30 +78,37 @@ public class UserStat {
 		this.sqlResultSizeRecorder =  new SqlResultSizeRecorder();
 	}
 
+	/** 在 ShowSqlResultSet.execute 中读取 user，可从该调用定位这一状态的使用时机。 */
 	public String getUser() {
 		return user;
 	}
 
+	/** 在 ShowSQLSlow.execute 中读取 sqlRecorder，可从该调用定位这一状态的使用时机。 */
 	public SQLRecorder getSqlRecorder() {
 		return sqlRecorder;
 	}
 
+	/** 在 ShowSQLSumUser.getRow 中读取 sqlRwStat，可从该调用定位这一状态的使用时机。 */
 	public UserSqlRWStat getRWStat() {
 		return sqlRwStat;
 	}
 
+	/** 在 ShowSQL.execute 中读取 sqlLastStat，可从该调用定位这一状态的使用时机。 */
 	public UserSqlLastStat getSqlLastStat() {
 		return this.sqlLastStat;
 	}
 	
+	/** 在 ShowSQLLarge.execute 中读取 sqlLargeStat，可从该调用定位这一状态的使用时机。 */
 	public UserSqlLargeStat getSqlLargeRowStat() {
 		return this.sqlLargeStat;
 	}
 	
+	/** 在 ShowSQLHigh.execute 中读取 sqlHighStat，可从该调用定位这一状态的使用时机。 */
 	public UserSqlHighStat getSqlHigh(){
 		return this.sqlHighStat;
 	}
 	
+	/** 在 ShowSqlResultSet.execute 中读取 sqlResultSizeRecorder，可从该调用定位这一状态的使用时机。 */
 	public SqlResultSizeRecorder getSqlResultSizeRecorder() {
 		return this.sqlResultSizeRecorder;
 	}
@@ -120,6 +131,7 @@ public class UserStat {
 		this.sqlRwStat.reset();
 	}
 	
+	/** 后续调用可在 UserSqlRWStat.reset 中继续追踪。 */
 	public void reset() {		
 		this.sqlRecorder.clear();
 		this.sqlResultSizeRecorder.clearSqlResultSet();
@@ -131,6 +143,8 @@ public class UserStat {
 	}
 	
 	/**
+	 * 用比较并更新决定哪个并发调用取得本轮状态转换，观察返回值可定位竞争分支。
+	 * 对应调用见 UserStatAnalyzer.onQueryResult。
 	 * 更新状态
 	 * 
 	 * @param sqlType

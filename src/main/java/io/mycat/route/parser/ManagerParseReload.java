@@ -26,6 +26,7 @@ package io.mycat.route.parser;
 import io.mycat.route.parser.util.ParseUtil;
 
 /**
+ * 识别管理协议中的 RELOAD 命令分支及关键字边界，将整型分类结果交给对应命令处理器。
  * @author mycat
  */
 public final class ManagerParseReload {
@@ -40,6 +41,7 @@ public final class ManagerParseReload {
     public static final int QUERY_CF = 8;
     public static final int SQL_STAT = 9;
        
+    /** 后续调用可在 ParseUtil.comment 中继续追踪。 */
     public static int parse(String stmt, int offset) {
         int i = offset;
         for (; i < stmt.length(); i++) {
@@ -59,6 +61,7 @@ public final class ManagerParseReload {
         return OTHER;
     }
 
+    /** 后续调用可在 ManagerParseReload.reload2CCheck 中继续追踪。 */
     static int reload2Check(String stmt, int offset) {
         if (stmt.length() > ++offset && stmt.charAt(offset) == '@'
                 && stmt.length() > ++offset) {
@@ -86,6 +89,7 @@ public final class ManagerParseReload {
     }
 
     // RELOAD @@CONFIG
+    /** 按当前偏移继续匹配关键字，对应分支返回 CONFIG_ALL、CONFIG。遇到未识别的拼写或边界则返回 OTHER。 */
     static int reload2CCheck(String stmt, int offset) {
         if (stmt.length() > offset + 5) {
             char c1 = stmt.charAt(++offset);
@@ -117,6 +121,7 @@ public final class ManagerParseReload {
     }
 
     // RELOAD @@ROUTE
+    /** 按当前偏移继续匹配关键字，对应分支返回 ROUTE。遇到未识别的拼写或边界则返回 OTHER。 */
     static int reload2RCheck(String stmt, int offset) {
         if (stmt.length() > offset + 4) {
             char c1 = stmt.charAt(++offset);
@@ -135,6 +140,7 @@ public final class ManagerParseReload {
     }
 
     // RELOAD @@USER
+    /** 按当前偏移继续匹配关键字，对应分支返回 USER_STAT、USER。遇到未识别的拼写或边界则返回 OTHER。 */
     static int reload2UCheck(String stmt, int offset) {
         if (stmt.length() > offset + 3) {
             char c1 = stmt.charAt(++offset);
@@ -167,6 +173,7 @@ public final class ManagerParseReload {
     }
     
     // RELOAD @@SQL
+    /** 按当前偏移继续匹配关键字，对应分支返回 SQL_SLOW、SQL_STAT。遇到未识别的拼写或边界则返回 OTHER。 */
     static int reload2SCheck(String stmt, int offset) {
         if (stmt.length() > offset + 4) {
             char c1 = stmt.charAt(++offset);
@@ -196,6 +203,7 @@ public final class ManagerParseReload {
     }
     
     // RELOAD @@QUERY
+    /** 按当前偏移继续匹配关键字，对应分支返回 QUERY_CF。遇到未识别的拼写或边界则返回 OTHER。 */
     static int reload2QCheck(String stmt, int offset) {
         if (stmt.length() > offset + 4) {
             char c1 = stmt.charAt(++offset);

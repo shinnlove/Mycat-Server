@@ -23,6 +23,7 @@
  */
 package io.mycat.sqlengine.mpp;
 
+/** 从 DataNodeMergeManager.onRowMetaData 可以跟到这里的构造过程。 */
 public class MergeCol {
 	public static final int MERGE_COUNT = 1;
 	public static final int MERGE_SUM = 2;
@@ -40,6 +41,10 @@ public class MergeCol {
 		this.mergeType = mergeType;
 	}
 
+	/**
+	 * {@code upper.startsWith("COUNT")} 成立时直接返回 {@code MERGE_COUNT}，其余输入继续走后面的分支。
+	 * 调用处见 DruidSelectParser.parseAggGroupCommon。
+	 */
 	public static int getMergeType(String mergeType) {
 		String upper=mergeType.toUpperCase();
 		if (upper.startsWith("COUNT")) {
@@ -59,6 +64,10 @@ public class MergeCol {
 		}
 	}
 
+	/**
+	 * {@code column.length() < 6} 成立时直接返回 {@code -1}，其余输入继续走后面的分支。
+	 * 调用处见 DataNodeMergeManager.onRowMetaData。
+	 */
 	public static int tryParseAggCol(String column) {
 		// MIN(*),MAX(*),COUNT(*),SUM
 		if (column.length() < 6) {

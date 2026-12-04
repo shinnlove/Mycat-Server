@@ -3,6 +3,7 @@ package io.mycat.memory.unsafe.ringbuffer.utils;
 import io.mycat.memory.unsafe.ringbuffer.common.sequence.Sequence;
 
 /**
+ * 从 MultiProducerSequencer 的构造器 可以跟到这里的 log2 调用。
  * Set of common functions used by the Disruptor
  */
 public class Util {
@@ -47,6 +48,7 @@ public class Util {
         return minimum;
     }
 
+    /** 在 MultiProducerSequencer 的构造器 中可查到这里的实参和返回后的处理。 */
     public static int log2(int i)
     {
         int r = 0;

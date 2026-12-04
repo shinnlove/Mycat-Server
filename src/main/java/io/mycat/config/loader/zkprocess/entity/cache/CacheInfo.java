@@ -6,6 +6,8 @@ import javax.xml.bind.annotation.XmlAttribute;
 import javax.xml.bind.annotation.XmlRootElement;
 
 /**
+ * ZooKeeper 配置同步使用的 defaultCache 模型。
+ * XML 绑定涉及 maxElementsInMemory、eternal、overflowToDisk、diskSpoolBufferSizeMB、maxElementsOnDisk，序列化与还原时沿用这些字段。
  * 缓存配制信息
 * 源文件名：CacheInfo.java
 * 文件版本：1.0.0
@@ -142,6 +144,7 @@ public class CacheInfo {
         this.memoryStoreEvictionPolicy = memoryStoreEvictionPolicy;
     }
 
+    /** 把当前 CacheInfo 的状态整理为日志文本，输出中的字段顺序由本方法的追加顺序决定。 */
     @Override
     public String toString() {
         StringBuilder builder = new StringBuilder();

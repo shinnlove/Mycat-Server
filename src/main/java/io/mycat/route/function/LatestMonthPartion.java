@@ -1,6 +1,7 @@
 package io.mycat.route.function;
 
 /**
+ * 用月内的日和小时刻画时间位置，一天拆成多少个分段由 splitOneDay 控制。
  * Latest one month data partions ,only reserve data of latest 31 days and one
  * day is partioned into N slide (splitOneDay), so total datanode is M*N table's
  * partion column must be int type and it's value format should be yyyyMMddHH
@@ -19,6 +20,7 @@ public class LatestMonthPartion extends AbstractPartitionAlgorithm {
 	}
 
 	/**
+	 * {@code hourSpan * 24 < 24} 成立时抛出 java.lang.IllegalArgumentException，调用方从异常路径取得结果。
 	 * @param dataNodeExpression
 	 */
 	public void setSplitOneDay(int split) {
@@ -32,6 +34,11 @@ public class LatestMonthPartion extends AbstractPartitionAlgorithm {
 		}
 	}
 
+	/**
+	 * 点查从此进入。
+	 * 用月内的日和小时刻画时间位置，一天拆成多少个分段由 splitOneDay 控制。
+	 * 返回的位置由绑定此函数的表解释。
+	 */
 	@Override
 	public Integer calculate(String columnValue)  {
 		try {

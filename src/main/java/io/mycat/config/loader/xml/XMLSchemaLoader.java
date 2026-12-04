@@ -49,6 +49,9 @@ import java.text.SimpleDateFormat;
 import java.util.*;
 
 /**
+ * schema.xml 定义逻辑表的节点顺序以及节点到物理库、主机组的关系。
+ * 这里的扫描是按 DOM 元素逐层装配。
+ * 规则类另由 XMLRuleLoader 按配置加载。
  * @author mycat
  */
 @SuppressWarnings("unchecked")
@@ -64,8 +67,10 @@ public class XMLSchemaLoader implements SchemaLoader {
     private final Map<String, DataNodeConfig> dataNodes;
     private final Map<String, SchemaConfig> schemas;
 
+    /** 带文件路径的构造流程先获得规则表，再读取拓扑，解析 table.rule 时就能按名字找到分片函数。 */
     public XMLSchemaLoader(String schemaFile, String ruleFile) {
         //先读取rule.xml
+        // table.rule 引用的是另一个文件里的 tableRule 名，因此先取得规则索引。
         XMLRuleLoader ruleLoader = new XMLRuleLoader(ruleFile);
         //将tableRules拿出，用于这里加载Schema做rule有效判断，以及之后的分片路由计算
         this.tableRules = ruleLoader.getTableRules();
@@ -97,11 +102,16 @@ public class XMLSchemaLoader implements SchemaLoader {
         return (Map<String, DataNodeConfig>) (dataNodes.isEmpty() ? Collections.emptyMap() : dataNodes);
     }
 
+    /** 读取当前配置或身份可见的数据库集合。 */
     @Override
     public Map<String, SchemaConfig> getSchemas() {
         return (Map<String, SchemaConfig>) (schemas.isEmpty() ? Collections.emptyMap() : schemas);
     }
 
+    /**
+     * 同一份 DOM 按 dataHost、dataNode、schema 三步读取。
+     * 后一步会引用前一步已经放入映射的对象，因此不依赖 XML 标签的书写先后。
+     */
     private void load(String dtdFile, String xmlFile) {
         InputStream dtd = null;
         InputStream xml = null;
@@ -110,10 +120,13 @@ public class XMLSchemaLoader implements SchemaLoader {
             xml = XMLSchemaLoader.class.getResourceAsStream(xmlFile);
             Element root = ConfigUtil.getDocument(dtd, xml).getDocumentElement();
             //先加载所有的DataHost
+            // 先让主机组可按名字查找，随后才能给每个 dataNode 解析物理库和所属池。
             loadDataHosts(root);
             //再加载所有的DataNode
+            // 每个节点通过 dataHost 名定位主机组，同时保存 backend database 名。
             loadDataNodes(root);
             //最后加载所有的Schema
+            // 最后处理逻辑库与表，此时才能校验表中声明的每一个节点名。
             loadSchemas(root);
         } catch (ConfigException e) {
             throw e;
@@ -137,6 +150,7 @@ public class XMLSchemaLoader implements SchemaLoader {
         }
     }
 
+    /** 建立逻辑库到表映射，同时读取默认节点、查询条数限制等 schema 属性。这些属性在语句没有明确目标时生效。 */
     private void loadSchemas(Element root) {
         NodeList list = root.getElementsByTagName("schema");
         for (int i = 0, n = list.getLength(); i < n; i++) {
@@ -166,6 +180,7 @@ public class XMLSchemaLoader implements SchemaLoader {
                 dataNode = null;
             }
             //加载schema下所有tables
+            // 表上的 rule 到这里已经能按名字查到。本轮还会处理同一逻辑库下的子表。
             Map<String, TableConfig> tables = loadTables(schemaElement);
             //判断schema是否重复
             if (schemas.containsKey(name)) {
@@ -291,6 +306,7 @@ public class XMLSchemaLoader implements SchemaLoader {
     }
 
 
+    /** 整理逻辑库下实际要加载的 table 元素，委托 loadTable 逐个构造表定义。 */
     private Map<String, TableConfig> loadTables(Element node) {
 
         // Map<String, TableConfig> tables = new HashMap<String, TableConfig>();
@@ -318,6 +334,7 @@ public class XMLSchemaLoader implements SchemaLoader {
         return tables;
     }
 
+    /** 解析表类型、主键、dataNode 列表和命名规则。对于表级状态算法按表构造规则实例，随后校验算法分区数并递归处理子表。 */
     private void loadTable(String schemaName, Map<String, TableConfig> tables,  List<Element>  nodeList) {
         for (int i = 0; i < nodeList.size(); i++) {
             Element tableElement = (Element) nodeList.get(i);
@@ -512,6 +529,10 @@ public class XMLSchemaLoader implements SchemaLoader {
         return false;
     }
 
+    /**
+     * 将 childTable 的 joinKey、parentKey 与父 TableConfig 关联，并沿父表拓扑建立子表定义。
+     * 子表记录按父记录位置落库。
+     */
     private void processChildTables(Map<String, TableConfig> tables,
                                     TableConfig parentTable, String dataNodes, Element tableNode) {
 
@@ -555,6 +576,9 @@ public class XMLSchemaLoader implements SchemaLoader {
         }
     }
 
+    /**
+     * {@code nodes == null || nodes.size() < 1} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。
+     */
     private void checkDataNodeExists(Collection<String> nodes) {
         if (nodes == null || nodes.size() < 1) {
             return;
@@ -567,6 +591,7 @@ public class XMLSchemaLoader implements SchemaLoader {
     }
 
     /**
+     * 比较算法报告的分区数和表可用节点或子表数。候选不足会报配置错误，多余候选的告警提示这些位置可能收不到数据。
      * 检查分片表分片规则配置, 目前主要检查分片表分片算法定义与分片dataNode是否匹配<br>
      * 例如分片表定义如下:<br>
      * {@code
@@ -609,6 +634,7 @@ public class XMLSchemaLoader implements SchemaLoader {
         }
     }
 
+    /** 展开名称、主机和数据库的简写并检查数量。最终每个名字都只绑定一个 dataHost 和一个 database。 */
     private void loadDataNodes(Element root) {
         //读取DataNode分支
         NodeList list = root.getElementsByTagName("dataNode");
@@ -674,6 +700,7 @@ public class XMLSchemaLoader implements SchemaLoader {
         return mhdList;
     }
 
+    /** 在建立节点名到物理库的映射前检查重复名称以及引用的 dataHost，配置错误在启动时暴露。 */
     private void createDataNode(String dnName, String database, String host) {
 
         DataNodeConfig conf = new DataNodeConfig(dnName, database, host);
@@ -689,10 +716,14 @@ public class XMLSchemaLoader implements SchemaLoader {
         dataNodes.put(conf.getName(), conf);
     }
 
+    /** 判断条件为 {@code dnName == null || dnName.length() == 0}。 */
     private boolean empty(String dnName) {
         return dnName == null || dnName.length() == 0;
     }
 
+    /**
+     * {@code empty(nodeHost) || empty(nodeUrl) || empty(user)} 成立时抛出 ConfigException，调用方从异常路径取得结果。
+     */
     private DBHostConfig createDBHostConf(String dataHost, Element node,
                                           String dbType, String dbDriver, int maxCon, int minCon, String filters, long logTime) {
 
@@ -744,6 +775,7 @@ public class XMLSchemaLoader implements SchemaLoader {
         return conf;
     }
 
+    /** 解析每个主机组及其 writeHost、readHost，保留读源所归属的写源序号，使运行期可以按组选择候选实例。 */
     private void loadDataHosts(Element root) {
         NodeList list = root.getElementsByTagName("dataHost");
         for (int i = 0, n = list.getLength(); i < n; ++i) {

@@ -68,6 +68,7 @@ import java.util.concurrent.TimeUnit;
 import static io.mycat.config.loader.zkprocess.comm.ZkParamCfg.ZK_CFG_FLAG;
 
 /**
+ * 从 ServerQueryHandler.query 可以跟到这里的 handle 调用。
  * todo remove watch
  *
  * @author nange
@@ -94,6 +95,10 @@ public final class MigrateHandler {
         return s.substring(0, 8) + s.substring(9, 13) + s.substring(14, 18) + s.substring(19, 23) + s.substring(24);
     }
 
+    /**
+     * 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。
+     * 对应调用见 ServerQueryHandler.query。
+     */
     public static void handle(String stmt, ServerConnection c) {
         Map<String, String> map = parse(stmt);
 
@@ -309,6 +314,7 @@ public final class MigrateHandler {
         LOGGER.info("task start", new Date());
     }
 
+    /** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
     private static void writePackToClient(ServerConnection c, String taskID) {
         ByteBuffer buffer = c.allocate();
 
@@ -362,6 +368,7 @@ public final class MigrateHandler {
         return taskMap;
     }
 
+    /** 操作目标由 ZooKeeper 路径确定，需连同此处分配的子路径一起核对监听或读写对象。 */
     private static int getSlaveIdFromZKForDataNode(String dataNode) {
         PhysicalDBNode dbNode = MycatServer.getInstance().getConfig().getDataNodes().get(dataNode);
         String slaveIDs = dbNode.getDbPool().getSlaveIDs();
@@ -399,6 +406,9 @@ public final class MigrateHandler {
         throw new RuntimeException("cannot get the slaveID  for dataHost :" + dbNode.getDbPool().getHostName());
     }
 
+    /**
+     * 检测到 {@code idRangeList.size() != 2} 时抛出 RuntimeException，该输入不会沿当前分支继续处理。
+     */
     private static List<Integer> parseSlaveIDs(String slaveIDs) {
         List<Integer> allSlaveList = new ArrayList<>();
         List<String> stringList = Splitter.on(",").omitEmptyStrings().trimResults().splitToList(slaveIDs);
@@ -427,6 +437,7 @@ public final class MigrateHandler {
         return packet;
     }
 
+    /** 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。 */
     public static void writeErrMessage(ServerConnection c, String msg) {
         c.writeErrMessage(ErrorCode.ER_UNKNOWN_ERROR, msg);
     }
@@ -484,6 +495,7 @@ public final class MigrateHandler {
         return path.toAbsolutePath().toString();
     }
 
+    /** {@code StringUtil.isEmpty(str)} 成立时直接返回 {@code false}，其余输入继续走后面的分支。 */
     private static boolean isJson(String str) {
         if (StringUtil.isEmpty(str)) return false;
         str = str.trim();

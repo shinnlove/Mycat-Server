@@ -16,6 +16,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
+ * 为堆内和堆外归并提供公共队列与列定位逻辑，协调后端收行和合并工作。
  * Created by zagnix on 2016/7/6.
  */
 public abstract class AbstractDataNodeMerge implements Runnable{
@@ -66,11 +67,15 @@ public abstract class AbstractDataNodeMerge implements Runnable{
         return isStreamOutputResult;
     }
 
+    /**
+     * DataNodeMergeManager.onRowMetaData 会在此写入 isStreamOutputResult，随后按当前对象的生命周期保存。
+     */
     public void setStreamOutputResult(boolean streamOutputResult) {
         isStreamOutputResult = streamOutputResult;
     }
 
     /**
+     * {@code running.get()} 成立时直接返回 {@code false}，其余输入继续走后面的分支。
      * Add a row pack, and may be wake up a business thread to work if not running.
      * @param pack row pack
      * @return true wake up a business thread, otherwise false
@@ -139,6 +144,7 @@ public abstract class AbstractDataNodeMerge implements Runnable{
         addPack(END_FLAG_PACK);
     }
 
+    /** 在 MultiNodeQueryHandler.outputMergeResult 中读取 rrs，可从该调用定位这一状态的使用时机。 */
     public RouteResultset getRrs() {
         return this.rrs;
     }

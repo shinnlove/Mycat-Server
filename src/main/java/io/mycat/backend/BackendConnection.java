@@ -8,6 +8,10 @@ import io.mycat.net.ClosableConnection;
 import io.mycat.route.RouteResultsetNode;
 import io.mycat.server.ServerConnection;
 
+/**
+ * 节点执行器使用的统一后端连接契约。
+ * 连接可以由 MySQL 原生协议、PostgreSQL 或 JDBC 实现，结果统一回调 ResponseHandler。
+ */
 public interface BackendConnection extends ClosableConnection {
 	public boolean isModifiedSQLExecuted();
 
@@ -48,6 +52,7 @@ public interface BackendConnection extends ClosableConnection {
 
 	public void recordSql(String host, String schema, String statement);
 
+	/** 区分同步后端会话状态的回执与实际业务语句的回执，调用方据此决定是否继续处理该响应。 */
 	public boolean syncAndExcute();
 
 	public void rollback();

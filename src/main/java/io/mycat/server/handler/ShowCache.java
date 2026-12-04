@@ -41,6 +41,7 @@ import io.mycat.net.mysql.RowDataPacket;
 import io.mycat.util.LongUtil;
 import io.mycat.util.StringUtil;
 
+/** 从 ShowHandler.handle 可以跟到这里的 execute 调用。 */
 public class ShowCache {
 
 	private static final int FIELD_COUNT = 8;
@@ -72,6 +73,7 @@ public class ShowCache {
 		eof.packetId = ++packetId;
 	}
 
+	/** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
 	public static void execute(ManagerConnection c) {
 
 		ByteBuffer buffer = c.allocate();
@@ -119,6 +121,7 @@ public class ShowCache {
 		c.write(buffer);
 	}
 
+	/** 按结果头中 CACHE、MAX、CUR 等字段的原有顺序组装行值。字段定义与行值需要按位置对应。 */
 	private static RowDataPacket getRow(String poolName,
 			CacheStatic cacheStatic, String charset) {
 		RowDataPacket row = new RowDataPacket(FIELD_COUNT);

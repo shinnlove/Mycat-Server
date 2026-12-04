@@ -13,6 +13,7 @@ import java.nio.ByteBuffer;
 import java.util.concurrent.*;
 
 /**
+ * 从 NettyBufferPool.allocate 可以跟到这里的 directBuffer 调用。
  * Netty Direct Memory 分配器，为mycat提供内存池管理功能
  *
  * @author zagnix
@@ -72,11 +73,13 @@ public class MyCatMemoryAllocator implements ByteBufAllocator {
         this.alloc = new PooledByteBufAllocator(preferDirect);**/
     }
 
+    /** 在 NettyBufferPool 的构造器 中读取 INSTANCE，可从该调用定位这一状态的使用时机。 */
     public static MyCatMemoryAllocator getINSTANCE() {
         return INSTANCE;
     }
 
     /**
+     * 在 NettyBufferPool.size 中读取 alloc，可从该调用定位这一状态的使用时机。
      * @return alloc
      */
     public PooledByteBufAllocator getAlloc() {
@@ -93,6 +96,7 @@ public class MyCatMemoryAllocator implements ByteBufAllocator {
     }
 
     /**
+     * 在 NettyBufferPool.size 中读取 chunkSize，可从该调用定位这一状态的使用时机。
      * Returns the chunk size.
      *
      * @return Chunk size.
@@ -102,6 +106,7 @@ public class MyCatMemoryAllocator implements ByteBufAllocator {
     }
 
     /**
+     * 在 ShowDirectMemory.showDirectMemoryTotal 中读取 pageSize，可从该调用定位这一状态的使用时机。
      *   page Size
      * @return page Size
      */

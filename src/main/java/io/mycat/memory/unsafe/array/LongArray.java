@@ -22,6 +22,7 @@ import io.mycat.memory.unsafe.Platform;
 import io.mycat.memory.unsafe.memory.MemoryBlock;
 
 /**
+ * 从 BytesToBytesMap.growAndRehash 可以跟到这里的 set 调用。
  * An array of long values. Compared with native JVM arrays, this:
  * <ul>
  *   <li>supports using both in-heap and off-heap memory</li>
@@ -39,6 +40,9 @@ public final class LongArray {
 
   private final long length;
 
+  /**
+   * 在本次处理中把 baseObj 置为 {@code memory.getBaseObject()}，再将 baseOffset 更新为 {@code memory.getBaseOffset()}。
+   */
   public LongArray(MemoryBlock memory) {
     assert memory.size() < (long) Integer.MAX_VALUE * 8: "Array size > 4 billion elements";
     this.memory = memory;
@@ -53,10 +57,12 @@ public final class LongArray {
     return memory;
   }
 
+  /** 在 RadixSort.sortKeyPrefixArrayAtByte 中读取 baseObj，可从该调用定位这一状态的使用时机。 */
   public Object getBaseObject() {
     return baseObj;
   }
 
+  /** 在 RadixSort.sortKeyPrefixArrayAtByte 中读取 baseOffset，可从该调用定位这一状态的使用时机。 */
   public long getBaseOffset() {
     return baseOffset;
   }
@@ -87,6 +93,8 @@ public final class LongArray {
   }
 
   /**
+   * 完成上述计算后以 {@code Platform.getLong(baseObj, baseOffset + index * WIDTH)} 作为此路径的返回值。
+   * 调用方见 BytesToBytesMap.growAndRehash。
    * Returns the value at position {@code index}.
    */
   public long get(int index) {

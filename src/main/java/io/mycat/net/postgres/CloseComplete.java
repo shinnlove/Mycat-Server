@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 服务器确认关闭完成。此处用类型和字段说明记录报文格式。
  * <pre>
  * CloseComplete (B) 
  * Byte1('3') Identifies the message as a Close-complete indicator. 

@@ -14,6 +14,7 @@ import java.util.BitSet;
 import java.util.HashSet;
 
 /** 
+ * 从 DataNodeMergeManager.onRowMetaData 可以跟到这里的构造过程。
  * Modify by zagnix 
  * Manages the memory allocated by an individual thread.
  * <p>
@@ -110,6 +111,8 @@ public class DataNodeMemoryManager {
   }
 
   /**
+   * 内存压力或容量条件会触发溢写，后续迭代还要处理这些已落盘的数据。
+   * 对应调用见 MemoryConsumer.acquireOnHeapMemory。
    * Acquire N bytes of memory for a consumer. If there is no enough memory, it will call
    * spill() of consumers to release more memory.
    *
@@ -178,6 +181,7 @@ public class DataNodeMemoryManager {
   }
 
   /**
+   * 后续调用可在 JavaUtils.bytesToString 中继续追踪。
    * Release N bytes of execution memory for a MemoryConsumer.
    */
   public void releaseExecutionMemory(long size, MemoryMode mode, MemoryConsumer consumer) {
@@ -219,6 +223,9 @@ public class DataNodeMemoryManager {
   }
 
   /**
+   * 从执行内存管理器取得页空间。
+   * 调用方以页和偏移维护数据位置。
+   * 对应调用见 MemoryConsumer.allocateLongArray。
    * Allocate a block of memory that will be tracked in the MemoryManager's page table; this is
    * intended for allocating large blocks of Tungsten memory that will be shared between operators.
    *
@@ -284,6 +291,7 @@ public class DataNodeMemoryManager {
   }
 
   /**
+   * 后续调用可在 MemoryManager.tungstenMemoryAllocator 中继续追踪。
    * Free a block of memory allocated via {@link DataNodeMemoryManager#allocatePage}.
    */
   public void freePage(MemoryBlock page, MemoryConsumer consumer) {
@@ -305,6 +313,8 @@ public class DataNodeMemoryManager {
   }
 
   /**
+   * 完成上述计算后以 {@code encodePageNumberAndOffset(page.pageNumber, offsetInPage)} 作为此路径的返回值。
+   * 调用方见 BytesToBytesMap.append。
    * Given a memory page and offset within that page, encode this address into a 64-bit long.
    * This address will remain valid as long as the corresponding page has not been freed.
    *
@@ -332,16 +342,19 @@ public class DataNodeMemoryManager {
     return (((long) pageNumber) << OFFSET_BITS) | (offsetInPage & MASK_LONG_LOWER_51_BITS);
   }
 
+  /** 计算结果由 {@code (int) (pagePlusOffsetAddress >>> OFFSET_BITS)} 确定。 */
   @VisibleForTesting
   public static int decodePageNumber(long pagePlusOffsetAddress) {
     return (int) (pagePlusOffsetAddress >>> OFFSET_BITS);
   }
 
+  /** 计算结果由 {@code (pagePlusOffsetAddress & MASK_LONG_LOWER_51_BITS)} 确定。 */
   private static long decodeOffset(long pagePlusOffsetAddress) {
     return (pagePlusOffsetAddress & MASK_LONG_LOWER_51_BITS);
   }
 
   /**
+   * 在 BytesToBytesMap.updateAddressesAndSizes 中可查到这里的实参和返回后的处理。
    * Get the page associated with an address encoded by
    * {@link DataNodeMemoryManager#encodePageNumberAndOffset(MemoryBlock, long)}
    */
@@ -359,6 +372,7 @@ public class DataNodeMemoryManager {
   }
 
   /**
+   * {@code tungstenMemoryMode == MemoryMode.ON_HEAP} 成立时直接返回 {@code offsetInPage}，其余输入继续走后面的分支。
    * Get the offset associated with an address encoded by
    * {@link DataNodeMemoryManager#encodePageNumberAndOffset(MemoryBlock, long)}
    */
@@ -378,6 +392,7 @@ public class DataNodeMemoryManager {
   }
 
   /**
+   * 完成上述计算后以 {@code memoryManager.releaseAllExecutionMemoryForConnection(connectionAttemptId)} 作为此路径的返回值。
    * Clean up all allocated memory and pages. Returns the number of bytes freed. A non-zero return
    * value can be used to detect memory leaks.
    */

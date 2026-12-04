@@ -8,6 +8,8 @@ import javax.xml.bind.annotation.XmlType;
 import io.mycat.config.loader.zkprocess.entity.Named;
 
 /**
+ * ZooKeeper 配置同步使用的 DataNode 模型。
+ * XML 绑定涉及 name、dataHost、database，序列化与还原时沿用这些字段。
  * <dataNode name="dn1" dataHost="localhost1" database="db1" />
 * 源文件名：DataNode.java
 * 文件版本：1.0.0
@@ -39,22 +41,27 @@ public class DataNode implements Named {
         this.name = name;
     }
 
+    /** 读取dataNode 引用的物理主机组。 */
     public String getDataHost() {
         return dataHost;
     }
 
+    /** 更新dataNode 引用的物理主机组。 */
     public void setDataHost(String dataHost) {
         this.dataHost = dataHost;
     }
 
+    /** 读取dataNode 所映射的后端库名。 */
     public String getDatabase() {
         return database;
     }
 
+    /** 更新dataNode 所映射的后端库名。 */
     public void setDatabase(String database) {
         this.database = database;
     }
 
+    /** 把当前 DataNode 的状态整理为日志文本，输出中的字段顺序由本方法的追加顺序决定。 */
     @Override
     public String toString() {
         StringBuilder builder = new StringBuilder();

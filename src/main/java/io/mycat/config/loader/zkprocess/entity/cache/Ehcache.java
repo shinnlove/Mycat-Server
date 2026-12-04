@@ -7,6 +7,8 @@ import javax.xml.bind.annotation.XmlElement;
 import javax.xml.bind.annotation.XmlRootElement;
 
 /**
+ * ZooKeeper 配置同步使用的 ehcache 模型。
+ * XML 绑定涉及 maxEntriesLocalHeap、maxBytesLocalDisk、updateCheck、defaultCache，序列化与还原时沿用这些字段。
  * ehcache配制信息
 * 源文件名：Ehcache.java
 * 文件版本：1.0.0
@@ -79,6 +81,7 @@ public class Ehcache {
         this.defaultCache = defaultCache;
     }
 
+    /** 把当前 Ehcache 的状态整理为日志文本，输出中的字段顺序由本方法的追加顺序决定。 */
     @Override
     public String toString() {
         StringBuilder builder = new StringBuilder();

@@ -9,6 +9,7 @@ import javax.xml.bind.annotation.XmlType;
 import javax.xml.bind.annotation.XmlValue;
 
 /**
+ * ZooKeeper 配置同步使用的 Property 模型。XML 绑定涉及 name，序列化与还原时沿用这些字段。
  * 键值对信息
 * 源文件名：Property.java
 * 文件版本：1.0.0
@@ -28,6 +29,9 @@ public class Property implements Named {
     @XmlAttribute(name = "name")
     protected String name;
 
+    /**
+     * 在 RuleFunctionCacheListener.writeMapFileAddFunction 中读取 value，可从该调用定位这一状态的使用时机。
+     */
     public String getValue() {
         return value;
     }
@@ -37,6 +41,9 @@ public class Property implements Named {
         return this;
     }
 
+    /**
+     * 在 RuleFunctionCacheListener.writeMapFileAddFunction 中读取 name，可从该调用定位这一状态的使用时机。
+     */
     public String getName() {
         return name;
     }
@@ -46,6 +53,7 @@ public class Property implements Named {
         return this;
     }
 
+    /** 对象相等性检查中，{@code this == o} 成立时直接返回 {@code true}，其余输入继续走后面的分支。 */
     @Override
     public boolean equals(Object o) {
         if (this == o) {

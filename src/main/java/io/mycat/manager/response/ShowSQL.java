@@ -43,6 +43,8 @@ import io.mycat.util.StringUtil;
 
 
 /**
+ * 管理端口查询响应的列布局由本类定义。
+ * 返回字段包括 ID、USER、START_TIME、EXECUTE_TIME、SQL 等，行数据按相同次序编码。
  * 查询用户最近执行的SQL记录
  * 
  * @author mycat
@@ -81,6 +83,7 @@ public final class ShowSQL {
         eof.packetId = ++packetId;
     }
 
+    /** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
     public static void execute(ManagerConnection c, boolean isClear) {
         ByteBuffer buffer = c.allocate();
 
@@ -127,6 +130,7 @@ public final class ShowSQL {
         c.write(buffer);
     }
 
+    /** 按结果头中 ID、USER、START_TIME 等字段的原有顺序组装行值。字段定义与行值需要按位置对应。 */
     private static RowDataPacket getRow(String user, UserSqlLastStat.SqlLast sql, int idx, String charset) {
         
     	RowDataPacket row = new RowDataPacket(FIELD_COUNT);

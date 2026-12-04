@@ -16,6 +16,7 @@ import io.mycat.route.function.AbstractPartitionAlgorithm;
 
 
 /**
+ * 从 ConfigComparer.loadMigratorTable 可以跟到这里的构造过程。
  * 表迁移信息，包括:
  * 表名、迁移前后的数据节点、表数据量、迁移前后数据分布对比
  * @author haonan108
@@ -45,6 +46,9 @@ public class TableMigrateInfo {
     
     private Map<String,String> dnMigrateSize;
 	
+	/**
+	 * 构造时保留 schemaName、tableName、oldDataNodes、newDataNodes、newRuleAlgorithm，这些值随同一实例传给后续操作。
+	 */
 	public TableMigrateInfo(String schemaName, String tableName, List<DataNode> oldDataNodes,
 			List<DataNode> newDataNodes, AbstractPartitionAlgorithm newRuleAlgorithm, String column) {
 		super();
@@ -60,6 +64,7 @@ public class TableMigrateInfo {
 			isExpantion = false;
 		}
 		dnMigrateSize = new TreeMap<>(new Comparator<String>() {
+			/** 排序或比较以 {@code o1.compareTo(o2)} 的结果决定先后。返回零表示在本比较规则下相等。 */
 			@Override
 			public int compare(String o1, String o2) {
 				return o1.compareTo(o2);
@@ -123,6 +128,7 @@ public class TableMigrateInfo {
 		System.out.println(DataMigratorUtil.printMigrateInfo(title, map, "="));
 	}
 	
+	/** 后续调用可在 DataMigratorUtil.printMigrateInfo 中继续追踪。 */
 	public void printMigrateSchedule(){
 		String title = getSchemaAndTableName()+" migrate schedule";
 		System.out.println(DataMigratorUtil.printMigrateInfo(title, dnMigrateSize, "->"));
@@ -136,6 +142,7 @@ public class TableMigrateInfo {
 		return isExpantion;
 	}
 
+	/** 在 DataMigrator.migrateData 中读取 dataNodesDetail，可从该调用定位这一状态的使用时机。 */
 	public List<DataNodeMigrateInfo> getDataNodesDetail() {
 		return dataNodesDetail;
 	}
@@ -144,6 +151,9 @@ public class TableMigrateInfo {
 		this.dataNodesDetail = dataNodesDetail;
 	}
 
+	/**
+	 * 在 MigratorConditonFilesMaker.createDirIfNotExist 中读取 schemaName，可从该调用定位这一状态的使用时机。
+	 */
 	public String getSchemaName() {
 		return schemaName;
 	}
@@ -152,6 +162,7 @@ public class TableMigrateInfo {
 		this.schemaName = schemaName;
 	}
 
+	/** 在 DataMigrator.migrateData 中读取 tableName，可从该调用定位这一状态的使用时机。 */
 	public String getTableName() {
 		return tableName;
 	}
@@ -160,6 +171,7 @@ public class TableMigrateInfo {
 		this.tableName = tableName;
 	}
 
+	/** 在 DataMigrator.changeSize 中读取 oldDataNodes，可从该调用定位这一状态的使用时机。 */
 	public List<DataNode> getOldDataNodes() {
 		return oldDataNodes;
 	}
@@ -168,6 +180,7 @@ public class TableMigrateInfo {
 		this.oldDataNodes = oldDataNodes;
 	}
 
+	/** 在 DataMigrator.validate 中读取 newDataNodes，可从该调用定位这一状态的使用时机。 */
 	public List<DataNode> getNewDataNodes() {
 		return newDataNodes;
 	}
@@ -176,6 +189,9 @@ public class TableMigrateInfo {
 		this.newDataNodes = newDataNodes;
 	}
 
+	/**
+	 * 在 MigratorConditonFilesMaker 的构造器 中读取 newRuleAlgorithm，可从该调用定位这一状态的使用时机。
+	 */
 	public AbstractPartitionAlgorithm getNewRuleAlgorithm() {
 		return newRuleAlgorithm;
 	}
@@ -184,6 +200,7 @@ public class TableMigrateInfo {
 		this.newRuleAlgorithm = newRuleAlgorithm;
 	}
 
+	/** 在 MigratorConditonFilesMaker 的构造器 中读取 column，可从该调用定位这一状态的使用时机。 */
 	public String getColumn() {
 		return column;
 	}
@@ -192,10 +209,12 @@ public class TableMigrateInfo {
 		this.column = column;
 	}
 	
+	/** 计算结果由 {@code "["+schemaName+":"+tableName+"]"} 确定。 */
 	public String getSchemaAndTableName(){
 		return "["+schemaName+":"+tableName+"]";
 	}
 
+	/** 在 DataMigrator.validate 中读取 errMessage，可从该调用定位这一状态的使用时机。 */
 	public StringBuffer getErrMessage() {
 		return errMessage;
 	}
@@ -204,6 +223,7 @@ public class TableMigrateInfo {
 		this.errMessage = new StringBuffer(errMessage);
 	}
 
+	/** 在 DataMigrator.validate 中读取 size，可从该调用定位这一状态的使用时机。 */
 	public AtomicLong getSize() {
 		return size;
 	}
@@ -212,10 +232,12 @@ public class TableMigrateInfo {
 		this.size = new AtomicLong(size);
 	}
 
+	/** 在 DataMigrator.migrateData 中读取 isError，可从该调用定位这一状态的使用时机。 */
 	public boolean isError() {
 		return isError;
 	}
 
+	/** DataMigrator.validate 会在此写入 isError，随后按当前对象的生命周期保存。 */
 	public void setError(boolean isError) {
 		this.isError = isError;
 	}
@@ -232,6 +254,9 @@ public class TableMigrateInfo {
 		this.size = size;
 	}
 
+	/**
+	 * 在 MigratorConditonFilesMaker.statisticalData 中读取 dnMigrateSize，可从该调用定位这一状态的使用时机。
+	 */
 	public Map<String, String> getDnMigrateSize() {
 		return dnMigrateSize;
 	}

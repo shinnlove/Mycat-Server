@@ -31,6 +31,7 @@ import io.mycat.backend.mysql.MySQLMessage;
 import io.mycat.net.FrontendConnection;
 
 /**
+ * 报告命令成功以及影响行数、插入标识和服务器状态。
  * From server to client in response to command, if no error and no result set.
  * 
  * <pre>
@@ -60,6 +61,7 @@ public class OkPacket extends MySQLPacket {
 	public int warningCount;
 	public byte[] message;
 
+	/** 按协议位置解出 fieldCount、affectedRows、insertId、serverStatus，各字段依次消耗读指针后的字节。 */
 	public void read(BinaryPacket bin) {
 		packetLength = bin.packetLength;
 		packetId = bin.packetId;
@@ -74,6 +76,10 @@ public class OkPacket extends MySQLPacket {
 		}
 	}
 
+	/**
+	 * 按协议位置解出 packetLength、packetId、fieldCount、affectedRows，各字段依次消耗读指针后的字节。
+	 * 对应调用见 SingleNodeHandler.okResponse。
+	 */
 	public void read(byte[] data) {
 		MySQLMessage mm = new MySQLMessage(data);
 		packetLength = mm.readUB3();
@@ -88,6 +94,7 @@ public class OkPacket extends MySQLPacket {
 		}
 	}
 
+	/** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
 	public byte[] writeToBytes(FrontendConnection c) {
 		ByteBuffer buffer = c.allocate();
 		this.write(buffer, c);
@@ -98,6 +105,7 @@ public class OkPacket extends MySQLPacket {
 		return data;
 	}
 
+	/** 先以三个小端字节写入包体长度，再写包序号及本报文字段，与 MySQL 前端按长度拆包的顺序相配合。 */
 	private ByteBuffer write(ByteBuffer buffer, FrontendConnection c) {
 
 		int size = calcPacketSize();
@@ -123,6 +131,7 @@ public class OkPacket extends MySQLPacket {
 		c.write(buffer);
 	}
 
+	/** 计算该报文有效载荷的长度，供写包时填写包头或预留缓冲。包头字节需按调用方约定另行处理。 */
 	@Override
 	public int calcPacketSize() {
 		int i = 1;
@@ -140,6 +149,10 @@ public class OkPacket extends MySQLPacket {
 		return "MySQL OK Packet";
 	}
 
+	 /**
+	  * 给可变长度字段附上长度编码，以便接收方在同一行或同一报文中准确找到下一个字段。
+	  * 对应调用见 MultiNodeQueryHandler.okResponse。
+	  */
 	 public byte[] writeToBytes() {
 	
 	   int totalSize = calcPacketSize() + packetHeaderSize;
@@ -169,6 +182,9 @@ public class OkPacket extends MySQLPacket {
 		serverStatus = serverStatus & (~StatusFlags.SERVER_MORE_RESULTS_EXISTS);
 	}
 
+	/**
+	 * 判断条件为 {@code (serverStatus & StatusFlags.SERVER_MORE_RESULTS_EXISTS) > 0}。
+	 */
 	public boolean hasMoreResultsExists() {
 		return (serverStatus & StatusFlags.SERVER_MORE_RESULTS_EXISTS) > 0;
 	}

@@ -24,6 +24,7 @@ class RhsPadding extends Value
 }
 
 /**
+ * 从 BlockingWaitStrategy.waitFor 可以跟到这里的 get 调用。
  * <p>Concurrent sequence class used for tracking the progress of
  * the ring buffer and event processors.  Support a number
  * of concurrent operations including CAS and order writes.
@@ -102,6 +103,7 @@ public class Sequence extends RhsPadding
     }
 
     /**
+     * 通过长整型 CAS 推进共享状态。读到旧值的竞争者需要按返回结果处理。
      * Perform a compare and set operation on the sequence.
      *
      * @param expectedValue The expected current value.
@@ -124,6 +126,7 @@ public class Sequence extends RhsPadding
     }
 
     /**
+     * 用比较并更新决定哪个并发调用取得本轮状态转换，观察返回值可定位竞争分支。
      * Atomically add the supplied value.
      *
      * @param increment The value to add to the sequence.

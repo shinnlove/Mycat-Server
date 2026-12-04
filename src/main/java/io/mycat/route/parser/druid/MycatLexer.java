@@ -8,6 +8,7 @@ import com.alibaba.druid.sql.parser.Keywords;
 import com.alibaba.druid.sql.parser.Token;
 
 /**
+ * 从 MycatExprParser 的构造器 可以跟到这里的构造过程。
  * Created by magicdoom on 2015/3/13.
  */
 public class MycatLexer extends MySqlLexer

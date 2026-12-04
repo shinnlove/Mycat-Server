@@ -53,6 +53,7 @@ import io.mycat.server.util.SchemaUtil;
 import io.mycat.util.StringUtil;
 
 /**
+ * 前端执行 EXPLAIN 可以只让路由器产生计划，并将每个 RouteResultsetNode 的名称和实际语句返回为结果行，适合观察跨片扩展和分页重写。
  * @author mycat
  */
 public class ExplainHandler {
@@ -68,6 +69,10 @@ public class ExplainHandler {
 		fields[1] = PacketUtil.getField("SQL", Fields.FIELD_TYPE_VAR_STRING);
 	}
 
+	/**
+	 * {@code rrs == null} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。
+	 * 调用处见 ServerQueryHandler.query。
+	 */
 	public static void handle(String stmt, ServerConnection c, int offset) {
 		stmt = stmt.substring(offset).trim();
 
@@ -112,6 +117,7 @@ public class ExplainHandler {
 
 	}
 
+	/** 按结果头中 DATA_NODE、SQL 等字段的原有顺序组装行值。字段定义与行值需要按位置对应。 */
 	private static RowDataPacket getRow(RouteResultsetNode node, String charset) {
 		RowDataPacket row = new RowDataPacket(FIELD_COUNT);
 		row.add(StringUtil.encode(node.getName(), charset));
@@ -119,6 +125,7 @@ public class ExplainHandler {
 		return row;
 	}
 
+	/** 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。 */
 	private static RouteResultset getRouteResultset(ServerConnection c,
 			String stmt) {
 		String db = c.getSchema();
@@ -159,6 +166,9 @@ public class ExplainHandler {
 		}
 	}
 
+    /**
+     * {@code pattern.matcher(stmt).find()} 成立时直接返回 {@code true}，其余输入继续走后面的分支。
+     */
     private static boolean isMycatSeq(String stmt, SchemaConfig schema)
     {
         if(pattern.matcher(stmt).find()) {

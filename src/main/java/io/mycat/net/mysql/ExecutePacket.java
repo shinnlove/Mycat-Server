@@ -31,6 +31,7 @@ import io.mycat.backend.mysql.MySQLMessage;
 import io.mycat.backend.mysql.PreparedStatement;
 
 /**
+ * 解析预编译执行命令中的语句号、空值位图、参数类型与实际值。
  * <pre>
  *  Bytes                      Name
  *  -----                      ----
@@ -97,6 +98,10 @@ public class ExecutePacket extends MySQLPacket {
         this.values = new BindValue[pstmt.getParametersNumber()];
     }
 
+    /**
+     * 按协议位置解出 packetLength、packetId、code、statementId，各字段依次消耗读指针后的字节。
+     * 对应调用见 ServerPrepareHandler.execute。
+     */
     public void read(byte[] data, String charset) throws UnsupportedEncodingException {
         MySQLMessage mm = new MySQLMessage(data);
         packetLength = mm.readUB3();

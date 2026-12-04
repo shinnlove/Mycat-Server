@@ -39,6 +39,7 @@ import io.mycat.backend.postgresql.utils.PIOUtils;
 //		Int16
 //		
 //			用于该字段的格式码。目前会是零（文本）或者一（二进制）。 从语句变种 Describe 返回的 RowDescription 里，格式码还是未知的，因此总是零。
+/** 声明每个结果列的名称、类型及格式。 */
 public class RowDescription extends PostgreSQLPacket {
 
 	private int length;
@@ -58,11 +59,16 @@ public class RowDescription extends PostgreSQLPacket {
 		return length;
 	}
 
+	/** 报文类型标记为 {@code PacketMarker.B_RowDescription.getValue()}，用于协议流中识别这一消息。 */
 	@Override
 	public char getMarker() {
 		return PacketMarker.B_RowDescription.getValue();
 	}
 
+	/**
+	 * {@code buffer.get(offset) != PacketMarker.B_RowDescription.getValue()} 成立时抛出 IllegalArgumentException，调用方从异常路径取得结果。
+	 * 调用处见 PacketUtils.parsePacket。
+	 */
 	public static RowDescription parse(ByteBuffer buffer, int offset)
 			throws  IOException {
 		if (buffer.get(offset) != PacketMarker.B_RowDescription.getValue()) {
@@ -101,6 +107,7 @@ public class RowDescription extends PostgreSQLPacket {
 	}
 
 	/**
+	 * 在 PgPacketApaterUtils.rowDescConvertFieldPacket 中读取 columns，可从该调用定位这一状态的使用时机。
 	 * @return the columns
 	 */
 	public ColumnDescription[] getColumns() {
@@ -108,6 +115,7 @@ public class RowDescription extends PostgreSQLPacket {
 	}
 
 	/**
+	 * 在 PgPacketApaterUtils.rowDescConvertFieldPacket 中读取 columnNumber，可从该调用定位这一状态的使用时机。
 	 * @return the columnNumber
 	 */
 	public short getColumnNumber() {
@@ -151,6 +159,7 @@ public class RowDescription extends PostgreSQLPacket {
 		private DataProtocol protocol;
 
 		/**
+		 * 在 PgPacketApaterUtils.rowDescConvertFieldPacket 中读取 columnName，可从该调用定位这一状态的使用时机。
 		 * @return the columnName
 		 */
 		public String getColumnName() {
@@ -196,6 +205,7 @@ public class RowDescription extends PostgreSQLPacket {
 		}
 
 		/**
+		 * 在 PgPacketApaterUtils.rowDescConvertFieldPacket 中读取 columnType，可从该调用定位这一状态的使用时机。
 		 * @return the columnType
 		 */
 		public DateType getColumnType() {

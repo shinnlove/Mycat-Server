@@ -5,6 +5,7 @@ import com.alibaba.druid.sql.ast.expr.SQLMethodInvokeExpr;
 import java.sql.SQLNonTransientException;
 
 /**
+ * 从 DefaultDruidParser.tryInvokeSQLMethod 可以跟到这里的 invoke 调用。
  * 调用sql函数如now()等
  *
  * @author zhuyiqiang

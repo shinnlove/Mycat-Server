@@ -29,6 +29,7 @@ public class MultiProducerSequencer extends AbstractSequencer{
     //为什么不直接将sequence存入availableBuffer，因为这样sequence值会过大，很容易溢出
     private final int indexShift;
 
+    /** 后续调用可在 Util.log2 中继续追踪。 */
     public MultiProducerSequencer(int bufferSize, final WaitStrategy waitStrategy)
     {
         super(bufferSize, waitStrategy);
@@ -158,6 +159,7 @@ public class MultiProducerSequencer extends AbstractSequencer{
         return true;
     }
 
+    /** 完成上述计算后以 {@code getBufferSize() - (produced - consumed)} 作为此路径的返回值。 */
     @Override
     public long remainingCapacity() {
         //与单一生产者的计算方法同理，不考虑并发
@@ -166,12 +168,14 @@ public class MultiProducerSequencer extends AbstractSequencer{
         return getBufferSize() - (produced - consumed);
     }
 
+    /** 后续调用可在 MultiProducerSequencer.next 中继续追踪。 */
     @Override
     public long next() {
         return next(1);
     }
 
     /**
+     * 用比较并更新决定哪个并发调用取得本轮状态转换，观察返回值可定位竞争分支。
      * 用于多个生产者抢占n个RingBuffer槽用于生产Event
      *
      * @param n
@@ -215,6 +219,7 @@ public class MultiProducerSequencer extends AbstractSequencer{
         return next;
     }
 
+    /** 后续调用可在 MultiProducerSequencer.tryNext 中继续追踪。 */
     @Override
     public long tryNext() throws InsufficientCapacityException {
         return tryNext(1);

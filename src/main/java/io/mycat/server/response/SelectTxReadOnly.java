@@ -36,6 +36,8 @@ import io.mycat.util.StringUtil;
 import java.nio.ByteBuffer;
 
 /**
+ * MySQL 客户端查询响应的列布局由本类定义。
+ * 返回字段包括 @@session.tx_read_only，行数据按相同次序编码。
  * @author mycat
  */
 public class SelectTxReadOnly {
@@ -54,6 +56,7 @@ public class SelectTxReadOnly {
 
     }
 
+    /** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
     public static void response(ServerConnection c) {
         ByteBuffer buffer = c.allocate();
         buffer = header.write(buffer, c,true);

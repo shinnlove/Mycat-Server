@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import java.util.Map;
 
 /**
+ * 从 MycatServer.performXARecoveryLog 可以跟到这里的构造过程。
  * Created by zhangchao on 2016/10/18.
  */
 public class XARollbackCallback implements SQLQueryResultListener<SQLQueryResult<Map<String, String>>> {
@@ -23,6 +24,7 @@ public class XARollbackCallback implements SQLQueryResultListener<SQLQueryResult
         this.participantLogEntry = participantLogEntry;
     }
 
+    /** 解释恢复阶段 XA ROLLBACK 的返回值，并按结果更新对应事务参与者的恢复记录。 */
     public void onResult(SQLQueryResult<Map<String, String>> result) {
         //		SQLQueryResult<Map<String, String>> queryRestl=new SQLQueryResult<Map<String, String>>(this.result,!failed, dataNode,errorMsg);
         if(result.isSuccess()) {

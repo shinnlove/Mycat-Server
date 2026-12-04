@@ -30,6 +30,10 @@ import io.mycat.backend.BackendConnection;
 import io.mycat.backend.mysql.nio.handler.ResponseHandler;
 import io.mycat.route.RouteResultsetNode;
 
+/**
+ * 一个逻辑分片落地后的数据库入口，持有 database 名和 dataHost 对应的 PhysicalDBPool。
+ * 先定位分片，再在该池的读写源中选连接。
+ */
 public class PhysicalDBNode {
 	protected static final Logger LOGGER = LoggerFactory
 			.getLogger(PhysicalDBNode.class);
@@ -45,19 +49,23 @@ public class PhysicalDBNode {
 		this.dbPool = dbPool;
 	}
 
+	/** 在 ConfigInitializer.initDataNodes 中读取 name，可从该调用定位这一状态的使用时机。 */
 	public String getName() {
 		return name;
 	}
 
+	/** 在 ConfigInitializer.testConnection 中读取 dbPool，可从该调用定位这一状态的使用时机。 */
 	public PhysicalDBPool getDbPool() {
 		return dbPool;
 	}
 
+	/** 读取dataNode 所映射的后端库名。 */
 	public String getDatabase() {
 		return database;
 	}
 
 	/**
+	 * {@code ds == null} 成立时抛出 RuntimeException，调用方从异常路径取得结果。
 	 * get connection from the same datasource
 	 * 
 	 * @param exitsCon
@@ -77,6 +85,9 @@ public class PhysicalDBNode {
 
 	}
 
+	/**
+	 * {@code schema != null && !schema.equals(this.database)} 成立时抛出 RuntimeException，调用方从异常路径取得结果。
+	 */
 	private void checkRequest(String schema){
 		if (schema != null
 				&& !schema.equals(this.database)) {
@@ -90,10 +101,15 @@ public class PhysicalDBNode {
 		}
 	}
 	
+	/**
+	 * 校验目标库与池状态，结合事务隔离开关、显式主从提示和节点读库资格选择连接。
+	 * 允许在读库执行也要受池的 balance 策略约束。
+	 */
 	public void getConnection(String schema,boolean autoCommit, RouteResultsetNode rrs,
 							ResponseHandler handler, Object attachment) throws Exception {
 		checkRequest(schema);
 
+		// 此时分片已经选好，接下来限制的是这一个 dataHost 内可选择的读写实例。
 		boolean needMaster = !autoCommit && MycatServer.getInstance().getConfig().getSystem().isStrictTxIsolation();
 		if (needMaster && rrs.getRunOnSlave()==null){
 			rrs.setRunOnSlave(false);//#2305
@@ -108,6 +124,7 @@ public class PhysicalDBNode {
 						dbPool.getReadBanlanceCon(schema,autoCommit,handler, attachment, this.database);
 					}else{	// 没有 /*balance*/ 注解
 						LOGGER.debug("rrs.isHasBlanceFlag()" + rrs.isHasBlanceFlag());
+						// 显式请求从库时仍可能没有可用读源，下面的回退会改用写源并更新节点标记。
 						if(!dbPool.getReadCon(schema, autoCommit, handler, attachment, this.database)){
 							LOGGER.warn("Do not have slave connection to use, use master connection instead.");
 							PhysicalDatasource writeSource=dbPool.getSource();
@@ -131,6 +148,7 @@ public class PhysicalDBNode {
 				}
 			}else{	// 没有  /*db_type=master/slave*/ 注解，按照原来的处理方式
 				LOGGER.debug("rrs.getRunOnSlave() " + rrs.getRunOnSlaveDebugInfo());	// null
+				// 无显式主从提示时，由语句和会话决定是否允许均衡读，负载均衡 策略再从池中挑实例。
 				if (rrs.canRunnINReadDB(autoCommit)) {
 					dbPool.getRWBanlanceCon(schema,autoCommit, handler, attachment, this.database);
 				} else {

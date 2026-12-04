@@ -30,10 +30,12 @@ import io.mycat.server.response.*;
 import io.mycat.util.StringUtil;
 
 /**
+ * 从 ServerQueryHandler.query 可以跟到这里的 handle 调用。
  * @author mycat
  */
 public final class ShowHandler {
 
+	/** 后续调用可在 ServerConnection.execute 中继续追踪。 */
 	public static void handle(final String originalStmt, ServerConnection c, int offset) {
 
 		// 排除 “ ` ” 符号

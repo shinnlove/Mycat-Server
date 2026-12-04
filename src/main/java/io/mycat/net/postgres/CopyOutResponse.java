@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 服务器准备向客户端发送 COPY 数据。此处用类型和字段说明记录报文格式。
  * <pre>
  * CopyOutResponse (B) 
  * Byte1('H') Identifies the message as a Start Copy Out response. 

@@ -28,6 +28,7 @@ import io.mycat.manager.ManagerConnection;
 import io.mycat.net.mysql.OkPacket;
 
 /**
+ * 从 ManagerQueryHandler.query 可以跟到这里的 execute 调用。
  * @author mycat
  */
 public class Offline {

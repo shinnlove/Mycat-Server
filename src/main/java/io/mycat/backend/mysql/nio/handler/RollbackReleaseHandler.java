@@ -30,6 +30,7 @@ import org.slf4j.Logger; import org.slf4j.LoggerFactory;
 import io.mycat.backend.BackendConnection;
 
 /**
+ * 在释放仍有事务状态的连接之前处理回滚应答，防止连接带着未结束事务回到池中。
  * @author mycat
  */
 public class RollbackReleaseHandler implements ResponseHandler {
@@ -54,6 +55,7 @@ public class RollbackReleaseHandler implements ResponseHandler {
 		conn.quit();
 	}
 
+	/** 后端返回命令成功包，在此处理路径归还连接，避免该连接持续占用借用名额。 */
 	@Override
 	public void okResponse(byte[] ok, BackendConnection conn) {
 		logger.debug("autocomit is false,but no commit or rollback ,so mycat rollbacked backend conn "+conn);

@@ -42,6 +42,8 @@ import io.mycat.util.LongUtil;
 import io.mycat.util.StringUtil;
 
 /**
+ * 管理端口查询响应的列布局由本类定义。
+ * 返回字段包括 USER、DATASOURCE、START_TIME、EXECUTE_TIME、SQL 等，行数据按相同次序编码。
  * 查询每个用户的执行时间超过设定阈值的SQL, 默认TOP10
  * 
  * @author mycat
@@ -84,6 +86,7 @@ public final class ShowSQLSlow {
     }
 
     /**
+     * 后续调用可在 AbstractConnection.allocate 中继续追踪。
      * 
      * @param c
      * @param isClear   查询完成后是否清理掉内存里面的所有慢SQL数据
@@ -136,6 +139,7 @@ public final class ShowSQLSlow {
         c.write(buffer);
     }
 
+    /** 按结果头中 USER、DATASOURCE、START_TIME 等字段的原有顺序组装行值。字段定义与行值需要按位置对应。 */
     private static RowDataPacket getRow(String user, SQLRecord sql, String charset) {
         RowDataPacket row = new RowDataPacket(FIELD_COUNT);
         row.add( StringUtil.encode(user, charset) );

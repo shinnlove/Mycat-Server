@@ -18,6 +18,8 @@ import io.mycat.util.LongUtil;
 import io.mycat.util.StringUtil;
 
 /**
+ * 管理端口查询响应的列布局由本类定义。
+ * 返回字段包括 USER、ROWS、START_TIME、EXECUTE_TIME、SQL 等，行数据按相同次序编码。
  * 
  * 查询每个用户大集合返回的 SQL
  * 
@@ -57,6 +59,7 @@ public class ShowSQLLarge {
         eof.packetId = ++packetId;
     }
 
+    /** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
     public static void execute(ManagerConnection c, boolean isClear) {
         ByteBuffer buffer = c.allocate();
 
@@ -100,6 +103,7 @@ public class ShowSQLLarge {
         c.write(buffer);
     }
 
+    /** 按结果头中 USER、ROWS、START_TIME 等字段的原有顺序组装行值。字段定义与行值需要按位置对应。 */
     private static RowDataPacket getRow(String user, UserSqlLargeStat.SqlLarge sql, String charset, String host) {
         RowDataPacket row = new RowDataPacket(FIELD_COUNT);
         row.add( StringUtil.encode(user, charset) );

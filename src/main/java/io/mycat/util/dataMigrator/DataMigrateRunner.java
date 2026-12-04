@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 
 
 /**
+ * 从 DataMigrator.migrateData 可以跟到这里的构造过程。
  * 数据迁移过程类
  * @author haonan108
  *
@@ -23,6 +24,7 @@ public  class DataMigrateRunner implements Runnable{
 	
 	
 	
+	/** 构造时保留 tableName、conditionFile、src、target、table，这些值随同一实例传给后续操作。 */
 	public DataMigrateRunner(TableMigrateInfo table, DataNode src,DataNode target,String tableName,File conditionFile){
 		this.tableName = tableName;
 		this.conditionFile= conditionFile;
@@ -32,6 +34,7 @@ public  class DataMigrateRunner implements Runnable{
 		dataIO = DataIOFactory.createDataIO(src.getDbType());
 	}
 
+	/** {@code table.isError()} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。 */
 	@Override
 	public void run() {
 		if(table.isError()) {

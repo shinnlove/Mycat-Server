@@ -36,6 +36,7 @@ import io.mycat.net.mysql.RowDataPacket;
 import io.mycat.server.ServerConnection;
 
 /**
+ * MySQL 客户端查询响应的列布局由本类定义。返回字段包括 STATUS，行数据按相同次序编码。
  * 加入了offline状态推送，用于心跳语句。
  * 
  * @author mycat
@@ -62,6 +63,7 @@ public class ShowCobarStatus {
         lastEof.packetId = ++packetId;
     }
 
+    /** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
     public static void response(ServerConnection c) {
         if (MycatServer.getInstance().isOnline()) {
             ByteBuffer buffer = c.allocate();

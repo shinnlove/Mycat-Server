@@ -19,6 +19,7 @@ import io.mycat.route.parser.druid.MycatSchemaStatVisitor;
 import io.mycat.util.StringUtil;
 
 
+/** 提取建表目标与定义，在路由 DDL 时处理分片算法需要的附加列等信息。 */
 public class DruidCreateTableParser extends DefaultDruidParser {
 
 	@Override
@@ -26,6 +27,7 @@ public class DruidCreateTableParser extends DefaultDruidParser {
 			MycatSchemaStatVisitor visitor) {
 	}
 	
+	/** 从表规则取回启动时绑定的算法实例，计算的是表内节点位置。 */
 	@Override
 	public void statementParse(SchemaConfig schema, RouteResultset rrs, SQLStatement stmt) throws SQLNonTransientException {
 		MySqlCreateTableStatement createStmt = (MySqlCreateTableStatement)stmt;

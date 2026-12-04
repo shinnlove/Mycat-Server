@@ -31,6 +31,7 @@ import io.mycat.backend.mysql.MySQLMessage;
 import io.mycat.net.FrontendConnection;
 
 /**
+ * 携带服务器错误号、状态及消息，客户端可由此获知本次命令失败。
  * From server to client in response to command, if error.
  * 
  * <pre>
@@ -58,6 +59,10 @@ public class ErrorPacket extends MySQLPacket {
 	public byte[] sqlState = DEFAULT_SQLSTATE;
 	public byte[] message;
 
+	/**
+	 * 按协议位置解出 fieldCount、errno、message，各字段依次消耗读指针后的字节。
+	 * 对应调用见 MySQLDataSource.testConnection。
+	 */
 	public void read(BinaryPacket bin) {
 		packetLength = bin.packetLength;
 		packetId = bin.packetId;
@@ -71,6 +76,10 @@ public class ErrorPacket extends MySQLPacket {
 		message = mm.readBytes();
 	}
 
+	/**
+	 * 按协议位置解出 packetLength、packetId、fieldCount、errno，各字段依次消耗读指针后的字节。
+	 * 对应调用见 SingleNodeHandler.errorResponse。
+	 */
 	public void read(byte[] data) {
 		MySQLMessage mm = new MySQLMessage(data);
 		packetLength = mm.readUB3();
@@ -84,6 +93,7 @@ public class ErrorPacket extends MySQLPacket {
 		message = mm.readBytes();
 	}
 
+	/** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
 	public byte[] writeToBytes(FrontendConnection c) {
 		ByteBuffer buffer = c.allocate();
 		buffer = write(buffer, c, false);
@@ -93,6 +103,7 @@ public class ErrorPacket extends MySQLPacket {
 		c.recycle(buffer);
 		return data;
 	}
+	/** 后续调用可在 BufferUtil.writeUB3 中继续追踪。 */
 	public byte[] writeToBytes() {
 		ByteBuffer buffer = ByteBuffer.allocate(calcPacketSize()+4);
 		int size = calcPacketSize();
@@ -111,6 +122,7 @@ public class ErrorPacket extends MySQLPacket {
 
 		return data;
 	}
+	/** 先以三个小端字节写入包体长度，再写包序号及本报文字段，与 MySQL 前端按长度拆包的顺序相配合。 */
 	@Override
 	public ByteBuffer write(ByteBuffer buffer, FrontendConnection c,
 			boolean writeSocketIfFull) {
@@ -137,6 +149,7 @@ public class ErrorPacket extends MySQLPacket {
 		c.write(buffer);
 	}
 
+	/** 计算该报文有效载荷的长度，供写包时填写包头或预留缓冲。包头字节需按调用方约定另行处理。 */
 	@Override
 	public int calcPacketSize() {
 		int size = 9;// 1 + 2 + 1 + 5

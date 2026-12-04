@@ -9,6 +9,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 
 /**
+ * 从 MyCatMemory 的构造器 可以跟到这里的构造过程。
  * Created by zagnix on 2016/6/3.
  */
 public class DataNodeDiskManager {
@@ -23,12 +24,14 @@ public class DataNodeDiskManager {
         this.serializerManager = serializerManager;
     }
 
+    /** 每次调用都构造新的 DataNodeFileManager，返回对象的生命周期由接收方管理。 */
     public DataNodeFileManager diskBlockManager() throws IOException {
         return new DataNodeFileManager(conf, deleteFilesOnStop);
     }
 
 
     /**
+     * 把本次操作得到的数据封装为新的 DiskRowWriter 返回给调用方。
      * A short circuited method to get a block writer that can write data directly to disk.
      * The Block will be appended to the File specified by filename. Callers should handle error
      * cases.

@@ -37,6 +37,7 @@ import java.util.Arrays;
 
 
 /**
+ * 从 BufferArray.writeToByteArrayAndRecycle 可以跟到这里的 arrayCopy 调用。
  * Utility methods to make ByteBuffers less painful
  * The following should illustrate the different ways byte buffers can be used
  *
@@ -85,12 +86,20 @@ public class ByteBufferUtil
     }
 
 
+    /**
+     * 排序或比较以 {@code FastByteOperations.compareUnsigned(o1, 0, o1.length, o2)} 的结果决定先后。
+     * 返回零表示在本比较规则下相等。
+     */
     public static int compare(byte[] o1, ByteBuffer o2)
     {
         return FastByteOperations.compareUnsigned(o1, 0, o1.length, o2);
     }
 
 
+    /**
+     * 排序或比较以 {@code FastByteOperations.compareUnsigned(o1, o2, 0, o2.length)} 的结果决定先后。
+     * 返回零表示在本比较规则下相等。
+     */
     public static int compare(ByteBuffer o1, byte[] o2)
     {
         return FastByteOperations.compareUnsigned(o1, o2, 0, o2.length);
@@ -171,6 +180,7 @@ public class ByteBufferUtil
     }
 
     /**
+     * {@code startIndex < buffer.position()} 成立时直接返回 {@code -1}，其余输入继续走后面的分支。
      * ByteBuffer adaptation of org.apache.commons.lang3.ArrayUtils.lastIndexOf method
      *
      * @param buffer the array to traverse for looking for the object, may be <code>null</code>
@@ -226,6 +236,7 @@ public class ByteBufferUtil
     }
 
     /**
+     * {@code buffer.remaining() == 0} 成立时直接返回 {@code EMPTY_BYTE_BUFFER}，其余输入继续走后面的分支。
      * @return a new copy of the data in @param buffer
      * USUALLY YOU SHOULD USE ByteBuffer.duplicate() INSTEAD, which creates a new Buffer
      * (so you can mutate its position without affecting the original) without copying the underlying array.
@@ -357,6 +368,7 @@ public class ByteBufferUtil
 
         return new InputStream()
         {
+            /** 完成上述计算后以 {@code copy.get() & 0xFF} 作为此路径的返回值。 */
             public int read()
             {
                 if (!copy.hasRemaining()) {
@@ -366,6 +378,7 @@ public class ByteBufferUtil
                 return copy.get() & 0xFF;
             }
 
+            /** {@code !copy.hasRemaining()} 成立时直接返回 {@code -1}，其余输入继续走后面的分支。 */
             @Override
             public int read(byte[] bytes, int off, int len)
             {
@@ -391,6 +404,7 @@ public class ByteBufferUtil
 
 
     /**
+     * {@code bytes1 == null} 成立时直接返回 {@code bytes2 == null ? 0 : -1}，其余输入继续走后面的分支。
      * Compare two ByteBuffer at specified offsets for length.
      * Compares the non equal bytes as unsigned.
      * @param bytes1 First byte buffer to compare.
@@ -433,6 +447,9 @@ public class ByteBufferUtil
 
 
     // Returns whether {@code prefix} is a prefix of {@code value}.
+    /**
+     * {@code prefix.remaining() > value.remaining()} 成立时直接返回 {@code false}，其余输入继续走后面的分支。
+     */
     public static boolean isPrefix(ByteBuffer prefix, ByteBuffer value)
     {
         if (prefix.remaining() > value.remaining()) {
@@ -480,6 +497,7 @@ public class ByteBufferUtil
     }
 
     // changes bb position
+    /** 后续调用可在 ByteBufferUtil.readBytes 中继续追踪。 */
     public static ByteBuffer readBytesWithShortLength(ByteBuffer bb)
     {
         int length = readShortLength(bb);

@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 后端就绪，并携带当前事务状态。此处用类型和字段说明记录报文格式。
  * <pre>
  * ReadyForQuery (B) 
  * Byte1('Z') Identifies the message type. ReadyForQuery is sent whenever the 

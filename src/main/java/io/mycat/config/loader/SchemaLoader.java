@@ -31,6 +31,7 @@ import io.mycat.config.model.SchemaConfig;
 import io.mycat.config.model.rule.TableRuleConfig;
 
 /**
+ * 从 XMLConfigLoader 的构造器 可以跟到这里的 getDataHosts 调用。
  * @author mycat
  */
 public interface SchemaLoader {

@@ -26,9 +26,12 @@ package io.mycat.util;
 import java.nio.charset.Charset;
 import java.util.Date;
 
+/** 从 RowDataPacketGrouper.compareObject 可以跟到这里的 compareNumberByte 调用。 */
 public class ByteUtil {
 
 	/**
+	 * {@code b1 == null || b1.length == 0} 成立时直接返回 {@code -1}，其余输入继续走后面的分支。
+	 * 调用处见 RowDataPacketGrouper.compareObject。
 	 * compare to number or dicamal ascii byte array, for number :123456 ,store
 	 * to array [1,2,3,4,5,6]
 	 * 
@@ -78,6 +81,9 @@ public class ByteUtil {
 		}
 	}
 
+	/**
+	 * {@code b1.length <= 0 && b2.length > 0} 成立时直接返回 {@code b2}，其余输入继续走后面的分支。
+	 */
 	public static byte[] compareNumberArray2(byte[] b1, byte[] b2, int order) {
 		if (b1.length <= 0 && b2.length > 0) {
 			return b2;
@@ -99,6 +105,7 @@ public class ByteUtil {
 		return b1;
 	}
 
+	/** 在 BinaryRowDataPacket.convert 中可查到这里的实参和返回后的处理。 */
 	public static byte[] getBytes(short data) {
 		byte[] bytes = new byte[2];
 		bytes[0] = (byte) (data & 0xff);
@@ -159,6 +166,9 @@ public class ByteUtil {
 //		return (short) ((0xff & bytes[0]) | (0xff00 & (bytes[1] << 8)));
 	}
 
+	/**
+	 * 计算结果由 {@code (char) ((0xff & bytes[0]) | (0xff00 & (bytes[1] << 8)))} 确定。
+	 */
 	public static char getChar(byte[] bytes) {
 		return (char) ((0xff & bytes[0]) | (0xff00 & (bytes[1] << 8)));
 	}
@@ -187,6 +197,7 @@ public class ByteUtil {
 		return Float.parseFloat(new String(bytes));
 	}
 
+	/** 每次调用都构造新的 String，返回对象的生命周期由接收方管理。 */
 	public static String getString(byte[] bytes, String charsetName) {
 		return new String(bytes, Charset.forName(charsetName));
 	}
@@ -227,6 +238,7 @@ public class ByteUtil {
         binaryBytes[1] = (byte) ((value & 0xff00) >> 8);
         return binaryBytes;
     }
+	/** 将时间分量编码成 MySQL 二进制时间格式，处理天数、符号和小数秒等协议字段。 */
 	private static byte[] getBytesFromTime(Date date) {
 		int day = 0;
 		int hour = DateUtil.getHour(date);
@@ -272,6 +284,7 @@ public class ByteUtil {
     	return bytes;
 	}
 	
+	/** 把日期或日期时间拆成二进制协议使用的年月日和时间分量，字段长度随时间精度而变化。 */
 	private static byte[] getBytesFromDate(Date date) {
 		int year = DateUtil.getYear(date);
     	int month = DateUtil.getMonth(date);
@@ -353,6 +366,7 @@ public class ByteUtil {
 		return sb.toString();
 	}
 
+	/** 计算结果由 {@code (b < 32 || b > 127) ? '.' : (char) b} 确定。 */
 	public static char print(byte b) {
 		return (b < 32 || b > 127) ? '.' : (char) b;
 	}
@@ -361,6 +375,7 @@ public class ByteUtil {
 	 * 返回小数点的位置
 	 * @return 找不到 ,其他都是小数点的位置
 	 * */
+	/** 完成上述计算后以 {@code array.length} 作为此路径的返回值。 */
 	public static int getDot(byte[] array) {		
 		for(int s = 0; s < array.length; s++){
 		   if(array[s] == 46) {
@@ -384,6 +399,7 @@ public class ByteUtil {
 	 * @比較        對於b1取0 到b1End進行比較
 	 *          對於b2取0 到b2End進行比較
 	 * */
+	/** {@code b1 == null || b1.length == 0} 成立时直接返回 {@code -1}，其余输入继续走后面的分支。 */
 	public static int compareNumberByte(byte[] b1, int b1End, byte[] b2, int b2End) {
 		if(b1 == null || b1.length == 0) {
 			return -1;
@@ -437,6 +453,10 @@ public class ByteUtil {
 	 *      否則利用byte進行比較 
 	 *         先判斷整數位 再判斷小數位
 	 * */
+	/**
+	 * {@code b1 == null || b1.length == 0} 成立时直接返回 {@code -1}，其余输入继续走后面的分支。
+	 * 调用处见 RowDataPacketSorter.compareObject。
+	 */
 	public static int compareDouble(byte[] b1, byte[] b2) {
 		if(b1 == null || b1.length == 0) {
 			return -1;

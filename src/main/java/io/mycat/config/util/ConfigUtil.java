@@ -48,6 +48,7 @@ import org.xml.sax.SAXParseException;
 import io.mycat.util.StringUtil;
 
 /**
+ * 读取带 DTD 的 XML 文档并提取元素或属性，供 schema、rule、server 各加载器复用。
  * @author mycat
  */
 public class ConfigUtil {
@@ -56,6 +57,7 @@ public class ConfigUtil {
         return filter(text, System.getProperties());
     }
 
+    /** 完成上述计算后以 {@code s.append(text.substring(cur)).toString()} 作为此路径的返回值。 */
     public static String filter(String text, Properties properties) {
         StringBuilder s = new StringBuilder();
         int cur = 0;
@@ -85,6 +87,10 @@ public class ConfigUtil {
         return s.append(text.substring(cur)).toString();
     }
 
+    /**
+     * 完成上述计算后以 {@code builder.parse(xml)} 作为此路径的返回值。
+     * 调用方见 XMLSchemaLoader.load。
+     */
     public static Document getDocument(final InputStream dtd, InputStream xml) throws ParserConfigurationException,
             SAXException, IOException {
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
@@ -92,6 +98,7 @@ public class ConfigUtil {
         factory.setNamespaceAware(false);
         DocumentBuilder builder = factory.newDocumentBuilder();
         builder.setEntityResolver(new EntityResolver() {
+            /** 每次调用都构造新的 InputSource，返回对象的生命周期由接收方管理。 */
             @Override
             public InputSource resolveEntity(String publicId, String systemId) {
                 return new InputSource(dtd);
@@ -128,6 +135,7 @@ public class ConfigUtil {
         return map;
     }
 
+    /** 按 XML 标签遍历配置元素，相关引用在对象装配时解析。 */
     public static Element loadElement(Element parent, String tagName) {
         NodeList nodeList = parent.getElementsByTagName(tagName);
         if (nodeList.getLength() > 1) {
@@ -141,6 +149,8 @@ public class ConfigUtil {
     }
 
     /**
+     * 按 XML 标签遍历配置元素，相关引用在对象装配时解析。
+     * 对应调用见 XMLRuleLoader.loadFunctions。
      * 获取节点下所有property
      * @param parent
      * @return key-value property键值对
@@ -177,6 +187,7 @@ public class ConfigUtil {
         return loadBean((Element) nodeList.item(0));
     }
 
+    /** {@code e == null} 成立时直接返回 {@code null}，其余输入继续走后面的分支。 */
     public static BeanConfig loadBean(Element e) {
         if (e == null) {
             return null;

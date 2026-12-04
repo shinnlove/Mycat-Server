@@ -11,6 +11,7 @@ public class TableConfigMap extends HashMap<String, TableConfig> {
 
 	private static final long serialVersionUID = -6605226933829917213L;
 
+	/** 完成上述计算后以 {@code super.get(tableName)} 作为此路径的返回值。 */
 	@Override
 	public TableConfig get(Object key) {
 		String tableName = key.toString();
@@ -22,6 +23,7 @@ public class TableConfigMap extends HashMap<String, TableConfig> {
 		return super.get(tableName);
 	}
 
+	/** 完成上述计算后以 {@code super.containsKey(tableName)} 作为此路径的返回值。 */
 	@Override
 	public boolean containsKey(Object key) {
 		String tableName = key.toString();

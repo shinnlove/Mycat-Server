@@ -29,6 +29,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.RandomAccess;
 
+/** 从 ShowServerLog.showLogSum 可以跟到这里的 get 调用。 */
 public class CircularArrayList<E>
         extends AbstractList<E> implements RandomAccess {
   
@@ -56,6 +57,7 @@ public class CircularArrayList<E>
   
     // This method is O(n) but will never be called if the
     // CircularArrayList is used in its typical/intended role.
+    /** 后续调用可在 CircularArrayList.set 中继续追踪。 */
     private void shiftBlock(int startIndex, int endIndex) {
         assert (endIndex > startIndex);
         for (int i = endIndex - 1; i >= startIndex; i--) {
@@ -63,11 +65,15 @@ public class CircularArrayList<E>
         }
     }
   
+    /** 计算结果由 {@code tail - head + (tail < head ? n : 0)} 确定。 */
     @Override
     public int size() {
         return tail - head + (tail < head ? n : 0);
     }
   
+    /**
+     * {@code i < 0 || i >= size()} 成立时抛出 IndexOutOfBoundsException，调用方从异常路径取得结果。
+     */
     @Override
     public E get(int i) {
         if (i < 0 || i >= size()) {
@@ -84,6 +90,7 @@ public class CircularArrayList<E>
         return buf.set(wrapIndex(head + i), e);
     }
   
+    /** {@code s == n - 1} 成立时抛出 IllegalStateException，调用方从异常路径取得结果。 */
     @Override
     public void add(int i, E e) {
         int s = size();
@@ -102,6 +109,7 @@ public class CircularArrayList<E>
         set(i, e);
     }
   
+    /** {@code i < 0 || i >= s} 成立时抛出 IndexOutOfBoundsException，调用方从异常路径取得结果。 */
     @Override
     public E remove(int i) {
         int s = size();

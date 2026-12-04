@@ -21,6 +21,7 @@ import io.mycat.backend.postgresql.utils.PIOUtils;
 //		
 //		Byten
 //		一个字段的数值，以相关的格式代码表示的格式展现。 n 是上面的长度。
+/** 携带结果行各列的长度和数据内容。 */
 public class DataRow extends PostgreSQLPacket {
 	public static class DataColumn {
 		/**
@@ -55,6 +56,7 @@ public class DataRow extends PostgreSQLPacket {
 		}
 
 		/**
+		 * 在 PgPacketApaterUtils.rowDataConvertRowDataPacket 中读取 data，可从该调用定位这一状态的使用时机。
 		 * @return the data
 		 */
 		public byte[] getData() {
@@ -87,6 +89,7 @@ public class DataRow extends PostgreSQLPacket {
 	private short columnNumber;
 
 	/**
+	 * 在 PgPacketApaterUtils.rowDataConvertRowDataPacket 中读取 columnNumber，可从该调用定位这一状态的使用时机。
 	 * @return the columnNumber
 	 */
 	public short getColumnNumber() {
@@ -94,6 +97,7 @@ public class DataRow extends PostgreSQLPacket {
 	}
 
 	/**
+	 * 在 PgPacketApaterUtils.rowDataConvertRowDataPacket 中读取 columns，可从该调用定位这一状态的使用时机。
 	 * @return the columns
 	 */
 	public DataColumn[] getColumns() {
@@ -110,11 +114,16 @@ public class DataRow extends PostgreSQLPacket {
 		return length;
 	}
 
+	/** 报文类型标记为 {@code marker}，用于协议流中识别这一消息。 */
 	@Override
 	public char getMarker() {
 		return marker;
 	}
 
+	/**
+	 * {@code buffer.get(offset) != PacketMarker.B_DataRow.getValue()} 成立时抛出 IllegalArgumentException，调用方从异常路径取得结果。
+	 * 调用处见 PacketUtils.parsePacket。
+	 */
 	public static DataRow parse(ByteBuffer buffer, int offset) {
 
 		if (buffer.get(offset) != PacketMarker.B_DataRow.getValue()) {

@@ -35,6 +35,7 @@ import io.mycat.server.NonBlockingSession;
 import io.mycat.util.StringUtil;
 
 /**
+ * 多节点操作共享的完成计数和错误处理。最后一个响应到达才允许把整次操作报告给客户端。
  * @author mycat
  */
 abstract class MultiNodeHandler implements ResponseHandler, Terminatable {
@@ -67,6 +68,7 @@ abstract class MultiNodeHandler implements ResponseHandler, Terminatable {
 
 	private Runnable terminateCallBack;
 
+	/** 这段逻辑需要协调共享状态，进入和退出临界区的边界由同一把锁确定。 */
 	@Override
 	public void terminate(Runnable terminateCallBack) {
 		boolean zeroReached = false;
@@ -85,6 +87,7 @@ abstract class MultiNodeHandler implements ResponseHandler, Terminatable {
 		}
 	}
 
+	/** 通过会话判断连接能否归还，避免在事务或其他仍需该连接的阶段提前释放。 */
 	protected boolean canClose(BackendConnection conn, boolean tryErrorFinish) {
 
 		// realse this connection if safe
@@ -98,6 +101,10 @@ abstract class MultiNodeHandler implements ResponseHandler, Terminatable {
 		return allFinished;
 	}
 
+	/**
+	 * 这段逻辑需要协调共享状态，进入和退出临界区的边界由同一把锁确定。
+	 * 对应调用见 RollbackNodeHandler.rollback。
+	 */
 	protected void decrementCountToZero() {
 		Runnable callback;
 		lock.lock();
@@ -113,6 +120,7 @@ abstract class MultiNodeHandler implements ResponseHandler, Terminatable {
 		}
 	}
 
+	/** 取得后端连接失败，更新尚未完成的节点数，等待相应的收尾条件成立。 */
 	public void connectionError(Throwable e, BackendConnection conn) {
 		setFail("backend connect: "+e);
 		if (LOGGER.isDebugEnabled()) {
@@ -131,6 +139,7 @@ abstract class MultiNodeHandler implements ResponseHandler, Terminatable {
 		this.tryErrorFinished(canClose);
 	}
 
+	/** 后端返回 MySQL 错误包，更新尚未完成的节点数，等待相应的收尾条件成立。 */
 	public void errorResponse(byte[] data, BackendConnection conn) {
 		session.releaseConnectionIfSafe(conn, LOGGER.isDebugEnabled(), false);
 		ErrorPacket err = new ErrorPacket();
@@ -144,6 +153,7 @@ abstract class MultiNodeHandler implements ResponseHandler, Terminatable {
 		this.tryErrorFinished(this.decrementCountBy(1));
 	}
 
+	/** 后续调用可在 NonBlockingSession.clearResources 中继续追踪。 */
 	public boolean clearIfSessionClosed(NonBlockingSession session) {
 		if (session.closed()) {
 			if (LOGGER.isDebugEnabled()) {
@@ -159,6 +169,10 @@ abstract class MultiNodeHandler implements ResponseHandler, Terminatable {
 
 	}
 
+	/**
+	 * 这段逻辑需要协调共享状态，进入和退出临界区的边界由同一把锁确定。
+	 * 对应调用见 MultiNodeQueryHandler.rowEofResponse。
+	 */
 	protected boolean decrementCountBy(int finished) {
 		boolean zeroReached = false;
 		Runnable callback = null;
@@ -179,6 +193,7 @@ abstract class MultiNodeHandler implements ResponseHandler, Terminatable {
 		return zeroReached;
 	}
 
+	/** 在本次处理中把 error 置为 {@code null}，再将 packetId 更新为 {@code 0}。 */
 	protected void reset(int initCount) {
 		nodeCount = initCount;
 		isFailed.set(false);
@@ -199,6 +214,10 @@ abstract class MultiNodeHandler implements ResponseHandler, Terminatable {
 		return err;
 	}
 
+	/**
+	 * 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。
+	 * 对应调用见 MultiNodeQueryHandler.handleDataProcessException。
+	 */
 	protected void tryErrorFinished(boolean allEnd) {
 		if (allEnd && !session.closed()) {
 			
@@ -223,6 +242,7 @@ abstract class MultiNodeHandler implements ResponseHandler, Terminatable {
 
 	}
 
+	/** 后端连接已关闭，更新尚未完成的节点数，等待相应的收尾条件成立。 */
 	public void connectionClose(BackendConnection conn, String reason) {
 		this.setFail("closed connection:" + reason + " con:" + conn);
 		if (LOGGER.isDebugEnabled()) {

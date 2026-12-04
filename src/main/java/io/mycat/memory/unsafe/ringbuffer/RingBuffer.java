@@ -39,6 +39,7 @@ public class RingBuffer<E extends MemoryConsumer> implements Cursored, EventSequ
     protected final int bufferSize;
     protected final Sequencer sequencer;
 
+    /** {@code bufferSize < 1} 成立时抛出 IllegalArgumentException，调用方从异常路径取得结果。 */
     public RingBuffer(EventFactory<E> eventFactory, Sequencer sequencer) {
         this.sequencer = sequencer;
         this.bufferSize = sequencer.getBufferSize();
@@ -99,6 +100,7 @@ public class RingBuffer<E extends MemoryConsumer> implements Cursored, EventSequ
         return elementAt(sequence);
     }
 
+    /** 先由事件转换器填充已取得的槽位，在 finally 中发布对应序号，使消费者能观察到本批已经结束。 */
     private void translateAndPublish(EventTranslator<E> translator, long sequence) {
         try {
             translator.translateTo(get(sequence), sequence);
@@ -206,6 +208,7 @@ public class RingBuffer<E extends MemoryConsumer> implements Cursored, EventSequ
     }
 
     /**
+     * 后续调用可在 RingBuffer.translateAndPublish 中继续追踪。
      * @see io.mycat.memory.unsafe.ringbuffer.common.event.EventSink#publishEvent(EventTranslator)
      */
     @Override
@@ -260,6 +263,7 @@ public class RingBuffer<E extends MemoryConsumer> implements Cursored, EventSequ
         }
     }
 
+    /** 后续调用可在 RingBuffer.checkBatchSizing 中继续追踪。 */
     private void checkBounds(final EventTranslator<E>[] translators, final int batchStartsAt, final int batchSize) {
         checkBatchSizing(batchStartsAt, batchSize);
         batchOverRuns(translators, batchStartsAt, batchSize);
@@ -283,6 +287,7 @@ public class RingBuffer<E extends MemoryConsumer> implements Cursored, EventSequ
     }
 
     /**
+     * 后续调用可在 RingBuffer.publishEvents 中继续追踪。
      * @see io.mycat.memory.unsafe.ringbuffer.common.event.EventSink#publishEvent(EventTranslator)
      */
     @Override
@@ -307,6 +312,7 @@ public class RingBuffer<E extends MemoryConsumer> implements Cursored, EventSequ
     }
 
     /**
+     * 后续调用可在 RingBuffer.translateAndPublishBatch 中继续追踪。
      * @see io.mycat.memory.unsafe.ringbuffer.common.event.EventSink#publishEvent(EventTranslator)
      */
     @Override
@@ -378,6 +384,7 @@ public class RingBuffer<E extends MemoryConsumer> implements Cursored, EventSequ
     }
 
     /**
+     * 后续调用可在 RingBuffer.tryPublishEvents 中继续追踪。
      * @see io.mycat.memory.unsafe.ringbuffer.common.event.EventSink#publishEvent(EventTranslator)
      */
     @Override
@@ -431,6 +438,7 @@ public class RingBuffer<E extends MemoryConsumer> implements Cursored, EventSequ
     }
 
     /**
+     * 后续调用可在 RingBuffer.checkBounds 中继续追踪。
      * @see io.mycat.memory.unsafe.ringbuffer.common.event.EventSink#publishEvent(EventTranslator)
      */
     @Override

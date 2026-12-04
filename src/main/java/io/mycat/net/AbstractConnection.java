@@ -44,6 +44,7 @@ import io.mycat.util.TimeUtil;
 import org.slf4j.Logger; import org.slf4j.LoggerFactory;
 
 /**
+ * 封装共用网络缓冲和 MySQL 包边界处理，完整包才交给 NIOHandler。
  * @author mycat
  */
 public abstract class AbstractConnection implements NIOConnection {
@@ -110,10 +111,12 @@ public abstract class AbstractConnection implements NIOConnection {
         this.writeQueueRecoverThreshold = config.getWriteQueueRecoverThreshold();
 	}
 
+	/** 在 MultiNodeQueryHandler.fieldEofResponse 中读取 charset，可从该调用定位这一状态的使用时机。 */
 	public String getCharset() {
 		return charset;
 	}
 
+	/** 在 MySQLConnection.updateConnectionInfo 中可查到这里的实参和返回后的处理。 */
 	public boolean setCharset(String charset) {
 
 		// 修复PHP字符集设置错误, 如： set names 'utf8'
@@ -131,26 +134,32 @@ public abstract class AbstractConnection implements NIOConnection {
 		}
 	}
 
+	/** 在 FrontendConnection.handle 中读取 isSupportCompress，可从该调用定位这一状态的使用时机。 */
 	public boolean isSupportCompress() {
 		return isSupportCompress;
 	}
 
+	/** FrontendAuthenticator.success 会在此写入 isSupportCompress，随后按当前对象的生命周期保存。 */
 	public void setSupportCompress(boolean isSupportCompress) {
 		this.isSupportCompress = isSupportCompress;
 	}
 
+	/** 读取MySQL 协议字符集对应的数值标识。 */
 	public int getCharsetIndex() {
 		return charsetIndex;
 	}
 
+	/** 读取空闲检查使用的超时设置。 */
 	public long getIdleTimeout() {
 		return idleTimeout;
 	}
 
+	/** 在 MySQLConnection.disableRead 中读取 socketWR，可从该调用定位这一状态的使用时机。 */
 	public SocketWR getSocketWR() {
 		return socketWR;
 	}
 
+	/** 更新空闲检查使用的超时设置。 */
 	public void setIdleTimeout(long idleTimeout) {
 		this.idleTimeout = idleTimeout;
 	}
@@ -159,6 +168,7 @@ public abstract class AbstractConnection implements NIOConnection {
 		return localPort;
 	}
 
+	/** 在 MultiNodeCoordinator.errorResponse 中读取 host，可从该调用定位这一状态的使用时机。 */
 	public String getHost() {
 		return host;
 	}
@@ -167,6 +177,7 @@ public abstract class AbstractConnection implements NIOConnection {
 		this.host = host;
 	}
 
+	/** 在 MultiNodeCoordinator.errorResponse 中读取 port，可从该调用定位这一状态的使用时机。 */
 	public int getPort() {
 		return port;
 	}
@@ -175,14 +186,17 @@ public abstract class AbstractConnection implements NIOConnection {
 		this.port = port;
 	}
 
+	/** NIOConnector.finishConnect 会在此写入 localPort，随后按当前对象的生命周期保存。 */
 	public void setLocalPort(int localPort) {
 		this.localPort = localPort;
 	}
 
+	/** 在 MySQLConnectionHandler.handleLogNodeInfo 中读取 id，可从该调用定位这一状态的使用时机。 */
 	public long getId() {
 		return id;
 	}
 
+	/** NIOConnector.finishConnect 会在此写入 id，随后按当前对象的生命周期保存。 */
 	public void setId(long id) {
 		this.id = id;
 	}
@@ -191,14 +205,17 @@ public abstract class AbstractConnection implements NIOConnection {
 		return TimeUtil.currentTimeMillis() > Math.max(lastWriteTime, lastReadTime) + idleTimeout;
 	}
 
+	/** 在 NIOConnector.connect 中读取 channel，可从该调用定位这一状态的使用时机。 */
 	public NetworkChannel getChannel() {
 		return channel;
 	}
 
+	/** 在 PreparedOkPacket.write 中读取 packetHeaderSize，可从该调用定位这一状态的使用时机。 */
 	public int getPacketHeaderSize() {
 		return packetHeaderSize;
 	}
 
+	/** MycatConfig.setSocketParams 会在此写入 packetHeaderSize，随后按当前对象的生命周期保存。 */
 	public void setPacketHeaderSize(int packetHeaderSize) {
 		this.packetHeaderSize = packetHeaderSize;
 	}
@@ -207,14 +224,17 @@ public abstract class AbstractConnection implements NIOConnection {
 		return maxPacketSize;
 	}
 
+	/** MycatConfig.setSocketParams 会在此写入 maxPacketSize，随后按当前对象的生命周期保存。 */
 	public void setMaxPacketSize(int maxPacketSize) {
 		this.maxPacketSize = maxPacketSize;
 	}
 
+	/** 在 ShowConnection.getRow 中读取 startupTime，可从该调用定位这一状态的使用时机。 */
 	public long getStartupTime() {
 		return startupTime;
 	}
 
+	/** 在 ShowConnectionSQL.getRow 中读取 lastReadTime，可从该调用定位这一状态的使用时机。 */
 	public long getLastReadTime() {
 		return lastReadTime;
 	}
@@ -225,18 +245,22 @@ public abstract class AbstractConnection implements NIOConnection {
 		this.readBuffer = processor.getBufferPool().allocate(size);
 	}
 
+	/** 在 ShowConnectionSQL.getRow 中读取 lastWriteTime，可从该调用定位这一状态的使用时机。 */
 	public long getLastWriteTime() {
 		return lastWriteTime;
 	}
 	
+	/** DruidSequenceHandler.getExecuteSql 会在此写入 lastWriteTime，随后按当前对象的生命周期保存。 */
 	public void setLastWriteTime(long lasttime){
 		this.lastWriteTime = lasttime;
 	}
 
+	/** 在 ShowConnection.getRow 中读取 netInBytes，可从该调用定位这一状态的使用时机。 */
 	public long getNetInBytes() {
 		return netInBytes;
 	}
 
+	/** 在 ShowConnection.getRow 中读取 netOutBytes，可从该调用定位这一状态的使用时机。 */
 	public long getNetOutBytes() {
 		return netOutBytes;
 	}
@@ -245,10 +269,12 @@ public abstract class AbstractConnection implements NIOConnection {
 		return writeAttempts;
 	}
 
+	/** 在 FrontendConnection.rawHandle 中读取 processor，可从该调用定位这一状态的使用时机。 */
 	public NIOProcessor getProcessor() {
 		return processor;
 	}
 
+	/** 在 ShowConnection.getRow 中读取 readBuffer，可从该调用定位这一状态的使用时机。 */
 	public ByteBuffer getReadBuffer() {
 		return readBuffer;
 	}
@@ -263,10 +289,12 @@ public abstract class AbstractConnection implements NIOConnection {
 		this.processor.getBufferPool().recycle(buffer);
 	}
 
+	/** FrontendAuthenticator.success 会在此写入 handler，随后按当前对象的生命周期保存。 */
 	public void setHandler(NIOHandler handler) {
 		this.handler = handler;
 	}
 
+	/** 后续调用可在 CompressUtil.decompressMysqlPacket 中继续追踪。 */
 	@Override
 	public void handle(byte[] data) {
 		if (isSupportCompress()) {
@@ -295,6 +323,8 @@ public abstract class AbstractConnection implements NIOConnection {
 	}
 
 	/**
+	 * {@code isClosed.get()} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。
+	 * 调用处见 NIOSocketWR.asynRead。
 	 * 读取可能的Socket字节流
 	 */
 	public void onReadData(int got) throws IOException {
@@ -418,6 +448,7 @@ public abstract class AbstractConnection implements NIOConnection {
 		}
 	}
 	
+	/** {@code buffer == null} 成立时直接返回 {@code null}，其余输入继续走后面的分支。 */
 	private ByteBuffer compactReadBuffer(ByteBuffer buffer, int offset) {
 		if(buffer == null) {
 			return null;
@@ -429,6 +460,7 @@ public abstract class AbstractConnection implements NIOConnection {
 		return buffer;
 	}
 
+	/** 先在连接缓冲中组织各响应片段，再提交给网络写出路径。 */
 	public void write(byte[] data) {
 		ByteBuffer buffer = allocate();
 		buffer = writeToBuffer(data, buffer);
@@ -436,6 +468,7 @@ public abstract class AbstractConnection implements NIOConnection {
 
 	}
 
+	/** 后续调用可在 CompressUtil.compressMysqlPacket 中继续追踪。 */
 	private final void writeNotSend(ByteBuffer buffer) {
 		if (isSupportCompress()) {
 			ByteBuffer newBuffer = CompressUtil.compressMysqlPacket(buffer, this, compressUnfinishedDataQueue);
@@ -475,6 +508,7 @@ public abstract class AbstractConnection implements NIOConnection {
 	}
 
 	
+	/** 后续调用可在 AbstractConnection.writeNotSend 中继续追踪。 */
 	public ByteBuffer checkWriteBuffer(ByteBuffer buffer, int capacity, boolean writeSocketIfFull) {
 		if (capacity > buffer.remaining()) {
 			if (writeSocketIfFull) {
@@ -492,6 +526,7 @@ public abstract class AbstractConnection implements NIOConnection {
 		}
 	}
 
+	/** 将待发字节写入连接缓冲，剩余空间不足时先处理已填满的缓冲，再继续写入余下内容。 */
 	public ByteBuffer writeToBuffer(byte[] src, ByteBuffer buffer) {
 		int offset = 0;
 		int length = src.length;
@@ -513,6 +548,7 @@ public abstract class AbstractConnection implements NIOConnection {
 		return buffer;
 	}
 
+	/** 后续调用可在 NIOProcessor.removeConnection 中继续追踪。 */
 	@Override
 	public void close(String reason) {
 		if (!isClosed.get()) {
@@ -543,6 +579,7 @@ public abstract class AbstractConnection implements NIOConnection {
 		return isClosed.get();
 	}
 
+	/** 后续调用可在 AbstractConnection.close 中继续追踪。 */
 	public void idleCheck() {
 		if (isIdleTimeout()) {
 			LOGGER.info(toString() + " idle timeout");
@@ -581,6 +618,9 @@ public abstract class AbstractConnection implements NIOConnection {
 		}
 	}
 	
+	/**
+	 * {@code buffer.position() < offset + headerSize} 成立时直接返回 {@code -1}，其余输入继续走后面的分支。
+	 */
 	protected int getPacketLength(ByteBuffer buffer, int offset) {
 		int headerSize = getPacketHeaderSize();
 		if ( isSupportCompress() ) {
@@ -597,6 +637,9 @@ public abstract class AbstractConnection implements NIOConnection {
 		}
 	}
 
+	/**
+	 * 在 MultiNodeQueryHandler.rowEofResponse 中读取 writeQueue，可从该调用定位这一状态的使用时机。
+	 */
 	public ConcurrentLinkedQueue<ByteBuffer> getWriteQueue() {
 		return writeQueue;
 	}
@@ -635,6 +678,9 @@ public abstract class AbstractConnection implements NIOConnection {
 	return 	socketWR.checkAlive();
 	}
 
+    /**
+     * 在 NIOProcessor.checkConSendQueue 中读取 enableFlowController，可从该调用定位这一状态的使用时机。
+     */
     public boolean isEnableFlowController() {
         return enableFlowController;
     }

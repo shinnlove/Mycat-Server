@@ -42,6 +42,7 @@ import java.util.Iterator;
 import java.util.Map;
 
 /**
+ * 从 BeanConfig.create 可以跟到这里的 newInstance 调用。
  * @author mycat
  */
 public class ReflectionProvider {
@@ -50,6 +51,7 @@ public class ReflectionProvider {
             .synchronizedMap(new HashMap<Class<?>, byte[]>());
     private transient FieldDictionary fieldDictionary = new FieldDictionary();
 
+    /** 后续调用可在 ReflectionProvider.instantiateUsingSerialization 中继续追踪。 */
     public Object newInstance(Class<?> type) {
         try {
             Constructor<?>[] c = type.getDeclaredConstructors();
@@ -83,6 +85,7 @@ public class ReflectionProvider {
         }
     }
 
+    /** 后续调用可在 ReflectionProvider.validateFieldAccess 中继续追踪。 */
     public void visitSerializableFields(Object object, Visitor visitor) {
         for (Iterator<Field> iterator = fieldDictionary.serializableFieldsFor(object.getClass()); iterator.hasNext();) {
             Field field = iterator.next();
@@ -101,6 +104,7 @@ public class ReflectionProvider {
         }
     }
 
+    /** 后续调用可在 FieldDictionary.field 中继续追踪。 */
     public void writeField(Object object, String fieldName, Object value, Class<?> definedIn) {
         Field field = fieldDictionary.field(object.getClass(), fieldName, definedIn);
         validateFieldAccess(field);
@@ -139,6 +143,7 @@ public class ReflectionProvider {
         return fieldDictionary.field(definedIn, fieldName, null);
     }
 
+    /** 经序列化机制分配对象，用于普通构造路径不能满足的反射还原场景。 */
     private Object instantiateUsingSerialization(Class<?> type) {
         try {
             byte[] data;

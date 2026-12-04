@@ -107,6 +107,9 @@ import io.mycat.util.TimeUtil;
 import io.mycat.util.ZKUtils;
 
 /**
+ * 整个进程共享一个服务实例。
+ * 构造器装配分片配置、路由服务和缓存，startup 才创建处理器、注册监听并启动后端心跳。
+ * 调试配置错误时要在构造器打断点。
  * @author mycat
  */
 public class MycatServer {
@@ -149,6 +152,7 @@ public class MycatServer {
      */
     private MyCatMemory myCatMemory = null;
 
+    /** 在 FrontendCommandHandler.handle 中读取 INSTANCE，可从该调用定位这一状态的使用时机。 */
     public static final MycatServer getInstance() {
         return INSTANCE;
     }
@@ -174,9 +178,11 @@ public class MycatServer {
 
     private ScheduledFuture<?> recycleSqlStatFuture = null;
 
+    /** new MycatConfig 会同步完成 XML 装配。拦截器、路由和缓存接下来才能引用同一份运行配置。 */
     private MycatServer() {
 
         //读取文件配置
+        // 在创建监听线程之前，先将规则、表、节点及物理池装配到同一配置对象。
         this.config = new MycatConfig();
 
         //定时线程池，单线程线程池
@@ -225,22 +231,29 @@ public class MycatServer {
 
     }
 
+    /** 在 SchemaszkToxmlLoader.notiflyProcess 中读取 startup，可从该调用定位这一状态的使用时机。 */
     public AtomicBoolean getStartup() {
         return startup;
     }
 
+    /**
+     * 在 ShowDirectMemory.showDirectMemoryTotal 中读取 totalNetWorkBufferSize，可从该调用定位这一状态的使用时机。
+     */
     public long getTotalNetWorkBufferSize() {
         return totalNetWorkBufferSize;
     }
 
+    /** 在 OkPacket.writeToBytes 中读取 bufferPool，可从该调用定位这一状态的使用时机。 */
     public BufferPool getBufferPool() {
         return bufferPool;
     }
 
+    /** 在 ShowThreadPool.getExecutors 中读取 timerExecutor，可从该调用定位这一状态的使用时机。 */
     public NameableExecutor getTimerExecutor() {
         return timerExecutor;
     }
 
+    /** 在 HintCatletHandler.route 中读取 catletClassLoader，可从该调用定位这一状态的使用时机。 */
     public DynaClassLoader getCatletClassLoader() {
         return catletClassLoader;
     }
@@ -249,14 +262,19 @@ public class MycatServer {
         return MyCATSequnceProcessor.getInstance();
     }
 
+    /** 在 AbstractRouteStrategy.route 中读取 sqlInterceptor，可从该调用定位这一状态的使用时机。 */
     public SQLInterceptor getSqlInterceptor() {
         return sqlInterceptor;
     }
 
+    /** 在 MigrateTaskWatch.addOrUpdate 中读取 scheduler，可从该调用定位这一状态的使用时机。 */
     public ScheduledExecutorService getScheduler() {
         return scheduler;
     }
 
+    /**
+     * 完成上述计算后以 {@code "'Mycat." + this.getConfig().getSystem().getMycatNodeId() + "." + seq + "'"} 作为此路径的返回值。
+     */
     public String genXATXID() {
         long seq = this.xaIDInc.incrementAndGet();
         if (seq < 0) {
@@ -280,11 +298,13 @@ public class MycatServer {
         return s.substring(0, 8) + s.substring(9, 13) + s.substring(14, 18) + s.substring(19, 23) + s.substring(24);
     }
 
+    /** 在 DataNodeMergeManager 的构造器 中读取 myCatMemory，可从该调用定位这一状态的使用时机。 */
     public MyCatMemory getMyCatMemory() {
         return myCatMemory;
     }
 
     /**
+     * {@code asyncChannelGroups.length == 1} 成立时直接返回 {@code asyncChannelGroups[0]}，其余输入继续走后面的分支。
      * get next AsynchronousChannel ,first is exclude if multi
      * AsynchronousChannelGroups
      *
@@ -305,6 +325,7 @@ public class MycatServer {
         }
     }
 
+    /** 在 FrontendCommandHandler.handle 中读取 config，可从该调用定位这一状态的使用时机。 */
     public MycatConfig getConfig() {
         return config;
     }
@@ -316,12 +337,17 @@ public class MycatServer {
         //ZkConfig.instance().initZk();
     }
 
+    /**
+     * 前端业务端口和管理端口使用各自的连接工厂。
+     * 监听启动后才逐组初始化 dataHost 和心跳，最后处理 XA 恢复及规则数据并设置启动标志。
+     */
     public void startup() throws IOException {
 
         SystemConfig system = config.getSystem();
         int processorCount = system.getProcessors();
 
         //init RouteStrategyFactory first
+        // XML 里保存的解析器名在这里解析为后续 RouteService 使用的默认路由策略。
         RouteStrategyFactory.init();
 
         // server startup
@@ -462,8 +488,10 @@ public class MycatServer {
                     + "Server", system.getBindIp(), system.getServerPort(), system.getServerBacklog(), sf, reactorPool);
         }
         // manager start
+        // 先开放管理入口，再开放业务入口。两种连接进入不同的查询处理器。
         manager.start();
         LOGGER.info(manager.getName() + " is started and listening on " + manager.getPort());
+        // 业务客户端从这个监听器进入，运行配置和路由服务已经构造好。
         server.start();
 
         // server started
@@ -480,6 +508,7 @@ public class MycatServer {
                 LOGGER.info("init datahost: " + node.getHostName() + "  to use datasource index:" + index);
             }
             node.init(Integer.parseInt(index));
+            // 此处遍历的是 dataHost 池。同一个池服务多个逻辑 dataNode 时，探测按源进行。
             node.startHeartbeat();
         }
 
@@ -516,6 +545,7 @@ public class MycatServer {
         LOGGER.info("Perform XA recovery log ...");
         CoordinatorLogEntry[] coordinatorLogEntries = getCoordinatorLogEntries();
         putXARecoveryLogToMemory(coordinatorLogEntries);
+        // 读入旧参与者状态后发送必要的恢复命令。与当前新 SQL 的普通派发分开看。
         performXARecoveryLog(coordinatorLogEntries);
         LOGGER.info("Perform XA recovery log end...");
 
@@ -533,9 +563,11 @@ public class MycatServer {
         }
         initRuleData();
 
+        // 端口绑定、后端初始化遍历、恢复与规则数据处理已经走完，最后发布进程启动标志。
         startup.set(true);
     }
 
+    /** 按固定频率注册后续运行任务，本次方法返回与每次任务真正执行是两个时间点。 */
     public void ensureSqlstatRecycleFuture() {
         if (config.getSystem().getUseSqlStat() == 1) {
             if(recycleSqlStatFuture == null){
@@ -550,6 +582,7 @@ public class MycatServer {
         }
     }
 
+    /** 在开启 ZK 的部署中同步本地规则数据文件。分片函数的类名和静态属性已在 XMLRuleLoader 中解析。 */
     public void initRuleData() {
         if (!isUseZk()) return;
         InterProcessMutex ruleDataLock = null;
@@ -584,6 +617,7 @@ public class MycatServer {
         }
     }
 
+    /** 操作目标由 ZooKeeper 路径确定，需连同此处分配的子路径一起核对监听或读写对象。 */
     private void initZkDnindex() {
         try {
             File file = new File(SystemConfig.getHomePath(), "conf" + File.separator + "dnindex.properties");
@@ -605,6 +639,9 @@ public class MycatServer {
         }
     }
 
+    /**
+     * {@code MycatServer.getInstance().getProcessors() == null} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。
+     */
     public void reloadDnIndex() {
         if (MycatServer.getInstance().getProcessors() == null) return;
         // load datanode active index from properties
@@ -622,8 +659,10 @@ public class MycatServer {
         }
     }
 
+    /** 把本次操作得到的数据封装为新的 Runnable 返回给调用方。 */
     private Runnable catletClassClear() {
         return new Runnable() {
+            /** 后续调用可在 DynaClassLoader.clearUnUsedClass 中继续追踪。 */
             @Override
             public void run() {
                 try {
@@ -707,6 +746,7 @@ public class MycatServer {
         };
     }
 
+    /** {@code !file.exists()} 成立时直接返回 {@code prop}，其余输入继续走后面的分支。 */
     private Properties loadDnIndexProps() {
         Properties prop = new Properties();
         File file = new File(SystemConfig.getHomePath(), "conf" + File.separator + "dnindex.properties");
@@ -731,6 +771,7 @@ public class MycatServer {
     }
 
 
+    /** 后续调用可在 ZKUtils.writeProperty 中继续追踪。 */
     public synchronized boolean saveDataHostIndexToZk(String dataHost, int curIndex) {
         boolean result = false;
         try {
@@ -752,6 +793,7 @@ public class MycatServer {
     }
 
     /**
+     * 调用现场见 PhysicalDBPool.init，可从那里追踪本次操作所处的流程。
      * save cur datanode index to properties file
      *
      * @param
@@ -821,6 +863,10 @@ public class MycatServer {
         return "true".equalsIgnoreCase(loadZk);
     }
 
+    /**
+     * 完成上述计算后以 {@code (isUseZkSwitch && "true".equalsIgnoreCase(loadZk))} 作为此路径的返回值。
+     * 调用方见 PhysicalDBPool.switchSource。
+     */
     public boolean isUseZkSwitch() {
         MycatConfig mycatConfig = config;
         boolean isUseZkSwitch = mycatConfig.getSystem().isUseZKSwitch();
@@ -832,18 +878,27 @@ public class MycatServer {
         return routerService;
     }
 
+    /** 在 DruidUpdateParser.statementParse 中读取 cacheService，可从该调用定位这一状态的使用时机。 */
     public CacheService getCacheService() {
         return cacheService;
     }
 
+    /** 在 FrontendConnection.query 中读取 businessExecutor，可从该调用定位这一状态的使用时机。 */
     public NameableExecutor getBusinessExecutor() {
         return businessExecutor;
     }
 
+    /**
+     * 在 ServerConnection.routeEndExecuteSQL 中读取 routerService，可从该调用定位这一状态的使用时机。
+     */
     public RouteService getRouterservice() {
         return routerService;
     }
 
+    /**
+     * 完成上述计算后以 {@code processors[i]} 作为此路径的返回值。
+     * 调用方见 JDBCDatasource.createNewConnection。
+     */
     public NIOProcessor nextProcessor() {
         int i = ++nextProcessor;
         if (i >= processors.length) {
@@ -852,10 +907,12 @@ public class MycatServer {
         return processors[i];
     }
 
+    /** 读取启动时创建的网络处理器数量。 */
     public NIOProcessor[] getProcessors() {
         return processors;
     }
 
+    /** 在 MySQLConnectionFactory.make 中读取 connector，可从该调用定位这一状态的使用时机。 */
     public SocketConnector getConnector() {
         return connector;
     }
@@ -864,6 +921,7 @@ public class MycatServer {
         return sqlRecorder;
     }
 
+    /** 在 ShowServer.getRow 中读取 startupTime，可从该调用定位这一状态的使用时机。 */
     public long getStartupTime() {
         return startupTime;
     }
@@ -930,6 +988,7 @@ public class MycatServer {
             @Override
             public void run() {
                 timerExecutor.execute(new Runnable() {
+                    /** 后续调用可在 PhysicalDBPool.heartbeatCheck 中继续追踪。 */
                     @Override
                     public void run() {
 
@@ -952,11 +1011,16 @@ public class MycatServer {
     }
 
     // 数据节点定时心跳任务
+    /**
+     * 为各物理池调度探测任务。
+     * 实际探测及状态变化继续看 PhysicalDBPool.doHeartbeat 和具体驱动的心跳实现。
+     */
     private Runnable dataNodeHeartbeat() {
         return new Runnable() {
             @Override
             public void run() {
                 timerExecutor.execute(new Runnable() {
+                    /** 后续调用可在 PhysicalDBPool.doHeartbeat 中继续追踪。 */
                     @Override
                     public void run() {
                         Map<String, PhysicalDBPool> nodes = config.getDataHosts();
@@ -972,6 +1036,7 @@ public class MycatServer {
     //by kaiz : 定时计算datanode active connection
     private Runnable dataNodeCalcActiveCons() {
         return new Runnable() {
+            /** 逐个检查物理池登记的后端实例，同一逻辑分片可能有多个读写候选源。 */
             @Override
             public void run() {
                 timerExecutor.execute(new Runnable() {
@@ -993,6 +1058,7 @@ public class MycatServer {
     //定时清理保存SqlStat中的数据
     private Runnable recycleSqlStat() {
         return new Runnable() {
+            /** 后续调用可在 UserSqlLastStat.recycle 中继续追踪。 */
             @Override
             public void run() {
                 Map<String, UserStat> statMap = UserStatAnalyzer.getInstance().getUserStatMap();
@@ -1009,6 +1075,7 @@ public class MycatServer {
     //定时清理xa任务 对超过阈值的xa任务回滚或者提交
     private Runnable xaTaskCheck() {
         return new Runnable() {
+            /** 后续调用可在 MycatServer.performXARecoveryLog 中继续追踪。 */
             @Override
             public void run() {
                 Collection<CoordinatorLogEntry> coordinatorLogEntries = MultiNodeCoordinator.inMemoryRepository.getAllCoordinatorLogEntries();
@@ -1043,6 +1110,7 @@ public class MycatServer {
             @Override
             public void run() {
                 timerExecutor.execute(new Runnable() {
+                    /** 后续调用可在 GlobalTableUtil.consistencyCheck 中继续追踪。 */
                     @Override
                     public void run() {
                         GlobalTableUtil.consistencyCheck();
@@ -1062,6 +1130,7 @@ public class MycatServer {
     }
 
     //XA recovery log check
+    /** 遍历恢复日志中的参与者，根据各分支已记录的状态决定是否发送补偿性 XA 命令。 */
     private void performXARecoveryLog(CoordinatorLogEntry[] coordinatorLogEntries) {
         //fetch the recovery log
         for (int i = 0; i < coordinatorLogEntries.length; i++) {
@@ -1116,6 +1185,7 @@ public class MycatServer {
         }
    }
 
+    /** 后续调用可在 SQLJob.run 中继续追踪。 */
     private void sendXaCmd(ParticipantLogEntry participantLogEntry, String xacmd,
                            OneRawSQLQueryResultHandler resultHandler) {
         for (SchemaConfig schema : MycatServer.getInstance().getConfig().getSchemas().values()) {
@@ -1137,6 +1207,7 @@ public class MycatServer {
     }
 
     /**
+     * {@code allCoordinatorLogEntries == null} 成立时直接返回 {@code new CoordinatorLogEntry[0]}，其余输入继续走后面的分支。
      * covert the collection to array
      **/
     private CoordinatorLogEntry[] getCoordinatorLogEntries() {
@@ -1150,6 +1221,7 @@ public class MycatServer {
         return allCoordinatorLogEntries.toArray(new CoordinatorLogEntry[allCoordinatorLogEntries.size()]);
     }
 
+    /** 在 RouterUtil.processSQL 中读取 sequenceExecutor，可从该调用定位这一状态的使用时机。 */
     public NameableExecutor getSequenceExecutor() {
         return sequenceExecutor;
     }
@@ -1159,11 +1231,15 @@ public class MycatServer {
         return (DirectByteBufferPool) bufferPool;
     }
 
+    /** 在 MySQLConnectionFactory.make 中读取 aio，可从该调用定位这一状态的使用时机。 */
     public boolean isAIO() {
         return aio;
     }
 
 
+    /**
+     * 在 RouterUtil.processERChildTable 中读取 listeningExecutorService，可从该调用定位这一状态的使用时机。
+     */
     public ListeningExecutorService getListeningExecutorService() {
         return listeningExecutorService;
     }

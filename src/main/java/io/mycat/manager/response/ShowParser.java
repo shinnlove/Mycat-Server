@@ -34,6 +34,8 @@ import io.mycat.net.mysql.ResultSetHeaderPacket;
 import io.mycat.net.mysql.RowDataPacket;
 
 /**
+ * 管理端口查询响应的列布局由本类定义。
+ * 返回字段包括 PROCESSOR_NAME、PARSE_COUNT、TIME_COUNT、MAX_PARSE_TIME、MAX_PARSE_SQL_ID 等，行数据按相同次序编码。
  * @author mycat
  */
 public final class ShowParser {
@@ -71,6 +73,7 @@ public final class ShowParser {
         eof.packetId = ++packetId;
     }
 
+    /** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
     public static void execute(ManagerConnection c) {
         ByteBuffer buffer = c.allocate();
 
@@ -102,6 +105,10 @@ public final class ShowParser {
         c.write(buffer);
     }
 
+    /**
+     * 按结果头中 PROCESSOR_NAME、PARSE_COUNT、TIME_COUNT 等字段的原有顺序组装行值。
+     * 字段定义与行值需要按位置对应。
+     */
     private static RowDataPacket getRow(String charset) {
         RowDataPacket row = new RowDataPacket(FIELD_COUNT);
         row.add(null);

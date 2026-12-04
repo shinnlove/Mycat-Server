@@ -26,6 +26,7 @@ public class TestSorter implements Runnable {
     private static  final  int TEST_SIZE = 1000000;
     private static  int TASK_SIZE = 100;
     private static  CountDownLatch countDownLatch = new CountDownLatch(100);
+    /** 后续调用可在 UnsafeExternalRowSorter.insertRow 中继续追踪。 */
     public  void  runSorter( MyCatMemory myCatMemory,
                              MemoryManager memoryManager,
                              MycatPropertyConf conf) throws NoSuchFieldException, IllegalAccessException, IOException {
@@ -129,6 +130,7 @@ public class TestSorter implements Runnable {
             this.conf = conf;
         }
 
+        /** 后续调用可在 TestSorter.runSorter 中继续追踪。 */
         @Override
         public void run() {
             try {

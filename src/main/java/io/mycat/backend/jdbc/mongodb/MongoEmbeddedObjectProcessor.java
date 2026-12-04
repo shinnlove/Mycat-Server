@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
+ * 从 MongoResultSet.getObject 可以跟到这里的 valueMapper 调用。
  * 处理从MongoDB中获取的内嵌对象(Embeedded Object|SubDocument)，将MongoDB对象转换为对应的Java对象。
  * <hr/>
  * 支持：
@@ -64,6 +65,8 @@ public class MongoEmbeddedObjectProcessor {
     private static final Logger LOG = LoggerFactory.getLogger(MongoEmbeddedObjectProcessor.class);
 
     /**
+     * {@code value == null} 成立时直接返回 {@code null}，其余输入继续走后面的分支。
+     * 调用处见 MongoResultSet.getObject。
      * 将传入的值<code>value</code>转换成对应的类型<code>type</code>返回。
      *
      * @param columnLabel 列名
@@ -176,6 +179,7 @@ public class MongoEmbeddedObjectProcessor {
     }
 
     /**
+     * 后续调用可在 MongoEmbeddedObjectProcessor.loadFields 中继续追踪。
      * 将mongodb的数据对象<code>dbObj</code>转换成对应类型<code>clazzToMapper</code>的对象。<br/>
      * key=fieldName。
      *
@@ -252,6 +256,7 @@ public class MongoEmbeddedObjectProcessor {
     }
 
     /**
+     * 后续调用可在 MongoEmbeddedObjectProcessor.beanMapper 中继续追踪。
      * 将mongodb的数据对象列表<code>basicDBList</code>转换成对应类型<code>arrayClass</code>的数组。<br/>
      * 基本类型直接转换，对象类型使用 {@link #beanMapper(BasicDBObject, Class)}。
      *

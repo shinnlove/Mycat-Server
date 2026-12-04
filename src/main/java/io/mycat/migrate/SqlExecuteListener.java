@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.concurrent.Semaphore;
 
 /**
+ * 从 BinlogStream.exeSql 可以跟到这里的构造过程。
  * Created by nange on 2016/12/13.
  */
 public class SqlExecuteListener implements SQLQueryResultListener<SQLQueryResult<Map<String, String>>> {
@@ -26,6 +27,7 @@ public class SqlExecuteListener implements SQLQueryResultListener<SQLQueryResult
         return sqlJob;
     }
 
+    /** BinlogStream.exeSql 会在此写入 sqlJob，随后按当前对象的生命周期保存。 */
     public void setSqlJob(SQLJob sqlJob) {
         this.sqlJob = sqlJob;
     }
@@ -37,6 +39,7 @@ public class SqlExecuteListener implements SQLQueryResultListener<SQLQueryResult
         this.semaphore = semaphore;
     }
 
+    /** 后续调用可在 BinlogStream.disconnect 中继续追踪。 */
     @Override
     public void onResult(SQLQueryResult<Map<String, String>> result) {
         try {
@@ -61,6 +64,7 @@ public class SqlExecuteListener implements SQLQueryResultListener<SQLQueryResult
     }
 
 
+    /** 操作目标由 ZooKeeper 路径确定，需连同此处分配的子路径一起核对监听或读写对象。 */
     private void pushMsgToZK(String rootZkPath, String child, int status, String msg) throws Exception {
         String path = rootZkPath + "/" + child;
         TaskStatus taskStatus = new TaskStatus();
@@ -75,6 +79,7 @@ public class SqlExecuteListener implements SQLQueryResultListener<SQLQueryResult
         }
     }
 
+    /** 后续调用可在 SQLJob.teminate 中继续追踪。 */
     public void close(String msg) {
         SQLJob curJob = sqlJob;
         if (curJob != null) {

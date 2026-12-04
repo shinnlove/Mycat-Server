@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * GSS 握手尚需交换额外令牌。此处用类型和字段说明记录报文格式。
  * <pre>
  * AuthenticationGSSContinue (B) 
  * Byte1('R') Identifies the message as an authentication request. 

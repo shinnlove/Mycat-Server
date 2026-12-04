@@ -10,6 +10,10 @@ import io.mycat.net.mysql.ResultSetHeaderPacket;
 import io.mycat.server.ServerConnection;
 
 
+/**
+ * MySQL 客户端查询响应的列布局由本类定义。
+ * 返回字段包括 State、duration (summed) in sec，行数据按相同次序编码。
+ */
 public class InformationSchemaProfilingSqlyog
 {
 
@@ -18,6 +22,8 @@ public class InformationSchemaProfilingSqlyog
 
 
 	/**
+	 * 依 MySQL 结果集协议先确定结果字段，数据行随后按相同列顺序生成。
+	 * 对应调用见 ServerConnection.execute。
 	 * response method.
 	 * @param c
 	 */

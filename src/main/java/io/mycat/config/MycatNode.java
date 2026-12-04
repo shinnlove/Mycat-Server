@@ -28,6 +28,7 @@ import org.slf4j.Logger; import org.slf4j.LoggerFactory;
 import io.mycat.config.model.MycatNodeConfig;
 
 /**
+ * 从 MycatCluster 的构造器 可以跟到这里的构造过程。
  * @author mycat
  */
 public class MycatNode {
@@ -45,6 +46,7 @@ public class MycatNode {
 		return name;
 	}
 
+	/** 在 ShowCobarCluster.getRow 中读取 config，可从该调用定位这一状态的使用时机。 */
 	public MycatNodeConfig getConfig() {
 		return config;
 	}

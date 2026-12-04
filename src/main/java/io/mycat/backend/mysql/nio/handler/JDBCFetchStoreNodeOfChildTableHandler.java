@@ -15,11 +15,16 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Map;
 
+/** 通过 JDBC 查找父记录所在库，为带 joinKey 的子表插入提供节点名。 */
 public class JDBCFetchStoreNodeOfChildTableHandler {
 
     private static final Logger LOGGER = LoggerFactory
             .getLogger(JDBCFetchStoreNodeOfChildTableHandler.class);
 
+    /**
+     * {@code result != null} 成立时直接返回 {@code result}，其余输入继续走后面的分支。
+     * 调用处见 RouterUtil.call。
+     */
     public String execute(String schema, String sql, ArrayList<String> dataNodes) {
 
         String key = schema + ":" + sql;

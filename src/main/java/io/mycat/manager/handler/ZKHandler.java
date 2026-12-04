@@ -16,6 +16,7 @@ import io.mycat.manager.response.ReloadZktoXml;
 import io.mycat.util.ZKUtils;
 
 /**
+ * 从 ManagerQueryHandler.query 可以跟到这里的 handle 调用。
  * zookeeper 实现动态配置
  *
  * @author Hash Zhang
@@ -41,6 +42,10 @@ public class ZKHandler {
      */
     public static final String ZK_NODE_PATH = "command";
 
+    /**
+     * 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。
+     * 对应调用见 ManagerQueryHandler.query。
+     */
     public static void handle(String stmt, ManagerConnection c, int offset) {
         String command = stmt.toLowerCase();
         // 检查当前的命令是否为zk reload_from_zk

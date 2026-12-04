@@ -8,6 +8,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import io.mycat.server.parser.ServerParse;
 
 /**
+ * 从 TableStatAnalyzer.onQueryResult 可以跟到这里的 update 调用。
  * SQL统计中,统计出来每个表的读,写的TPS,分辨出当前最热的表，
  * 并且根据是否有关联JOIN来区分为几个不同的“区域”,是一个重要功能,意味着,某些表可以转移到其他的数据库里,做智能优化。
  * 
@@ -49,6 +50,9 @@ public class TableStat implements Comparable<TableStat> {
 		this.lastExecuteTime = 0;
 	}
 	
+	/**
+	 * 以 {@code sqlType} 选择分支，本实现分别处理 {@code ServerParse.SELECT}、{@code ServerParse.UPDATE}、{@code ServerParse.INSERT} 等取值。
+	 */
 	public void update(int sqlType, String sql, long startTime, long endTime, List<String> relaTables) {
 		
 		//记录 RW
@@ -78,6 +82,7 @@ public class TableStat implements Comparable<TableStat> {
 		this.lastExecuteTime = endTime;
 	}
 	
+    /** 在 ShowSQLSumTable.getRow 中读取 table，可从该调用定位这一状态的使用时机。 */
     public String getTable() {
 		return table;
 	}
@@ -100,6 +105,7 @@ public class TableStat implements Comparable<TableStat> {
     	return tables;
     }
     
+    /** 在 ShowSQLSumTable.getRow 中读取 lastExecuteTime，可从该调用定位这一状态的使用时机。 */
     public long getLastExecuteTime() {
 		return lastExecuteTime;
 	}
@@ -111,6 +117,9 @@ public class TableStat implements Comparable<TableStat> {
 		return para == 0? (para2 == 0? o.getTable().hashCode() - getTable().hashCode() :(int) para2) : (int)para ;
 	}
 
+	/**
+	 * 对象相等性检查中，{@code obj instanceof TableStat} 成立时直接返回 {@code this.compareTo((TableStat)obj) == 0}，其余输入继续走后面的分支。
+	 */
 	@Override
 	public boolean equals(Object obj) {
 		if(obj instanceof TableStat) {
@@ -136,10 +145,12 @@ public class TableStat implements Comparable<TableStat> {
 			this.count = count;
 		}
 
+		/** 在 ShowSQLSumTable.getRow 中读取 tableName，可从该调用定位这一状态的使用时机。 */
 		public String getTableName() {
 			return this.tableName;
 		}
 		
+		/** 在 ShowSQLSumTable.getRow 中读取 count，可从该调用定位这一状态的使用时机。 */
 		public int getCount() {
 			return this.count;
 		}

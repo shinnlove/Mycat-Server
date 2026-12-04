@@ -14,9 +14,11 @@ import io.mycat.MycatServer;
 import io.mycat.config.model.SystemConfig;
 
 /**
+ * 接收 ZooKeeper 中的配置变化。本类负责的资源包含 dnindex.properties。
  * Created by magicdoom on 2016/10/27.
  */
 public class BinDataPathChildrenCacheListener implements PathChildrenCacheListener {
+    /** 后续调用可在 BinDataPathChildrenCacheListener.add 中继续追踪。 */
     @Override public void childEvent(CuratorFramework client, PathChildrenCacheEvent event) throws Exception {
         ChildData data = event.getData();
         switch (event.getType()) {
@@ -36,6 +38,7 @@ public class BinDataPathChildrenCacheListener implements PathChildrenCacheListen
         }
     }
 
+    /** 后续调用可在 MycatServer.reloadDnIndex 中继续追踪。 */
     private void add(String name,byte[] data) throws IOException {
         File file = new File(
                 SystemConfig.getHomePath() + File.separator + "conf" ,

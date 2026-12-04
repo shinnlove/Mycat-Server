@@ -23,6 +23,7 @@
  */
 package io.mycat.cache;
 /**
+ * 按容量、过期时间等设置为 CacheService 创建具体缓存。
  * factory used to create cachePool
  * @author wuzhih
  *

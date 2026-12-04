@@ -21,6 +21,7 @@ import io.mycat.route.RouteResultsetNode;
 import io.mycat.route.util.PropertiesUtil;
 import io.mycat.server.parser.ServerParse;
 
+/** 从 ConfigInitializer 的构造器 可以跟到这里的 load 调用。 */
 public class IncrSequenceMySQLHandler implements SequenceHandler {
 
 	protected static final Logger LOGGER = LoggerFactory
@@ -35,6 +36,9 @@ public class IncrSequenceMySQLHandler implements SequenceHandler {
 		private static final IncrSequenceMySQLHandler instance = new IncrSequenceMySQLHandler();
 	}
 
+	/**
+	 * 在 ConfigInitializer 的构造器 中读取 IncrSequenceMySQLHandlerHolder.instance，可从该调用定位这一状态的使用时机。
+	 */
 	public static IncrSequenceMySQLHandler getInstance() {
 		return IncrSequenceMySQLHandlerHolder.instance;
 	}
@@ -80,6 +84,7 @@ public class IncrSequenceMySQLHandler implements SequenceHandler {
 	 */
 	private ConcurrentHashMap<String, SequenceVal> seqValueMap = new ConcurrentHashMap<String, SequenceVal>();
 
+	/** {@code seqVal == null} 成立时抛出 ConfigException，调用方从异常路径取得结果。 */
 	@Override
 	public long nextId(String seqName) {
 		SequenceVal seqVal = seqValueMap.get(seqName);
@@ -120,6 +125,7 @@ public class IncrSequenceMySQLHandler implements SequenceHandler {
 	 *  
 	 * 
 	 * */
+	/** 用比较并更新决定哪个并发调用取得本轮状态转换，观察返回值可定位竞争分支。 */
 	private long getSeqValueFromDB(SequenceVal seqVal) {
 		if (LOGGER.isDebugEnabled()) {
 			LOGGER.debug("get next segement of sequence from db for sequnce:"
@@ -174,6 +180,7 @@ class FetchMySQLSequnceHandler implements ResponseHandler {
 	private static final Logger LOGGER = LoggerFactory
 			.getLogger(FetchMySQLSequnceHandler.class);
 
+	/** 调用现场见 SequenceVal.getSequenceByNaitve，可从那里追踪本次操作所处的流程。 */
 	public void execute(SequenceVal seqVal) {
 		MycatConfig conf = MycatServer.getInstance().getConfig();
 		PhysicalDBNode mysqlDN = conf.getDataNodes().get(seqVal.dataNode);
@@ -198,6 +205,7 @@ class FetchMySQLSequnceHandler implements ResponseHandler {
 		return IncrSequenceMySQLHandler.latestErrors.get(seqName);
 	}
 
+	/** 数据源已交付可用连接，从后端连接的 attachment 取回此次申请携带的上下文。 */
 	@Override
 	public void connectionAcquired(BackendConnection conn) {
 
@@ -232,6 +240,7 @@ class FetchMySQLSequnceHandler implements ResponseHandler {
 
 	}
 
+	/** 后端返回命令成功包，先区分会话状态同步回执与实际业务响应，只有后者才应推动本次命令完成。 */
 	@Override
 	public void okResponse(byte[] ok, BackendConnection conn) {
 		boolean executeResponse = conn.syncAndExcute();

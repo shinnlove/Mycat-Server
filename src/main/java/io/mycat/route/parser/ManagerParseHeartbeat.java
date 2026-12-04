@@ -26,6 +26,7 @@ package io.mycat.route.parser;
 import io.mycat.route.parser.util.Pair;
 
 /**
+ * 识别管理协议中的 HEARTBEAT 命令分支及关键字边界，将整型分类结果交给对应命令处理器。
  * @author songwie
  */
 public final class ManagerParseHeartbeat {
@@ -34,6 +35,7 @@ public final class ManagerParseHeartbeat {
     public static final int DATASOURCE = 1;
     
    // SHOW @@HEARTBEAT
+    /** 按当前偏移继续匹配关键字，对应分支返回 HEARTBEAT。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2HeaCheck(String stmt, int offset) {
         if (stmt.length() > offset + "RTBEAT".length()) {
             char c1 = stmt.charAt(++offset);
@@ -59,6 +61,7 @@ public final class ManagerParseHeartbeat {
         return OTHER;
     }
     // SHOW @@HEARTBEAT.DETAIL
+    /** 按当前偏移继续匹配关键字，对应分支返回 HEARTBEAT_DETAIL。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2HeaDetailCheck(String stmt, int offset) {
         if (stmt.length() > offset + "DETAIL".length()) {
             char c1 = stmt.charAt(++offset);
@@ -78,6 +81,10 @@ public final class ManagerParseHeartbeat {
         return OTHER;
     }
 
+    /**
+     * 完成上述计算后以 {@code new Pair<String, String>("name", "")} 作为此路径的返回值。
+     * 调用方见 ShowHeartbeatDetail.response。
+     */
     public static Pair<String, String> getPair(String stmt) {
         int offset = stmt.indexOf("@@");
         String s = stmt.substring(++offset + " heartbeat.detail".length());

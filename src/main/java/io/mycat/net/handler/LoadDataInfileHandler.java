@@ -24,6 +24,7 @@
 package io.mycat.net.handler;
 
 /**
+ * 从 ServerConnection.close 可以跟到这里的 clear 调用。
  * load data infile
  * 
  * @author magicdoom

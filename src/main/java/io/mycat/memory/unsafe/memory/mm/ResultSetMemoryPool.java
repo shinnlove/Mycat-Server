@@ -10,6 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
 /**
+ * 从 ResultMergeMemoryManager.acquireExecutionMemory 可以跟到这里的 acquireMemory 调用。
  * Created by zagnix on 2016/6/6.
  */
 public class ResultSetMemoryPool extends MemoryPool {
@@ -27,6 +28,7 @@ public class ResultSetMemoryPool extends MemoryPool {
     }
 
 
+    /** 完成上述计算后以 {@code "off-heap memory"} 作为此路径的返回值。 */
     private String poolName(){
 
         switch (memoryMode){
@@ -39,6 +41,9 @@ public class ResultSetMemoryPool extends MemoryPool {
         return "off-heap memory";
     }
 
+    /**
+     * 在 MemoryManager.getDirectMemorUsage 中读取 memoryForConnection，可从该调用定位这一状态的使用时机。
+     */
     public ConcurrentHashMap<Long, Long> getMemoryForConnection() {
         return memoryForConnection;
     }
@@ -47,6 +52,7 @@ public class ResultSetMemoryPool extends MemoryPool {
      */
     private ConcurrentHashMap<Long,Long> memoryForConnection = new ConcurrentHashMap<Long,Long>();
 
+    /** 在 MemoryManager.executionMemoryUsed 中可查到这里的实参和返回后的处理。 */
     @Override
     protected long memoryUsed() {
         synchronized (lock) {
@@ -60,6 +66,7 @@ public class ResultSetMemoryPool extends MemoryPool {
 
 
     /**
+     * 在 MemoryManager.getExecutionMemoryUsageForConnection 中可查到这里的实参和返回后的处理。
      * Returns the memory consumption, in bytes, for the given task.
      */
     public  long getMemoryUsageConnection(long taskAttemptId) {
@@ -73,6 +80,7 @@ public class ResultSetMemoryPool extends MemoryPool {
 
 
     /**
+     * 后续调用可在 ResultSetMemoryPool.poolName 中继续追踪。
      * Try to acquire up to `numBytes` of memory for the given task and return the number of bytes
      * obtained, or 0 if none can be allocated.
      *
@@ -158,6 +166,7 @@ public class ResultSetMemoryPool extends MemoryPool {
     }
 
     /**
+     * 归还此次使用的执行内存，释放的数量同时用于更新内存预算状态。
      * Release all memory for the given task and mark it as inactive (e.g. when a task ends).
      * @return the number of bytes freed.
      */

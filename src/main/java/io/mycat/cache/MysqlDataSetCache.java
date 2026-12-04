@@ -28,6 +28,7 @@ import java.io.IOException;
 import java.io.Serializable;
 
 /**
+ * 从 MysqlDataSetService.validCache 可以跟到这里的 isStoring 调用。
  * cache mysql dataset ,for example "select * from A where .......",cache all
  * result
  * 
@@ -49,10 +50,12 @@ public class MysqlDataSetCache implements Serializable {
 	private volatile long lastAccesTime;
 	private volatile boolean storing = true;
 
+	/** 在 MysqlDataSetService.addIfNotExists 中读取 sql，可从该调用定位这一状态的使用时机。 */
 	public String getSql() {
 		return sql;
 	}
 
+	/** 在 MysqlDataSetService.validCache 中读取 storing，可从该调用定位这一状态的使用时机。 */
 	public boolean isStoring() {
 		return storing;
 	}
@@ -73,6 +76,7 @@ public class MysqlDataSetCache implements Serializable {
 		this.total = total;
 	}
 
+	/** 在 MysqlDataSetService.validCache 中读取 dataFile，可从该调用定位这一状态的使用时机。 */
 	public String getDataFile() {
 		return dataFile;
 	}
@@ -81,6 +85,7 @@ public class MysqlDataSetCache implements Serializable {
 		this.dataFile = dataFile;
 	}
 
+	/** 在 MysqlDataSetService.validCache 中读取 createTime，可从该调用定位这一状态的使用时机。 */
 	public long getCreateTime() {
 		return createTime;
 	}
@@ -114,6 +119,7 @@ public class MysqlDataSetCache implements Serializable {
 		}
 	}
 
+	/** 后续调用可在 MysqlDataSetCache.writeFile 中继续追踪。 */
 	public void appendRecord(byte[] row) throws IOException {
 		writeFile(row);
 		curCount++;

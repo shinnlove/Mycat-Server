@@ -9,6 +9,7 @@ import java.util.Properties;
 import java.util.Set;
 
 /**
+ * 从 MongoDriver.parseURL 可以跟到这里的 formatProperties 调用。
  * @author liuxinsi
  * @mail akalxs@gmail.com
  */

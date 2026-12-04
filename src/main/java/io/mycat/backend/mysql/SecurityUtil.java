@@ -27,12 +27,14 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
 /**
+ * 从 MySQLConnection.passwd 可以跟到这里的 scramble411 调用。
  * 加密解密工具类
  * 
  * @author mycat
  */
 public class SecurityUtil {
 
+    /** 在 MySQLConnection.passwd 中可查到这里的实参和返回后的处理。 */
     public static final byte[] scramble411(byte[] pass, byte[] seed) throws NoSuchAlgorithmException {
         MessageDigest md = MessageDigest.getInstance("SHA-1");
         byte[] pass1 = md.digest(pass);
@@ -47,6 +49,10 @@ public class SecurityUtil {
         return pass3;
     }
 
+    /**
+     * {@code (pass == null) || (pass.length() == 0)} 成立时直接返回 {@code pass}，其余输入继续走后面的分支。
+     * 调用处见 MySQLDataSource.testConnection。
+     */
     public static final String scramble323(String pass, String seed) {
         if ((pass == null) || (pass.length() == 0)) {
             return pass;

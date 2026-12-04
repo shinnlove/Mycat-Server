@@ -30,6 +30,7 @@ import io.mycat.manager.response.CheckGlobalTable;
 import io.mycat.server.interceptor.impl.GlobalTableUtil;
 import io.mycat.sqlengine.SQLQueryResult;
 
+/** 定义全局表一致性检查收集端接收结果的接口。 */
 public class ConsistenCollectHandler {
     public static final Logger LOGGER = LoggerFactory.getLogger(ConsistenCollectHandler.class);
 
@@ -43,6 +44,7 @@ public class ConsistenCollectHandler {
 	private final String schemaName; //dataBase
 	private final AtomicInteger successTime; //成功次数
 	private final ManagerConnection con; //session
+	/** 构造时保留 tableName、schemaName、retryTime、intervalTime、con，这些值随同一实例传给后续操作。 */
 	public ConsistenCollectHandler(ManagerConnection c, String tableName, 
 			String schemaName, int dnCount, int retryTime, long intervalTime) {
 		this.tableName = tableName;
@@ -63,6 +65,10 @@ public class ConsistenCollectHandler {
 	
 	private ReentrantLock lock = new ReentrantLock();
 	Map<String, List<SQLQueryResult<Map<String, String>>>> resultMap = new HashMap<>();
+	/**
+	 * 这段逻辑需要协调共享状态，进入和退出临界区的边界由同一把锁确定。
+	 * 对应调用见 MySQLConsistencyCheckerHandler.setResult。
+	 */
 	public void onSuccess(SQLQueryResult<Map<String, String>> result) {
 		if(isStop.get() == true){
 			return ;
@@ -132,6 +138,7 @@ public class ConsistenCollectHandler {
 		}
 	}	
 
+	/** 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。 */
 	public void onError(String msg) {
 		this.cancelTask();
 		///将错误消息写回mysql端
@@ -158,6 +165,7 @@ public class ConsistenCollectHandler {
 	}
 	 
 	 
+	/** 后续调用可在 MySQLConsistencyChecker.checkMaxTimeStamp 中继续追踪。 */
 	public void run() {
 		int count = sendTime.incrementAndGet();
 		//所有的校验最大的时间的任务发送完成

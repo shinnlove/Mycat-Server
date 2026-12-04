@@ -21,11 +21,13 @@ import io.mycat.memory.unsafe.Platform;
 
 import java.util.Arrays;
 
+/** 从 PrefixComparators.computePrefix 可以跟到这里的 getPrefix 调用。 */
 public final class ByteArray {
 
   public static final byte[] EMPTY_BYTE = new byte[0];
 
   /**
+   * 直接在源和目标内存区域之间搬运字节。长度与偏移决定本次读写的边界。
    * Writes the content of a byte array into a memory address, identified by an object and an
    * offset. The target memory address must already been allocated, and have enough space to
    * hold all the bytes in this string.
@@ -35,6 +37,7 @@ public final class ByteArray {
   }
 
   /**
+   * {@code bytes == null} 成立时直接返回 {@code 0L}，其余输入继续走后面的分支。
    * Returns a 64-bit integer that can be used as the prefix used in sorting.
    */
   public static long getPrefix(byte[] bytes) {
@@ -51,6 +54,7 @@ public final class ByteArray {
     }
   }
 
+  /** {@code pos > bytes.length} 成立时直接返回 {@code EMPTY_BYTE}，其余输入继续走后面的分支。 */
   public static byte[] subStringSQL(byte[] bytes, int pos, int len) {
     // This pos calculation is according to UTF8String#subStringSQL
     if (pos > bytes.length) {

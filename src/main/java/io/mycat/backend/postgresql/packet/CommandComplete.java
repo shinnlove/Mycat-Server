@@ -23,6 +23,7 @@ import io.mycat.backend.postgresql.utils.PIOUtils;
 //		对于 MOVE 命令，标记是 MOVE rows，这里的 rows 是游标未知改变的行数。
 //		
 //		对于 FETCH 命令，标记是 FETCH rows，这里的 rows 是从游标中检索出来的行数。
+/** 返回已完成命令的标识，部分命令包含影响行数。 */
 public class CommandComplete extends PostgreSQLPacket {
 
 	private int length;
@@ -42,6 +43,9 @@ public class CommandComplete extends PostgreSQLPacket {
 		this.affectedRows = affectedRows;
 	}
 
+	/**
+	 * 在 PostgreSQLBackendConnectionHandler.doProcessCommandComplete 中读取 insertId，可从该调用定位这一状态的使用时机。
+	 */
 	public int getInsertId() {
 		return insertId;
 	}
@@ -71,10 +75,14 @@ public class CommandComplete extends PostgreSQLPacket {
 				&& (commandResponse.startsWith("ROLLBACK") || commandResponse.startsWith("COMMIT"));
 	}
 
+	/**
+	 * 判断条件为 {@code commandResponse != null && (commandResponse.startsWith("SELECT"))}。
+	 */
 	public boolean isSelectComplete() {
 		return commandResponse != null && (commandResponse.startsWith("SELECT"));
 	}
 
+	/** {@code !isDDLComplete()} 成立时直接返回 {@code 0}，其余输入继续走后面的分支。 */
 	public int getRows() {
 		if (!isDDLComplete()) {
 			return 0;
@@ -93,11 +101,18 @@ public class CommandComplete extends PostgreSQLPacket {
 		return 0;
 	}
 
+	/**
+	 * 报文类型标记为 {@code PacketMarker.B_CommandComplete.getValue()}，用于协议流中识别这一消息。
+	 */
 	@Override
 	public char getMarker() {
 		return PacketMarker.B_CommandComplete.getValue();
 	}
 
+	/**
+	 * {@code buffer.get(offset) != PacketMarker.B_CommandComplete.getValue()} 成立时抛出 IllegalArgumentException，调用方从异常路径取得结果。
+	 * 调用处见 PacketUtils.parsePacket。
+	 */
 	public static CommandComplete parse(ByteBuffer buffer, int offset) {
 		if (buffer.get(offset) != PacketMarker.B_CommandComplete.getValue()) {
 			throw new IllegalArgumentException("this packetData not is CommandComplete");
@@ -131,6 +146,9 @@ public class CommandComplete extends PostgreSQLPacket {
 		return 0;
 	}
 
+	/**
+	 * 在 PostgreSQLBackendConnectionHandler.doProcessCommandComplete 中读取 commandResponse，可从该调用定位这一状态的使用时机。
+	 */
 	public String getCommandResponse() {
 		return commandResponse;
 	}

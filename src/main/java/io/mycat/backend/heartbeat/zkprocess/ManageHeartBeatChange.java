@@ -36,6 +36,7 @@ import io.netty.util.internal.ConcurrentSet;
 * 创建作者：zwy
 * 创建日期：2018年5月20日
 */
+/** 处理集群写源切换相关的 ZooKeeper 通知，将各实例的状态纳入协调。 */
 public class ManageHeartBeatChange implements Runnable {
 	
 	public static final Logger LOGGER = LoggerFactory.getLogger(ManageHeartBeatChange.class);
@@ -63,6 +64,7 @@ public class ManageHeartBeatChange implements Runnable {
 	private volatile long changingFinishDate = 0; //节点切换读写节点的状态的改变的路径.
 	private volatile ScheduledFuture<?> future = null;
 	private volatile ScheduledFuture<?> changingResultFutrue = null;
+	/** 构造时保留 dataHost、mycatLeaderLatch，这些值随同一实例传给后续操作。 */
 	public ManageHeartBeatChange(MycatLeaderLatch myLeaderLatch,
 			final String dataHost) throws Exception{
 		statue.set(NOT_SELECT);
@@ -114,6 +116,9 @@ public class ManageHeartBeatChange implements Runnable {
 		return false;
 	}
 	//如果是leader 节点 开始进行监听
+	/**
+	 * 以 {@code type} 选择分支，本实现分别处理 {@code CHILD_ADDED}、{@code CHILD_UPDATED}、{@code CHILD_REMOVED} 等取值。
+	 */
 	public void leaderlisten() {
 		try {
 			if(manageVoteCache != null){
@@ -123,6 +128,7 @@ public class ManageHeartBeatChange implements Runnable {
 			final ManageHeartBeatChange manager = this;
 			//监听投票结果, 然后决定需要选举哪一个为最终的结果。
 			manageVoteCache.getListenable().addListener(new PathChildrenCacheListener() {			
+				/** 后续调用可在 ManageHeartBeatChange.addPath 中继续追踪。 */
 				@Override
 				public void childEvent(CuratorFramework client, PathChildrenCacheEvent event)  {
 					// TODO Auto-generated method stub
@@ -183,6 +189,7 @@ public class ManageHeartBeatChange implements Runnable {
 	 * 决定哪个节点为最终的投票结果
 	 * 所有的节点投票完成 或者 5分钟之内有投票的
 	 * */
+	/** 用比较并更新决定哪个并发调用取得本轮状态转换，观察返回值可定位竞争分支。 */
 	@Override
 	public void run() {
 		if(!statue.compareAndSet(ENTER_SELECT, IS_SELECT) || getNodeSize() == 0) {
@@ -265,6 +272,7 @@ public class ManageHeartBeatChange implements Runnable {
 
 	}
 	//对状态结果切换的主动监控
+	/** 操作目标由 ZooKeeper 路径确定，需连同此处分配的子路径一起核对监听或读写对象。 */
 	private void startChangingResultListen() {
 		 //主动监控切换节点的状态
 		 changingResultFutrue = service.scheduleAtFixedRate(new Runnable() {				

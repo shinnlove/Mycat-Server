@@ -35,6 +35,7 @@ import io.mycat.config.loader.zkprocess.zookeeper.process.ZkMultLoader;
 import io.mycat.manager.response.ReloadConfig;
 
 /**
+ * 接收 ZooKeeper 中的配置变化。本类负责的资源包含 rule.xml。
  * 进行rule的文件从zk中加载
 * 源文件名：RuleszkToxmlLoader.java
 * 文件版本：1.0.0
@@ -108,6 +109,7 @@ public class RuleszkToxmlLoader extends ZkMultLoader implements NotiflyService {
         parseRulesXMl = new RuleParseXmlImpl(xmlParseBase);
     }
 
+    /** 后续调用可在 ReloadConfig.reload 中继续追踪。 */
     @Override
     public boolean notiflyProcess() throws Exception {
         // 1,将集群Rules目录下的所有集群按层次结构加载出来
@@ -146,6 +148,7 @@ public class RuleszkToxmlLoader extends ZkMultLoader implements NotiflyService {
     }
 
     /**
+     * 后续调用可在 ZookeeperProcessListen.watchPath 中继续追踪。
      * 将zk上面的信息转换为javabean对象
     * 方法描述
     * @param zkDirectory
@@ -181,6 +184,7 @@ public class RuleszkToxmlLoader extends ZkMultLoader implements NotiflyService {
     }
 
     /**
+     * 后续调用可在 RuleszkToxmlLoader.writeMapFile 中继续追踪。
      *  读取序列配制文件便利店  
     * 方法描述
     * @param functionList

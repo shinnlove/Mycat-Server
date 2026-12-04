@@ -16,9 +16,11 @@ import io.mycat.route.parser.druid.MycatStatementParser;
 import io.mycat.server.parser.ServerParse;
 
 /**
+ * 从 SQL 对象或语句类别判断逻辑库和表，供连接在没有显式选择库等场景下确定上下文。
  * Created by magicdoom on 2016/1/26.
  */
 public class SchemaUtil {
+    /** 后续调用可在 SchemaUtil.parseTables 中继续追踪。 */
     public static SchemaInfo parseSchema(String sql) {
         try{
             MycatStatementParser parser = new MycatStatementParser(sql);
@@ -28,6 +30,7 @@ public class SchemaUtil {
         }
     }
 
+    /** 后续调用可在 SchemaUtil.parseSchema 中继续追踪。 */
     public static String detectDefaultDb(String sql, int type) {
         String db = null;
         Map<String, SchemaConfig> schemaConfigMap = MycatServer.getInstance().getConfig()
@@ -86,6 +89,7 @@ public class SchemaUtil {
         }
         return db;
     }
+    /** 后续调用可在 SchemaUtil.parseShowTable 中继续追踪。 */
     public static String parseShowTableSchema(String sql) {
         // Matcher ma = SHOW_FULL_TABLE_PATTERN.matcher(sql);
         // if (ma.matches() && ma.groupCount() >= 5) {
@@ -95,6 +99,7 @@ public class SchemaUtil {
 		return fields[3];
     }
     /**
+     * 在 DruidMycatRouteStrategy.analyseShowSQL 中可查到这里的实参和返回后的处理。
      * 解析show full table from|in schema-name where table_type|tables_in_xxx like 'xxx'
      * 
      * @param sql

@@ -48,6 +48,7 @@ import io.mycat.util.LongUtil;
 import io.mycat.util.StringUtil;
 
 /**
+ * 管理端口查询响应的列布局由本类定义。返回字段包括 ID、TABLENAME、RESTULT，行数据按相同次序编码。
  * 全局表一致性检测
  * 
  * @author mycat
@@ -97,6 +98,10 @@ public final class CheckGlobalTable {
         return map;
     }
     
+    /**
+     * 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。
+     * 对应调用见 ShowHandler.handle。
+     */
     public static void execute(ManagerConnection c
     		,String stmt) {
     	Map<String,String> paramster = parse(stmt);
@@ -156,6 +161,7 @@ public final class CheckGlobalTable {
     	//c.writeErrMessage(ErrorCode.ER_BAD_TABLE_ERROR, "XXX");
     }
 
+	/** 按结果头中 ID、TABLENAME、RESTULT 等字段的原有顺序组装行值。字段定义与行值需要按位置对应。 */
 	private static RowDataPacket getRow(int i, String tableName, String result,String charset) {
 		RowDataPacket row = new RowDataPacket(FIELD_COUNT);
 		row.add(LongUtil.toBytes(i));
@@ -163,6 +169,7 @@ public final class CheckGlobalTable {
 		row.add(StringUtil.encode(result, charset));
 		return row;
 	}	
+    /** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
     public static void response(ManagerConnection c,String tableName, String result) {
     	ByteBuffer buffer = c.allocate();
 

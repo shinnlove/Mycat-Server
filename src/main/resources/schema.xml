@@ -2,11 +2,14 @@
 <!DOCTYPE mycat:schema SYSTEM "schema.dtd">
 <mycat:schema xmlns:mycat="http://io.mycat/">
 
+	<!-- TESTDB 是应用 USE 的逻辑库；sqlMaxLimit 会影响部分未显式指定 LIMIT 的 SELECT。 -->
 	<schema name="TESTDB" checkSQLschema="true" sqlMaxLimit="100" randomDataNode="dn1">
 		<!-- auto sharding by id (long) -->
 		<!--splitTableNames 启用<table name 属性使用逗号分割配置多个表,即多个表使用这个配置-->
 <!--fetchStoreNodeByJdbc 启用ER表使用JDBC方式获取DataNode-->
+		<!-- id 是主键。分片列由 rule.xml 中的 sharding-by-intfile 决定，本例实际使用 sharding_id。算法产生的下标 0 和 1 依次代表 dn1、dn2。 -->
 		<table name="customer" primaryKey="id" dataNode="dn1,dn2" rule="sharding-by-intfile" autoIncrement="true" fetchStoreNodeByJdbc="true">
+			<!-- customer_addr.customer_id 对应 customer.id。另见 RouterUtil.processERChildTable，子表需要放在父记录所在的分片。 -->
 			<childTable name="customer_addr" primaryKey="id" joinKey="customer_id" parentKey="id"> </childTable>
 		</table>
 		<!-- <table name="oc_call" primaryKey="ID" dataNode="dn1$0-743" rule="latest-month-calldate"
@@ -14,6 +17,7 @@
 	</schema>
 	<!-- <dataNode name="dn1$0-743" dataHost="localhost1" database="db$0-743"
 		/> -->
+	<!-- dn1 与 dn2 共用 localhost1。节点在这里绑定数据库 db1 或 db2，选读写实例则发生在执行阶段。 -->
 	<dataNode name="dn1" dataHost="localhost1" database="db1" />
 	<dataNode name="dn2" dataHost="localhost1" database="db2" />
 	<dataNode name="dn3" dataHost="localhost1" database="db3" />
@@ -21,6 +25,7 @@
 	 <dataNode name="jdbc_dn1" dataHost="jdbchost" database="db1" />
 	<dataNode	name="jdbc_dn2" dataHost="jdbchost" database="db2" />
 	<dataNode name="jdbc_dn3" 	dataHost="jdbchost" database="db3" /> -->
+	<!-- 默认 balance=0、dbDriver=jdbc，且只有一个 writeHost。默认执行入口是 JDBCConnection.execute。 -->
 	<dataHost name="localhost1" maxCon="1000" minCon="10" balance="0"
 			  writeType="0" dbType="mysql" dbDriver="jdbc" switchType="1"  slaveThreshold="100">
 		<heartbeat>select user()</heartbeat>

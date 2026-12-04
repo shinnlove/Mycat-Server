@@ -25,6 +25,7 @@ package io.mycat.sqlengine.mpp;
 
 import java.io.Serializable;
 
+/** 从 MultiNodeQueryHandler.fieldEofResponse 可以跟到这里的构造过程。 */
 public class ColMeta implements Serializable{
 	public static final int COL_TYPE_DECIMAL = 0;
 	public static final int COL_TYPE_INT = 1;
@@ -72,17 +73,23 @@ public class ColMeta implements Serializable{
         this.avgCountIndex=avgCountIndex;
         this.colType = colType;
     }
+	/** 在 RowDataPacketGrouper.filterHaving 中读取 colIndex，可从该调用定位这一状态的使用时机。 */
 	public int getColIndex() {
 		return colIndex;
 	}
 
+	/** ShareJoin.setRowDataSorterHeader 会在此写入 colIndex，随后按当前对象的生命周期保存。 */
 	public void setColIndex(int colIndex) {
 		this.colIndex = colIndex;
 	}
+	/** 在 DataNodeMergeManager.onRowMetaData 中读取 colType，可从该调用定位这一状态的使用时机。 */
 	public int getColType() {
 		return colType;
 	}
 
+	/**
+	 * 计算结果由 {@code "ColMeta [colIndex=" + colIndex + ", colType=" + colType + "]"} 确定。
+	 */
 	@Override
 	public String toString() {
 		return "ColMeta [colIndex=" + colIndex + ", colType=" + colType + "]";

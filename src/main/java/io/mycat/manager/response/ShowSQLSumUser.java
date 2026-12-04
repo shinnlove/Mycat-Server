@@ -18,6 +18,7 @@ import io.mycat.util.LongUtil;
 import io.mycat.util.StringUtil;
 
 /**
+ * 管理端口查询响应的列布局由本类定义。返回字段包括 ID、USER、R、W、R% 等，行数据按相同次序编码。
  * 查询用户的 SQL 执行情况
  * 
  * 1、用户 R/W数、读占比、并发数
@@ -78,6 +79,7 @@ public class ShowSQLSumUser {
         eof.packetId = ++packetId;
     }
 
+    /** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
     public static void execute(ManagerConnection c, boolean isClear) {
         ByteBuffer buffer = c.allocate();
 
@@ -115,6 +117,7 @@ public class ShowSQLSumUser {
         c.write(buffer);
     }
 
+    /** 按结果头中 ID、USER、R 等字段的原有顺序组装行值。字段定义与行值需要按位置对应。 */
     private static RowDataPacket getRow(UserStat userStat, long idx, String charset) {
         RowDataPacket row = new RowDataPacket(FIELD_COUNT);
         row.add(LongUtil.toBytes(idx));

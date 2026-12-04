@@ -63,6 +63,8 @@ import io.mycat.sqlengine.mpp.LoadData;
 import io.mycat.util.StringUtil;
 
 /**
+ * 这里把条件和 TableConfig 变成节点名。
+ * 读 customer 的普通等值查询应跟入 findRouteWithcConditionsForTables，再观察算法下标如何换成 dataNodes 中的名字。
  * 从ServerRouterUtil中抽取的一些公用方法，路由解析工具类
  * @author wang.dw
  *
@@ -72,6 +74,8 @@ public class RouterUtil {
 	private static final Logger LOGGER = LoggerFactory.getLogger(RouterUtil.class);
 
 	/**
+	 * {@code indx < 0} 成立时直接返回 {@code stmt}，其余输入继续走后面的分支。
+	 * 调用处见 AbstractRouteStrategy.route。
 	 * 移除执行语句中的数据库名
 	 *
 	 * @param stmt		 执行语句
@@ -141,6 +145,8 @@ public class RouterUtil {
 	}
 
 	/**
+	 * 写入已确定的节点并标记路由完成，外层策略据此识别可跳过的重复计算。
+	 * 对应调用见 AbstractRouteStrategy.route。
 	 * 获取第一个节点作为路由
 	 *
 	 * @param rrs		          数据路由集合
@@ -176,6 +182,8 @@ public class RouterUtil {
 
 
 	/**
+	 * 回填逐节点执行计划，之后可在 RouteResultset.nodes 查看该分支产生的目标。
+	 * 对应调用见 AbstractRouteStrategy.route。
 	 * 修复DDL路由
 	 *
 	 * @return RouteResultset
@@ -258,6 +266,7 @@ public class RouterUtil {
 		throw new SQLSyntaxErrorException("op table not in schema----"+tablename);
 	}
 
+	/** 从表规则取回启动时绑定的算法实例，计算的是表内节点位置。 */
 	private  static String changeCreateTable(SchemaConfig schema,String tableName,String sql) {
 		if (schema.getTables().containsKey(tableName)) {
 			MySqlStatementParser parser = new MySqlStatementParser(sql);
@@ -293,6 +302,7 @@ public class RouterUtil {
 	}
 
 	/**
+	 * 在 DruidMycatRouteStrategy.analyseDescrSQL 中可查到这里的实参和返回后的处理。
 	 * 获取table名字
 	 *
 	 * @param stmt  	执行语句
@@ -560,6 +570,7 @@ public class RouterUtil {
 		return tabInd;
 	}
 
+	/** 后续调用可在 RouterUtil.processSQL 中继续追踪。 */
 	public static boolean processWithMycatSeq(SchemaConfig schema, int sqlType,
 			String origSQL, ServerConnection sc) {
 		// check if origSQL is with global sequence
@@ -579,6 +590,7 @@ public class RouterUtil {
 //      modify by yanjunli  序列获取修改为多线程方式。使用分段锁方式,一个序列一把锁。  begin
 //		MycatServer.getInstance().getSequnceProcessor().addNewSql(sessionSQLPair);
 		MycatServer.getInstance().getSequenceExecutor().execute(new Runnable() {
+			/** 后续调用可在 MyCATSequnceProcessor.executeSeq 中继续追踪。 */
 			@Override
 			public void run() {
 				MycatServer.getInstance().getSequnceProcessor().executeSeq(sessionSQLPair);
@@ -588,6 +600,7 @@ public class RouterUtil {
 //		}
 	}
 
+	/** 后续调用可在 RouterUtil.processInsert 中继续追踪。 */
 	public static boolean processInsert(SchemaConfig schema, int sqlType,
 			String origSQL, ServerConnection sc) throws SQLNonTransientException {
 		String tableName = StringUtil.getTableName(origSQL).toUpperCase();
@@ -604,6 +617,7 @@ public class RouterUtil {
 	 *  找到返回主键的的位置
 	 *  找不到返回 -1
 	 * */
+	/** {@code primaryKey == null} 成立时抛出 RuntimeException，调用方从异常路径取得结果。 */
 	private static int isPKInFields(String origSQL,String primaryKey,int firstLeftBracketIndex,int firstRightBracketIndex){
 
 		if (primaryKey == null) {
@@ -637,6 +651,9 @@ public class RouterUtil {
 
 	}
 
+	/**
+	 * {@code valuesIndex + "VALUES".length() <= firstLeftBracketIndex} 成立时抛出 SQLSyntaxErrorException，调用方从异常路径取得结果。
+	 */
 	public static boolean processInsert(ServerConnection sc,SchemaConfig schema,
 			int sqlType,String origSQL,String tableName,String primaryKey) throws SQLNonTransientException {
 
@@ -733,6 +750,7 @@ public class RouterUtil {
 		return processedInsert;
 	}
 
+	/** 扫描 VALUES 后的数据组并处理字符串和括号边界，在不同插入行之间拆分。带逗号的字段值必须留在同一组。 */
 	public static List<String> handleBatchInsert(String origSQL, int valuesIndex) {
 		List<String> handledSQLs = new LinkedList<>();
 		String prefix = origSQL.substring(0, valuesIndex + "VALUES".length());
@@ -872,6 +890,7 @@ public class RouterUtil {
 		return new Object[]{valueArray};
 	}
 	/**
+	 * 扫描 VALUES 后的数据组并处理字符串和括号边界，在不同插入行之间拆分。带逗号的字段值必须留在同一组。
 	 * 对于主键不在插入语句的fields中的SQL，需要改写。比如hotnews主键为id，插入语句为：
 	 * insert into hotnews(title) values('aaa');
 	 * 需要改写成：
@@ -925,6 +944,7 @@ public class RouterUtil {
 //    }
 
 
+	/** 将候选名称封装为每节点一份 RouteResultsetNode，并保留语句及相关读写标记供 NonBlockingSession 派发。 */
 	public static RouteResultset routeToMultiNode(boolean cache,RouteResultset rrs, Collection<String> dataNodes, String stmt) {
 		RouteResultsetNode[] nodes = new RouteResultsetNode[dataNodes.size()];
 		int i = 0;
@@ -948,6 +968,7 @@ public class RouterUtil {
 		return rrs;
 	}
 
+	/** 将候选名称封装为每节点一份 RouteResultsetNode，并保留语句及相关读写标记供 NonBlockingSession 派发。 */
 	public static RouteResultset routeToMultiNode(boolean cache, RouteResultset rrs, Collection<String> dataNodes,
 			String stmt, boolean isGlobalTable) {
 
@@ -956,6 +977,10 @@ public class RouterUtil {
 		return rrs;
 	}
 
+	/**
+	 * 回填逐节点执行计划，之后可在 RouteResultset.nodes 查看该分支产生的目标。
+	 * 对应调用见 DruidMycatRouteStrategy.analyseShowSQL。
+	 */
 	public static void routeForTableMeta(RouteResultset rrs,
 			SchemaConfig schema, String tableName, String sql) {
 		String dataNode = null;
@@ -1031,6 +1056,9 @@ public class RouterUtil {
 		return tc.getRandomDataNode();
 	}
 
+	/**
+	 * 遍历时，{@code pool.getSource().getHostConfig().containDataNode(randomDn)} 成立便跳过当前项。
+	 */
 	@Deprecated
 	private static String getRandomDataNode(TableConfig tc) {
 		//写节点不可用，意味着读节点也不可用。
@@ -1062,6 +1090,8 @@ public class RouterUtil {
 	}
 
 	/**
+	 * 匹配单节点条件的分支直接构造一份节点命令，后续会话可使用单节点处理器。
+	 * 对应调用见 DruidInsertParser.parserChildTable。
 	 * 根据 ER分片规则获取路由集合
 	 *
 	 * @param stmt            执行的语句
@@ -1108,6 +1138,7 @@ public class RouterUtil {
 	}
 
 	/**
+	 * 按表配置取得分片列，再与 SQL 提供的列名匹配，分片列允许与主键不同。
 	 * @return dataNodeIndex -&gt; [partitionKeysValueTuple+]
 	 */
 	public static Set<String> ruleByJoinValueCalculate(RouteResultset rrs, TableConfig tc,
@@ -1170,6 +1201,8 @@ public class RouterUtil {
 
 
 	/**
+	 * 将 ColumnRoutePair 的点值或范围交给算法，再将下标翻译为节点集合。
+	 * 范围结果为空数组时要把表上的全部节点加入候选。
 	 * @return dataNodeIndex -&gt; [partitionKeysValueTuple+]
 	 */
 	public static Set<String> ruleCalculate(TableConfig tc,
@@ -1222,6 +1255,7 @@ public class RouterUtil {
 	}
 
 	/**
+	 * 检查是否可直接落库及是否只有一张表。多表语句还要比较各表候选节点，候选可共址时才可以把该语句交给同一后端。
 	 * 多表路由
 	 */
 	public static RouteResultset tryRouteForTables(SchemaConfig schema, DruidShardingParseInfo ctx,
@@ -1266,6 +1300,7 @@ public class RouterUtil {
 				}
 
 			}
+			// 全局表和单节点表无需用此处的分片键等值算法缩小候选。
 			if(tableConfig.isGlobalTable()) {//全局表
 				if(tablesRouteMap.get(tableName) == null) {
 					tablesRouteMap.put(tableName, new HashSet<String>());
@@ -1357,6 +1392,7 @@ public class RouterUtil {
 
 
 	/**
+	 * 全局表查询可从可用节点中选一处，普通分片表用谓词缩小候选。规则允许且没有可定位条件时，候选扩大为该表的全部节点。
 	 *
 	 * 单表路由
 	 */
@@ -1418,6 +1454,7 @@ public class RouterUtil {
 		}
 	}
 
+	/** 写入已确定的节点并标记路由完成，外层策略据此识别可跳过的重复计算。 */
 	private static RouteResultset routeToDistTableNode(SchemaConfig schema, RouteResultset rrs,
         String orgSql, Map<String, Map<String, Set<ColumnRoutePair>>> tablesAndConditions,
         LayerCachePool cachePool, boolean isSelect, Map.Entry<String, Map<String, Set<ColumnRoutePair>>> entry) throws SQLNonTransientException {
@@ -1482,6 +1519,7 @@ public class RouterUtil {
         return rrs;
     }
 	
+	/** 把分片列的点值或范围交给算法，按返回下标查找物理子表名，填入候选子表集合。 */
 	private static void setNodes(RouteResultset rrs, TableConfig tableConfig, String partionCol,
         Set<String> tablesRouteSet, Map.Entry<String, Map<String, Set<ColumnRoutePair>>> entry1)
         throws SQLNonTransientException {
@@ -1526,6 +1564,7 @@ public class RouterUtil {
         }
     }
 
+	/** 为同一 dataNode 上的候选物理子表分别建立节点命令，将子表名、关联表对应名称及槽位信息带入后续 SQL 改写。 */
 	private static RouteResultsetNode[] getNode(RouteResultset rrs, String orgSql, Set<String> tablesRouteSet,
 			String dataNode, boolean is, String tableName) {
 		Object[] subTables =  tablesRouteSet.toArray();
@@ -1594,6 +1633,9 @@ public class RouterUtil {
 	}
 
 	/**
+	 * 将谓词列与分片列、主键或关联键匹配。
+	 * 点值调用 calculate，检查下标后用表上的节点顺序翻译为节点名。
+	 * 主键缓存是另一条路径。
 	 * 处理分库表路由
 	 */
 	public static void findRouteWithcConditionsForTables(SchemaConfig schema, RouteResultset rrs,
@@ -1664,6 +1706,7 @@ public class RouterUtil {
 						}
 					}
 				}
+				// 分片列与当前谓词匹配成功。等值、IN 和范围走不同计算路径。
 				if (isFoundPartitionValue) {//分库表
                     tablesRouteMap.clear();
 					Set<ColumnRoutePair> partitionValue = columnsMap.get(partionCol);
@@ -1676,6 +1719,7 @@ public class RouterUtil {
 						for(ColumnRoutePair pair : partitionValue) {
 							AbstractPartitionAlgorithm algorithm = tableConfig.getRule().getRuleAlgorithm();
 							if(pair.colValue != null) {
+								// customer 的 sharding_id=10010 在这里得到 1，尚未选出任何数据库连接。
 								Integer nodeIndex = algorithm.calculate(StringUtil.removeBackquote(pair.colValue));
 								if(nodeIndex == null) {
 									String msg = "can't find any valid datanode :" + tableConfig.getName()
@@ -1687,6 +1731,7 @@ public class RouterUtil {
 								ArrayList<String> dataNodes = tableConfig.getDataNodes();
 								String node;
 								if (nodeIndex >=0 && nodeIndex < dataNodes.size()) {
+									// 下标解释权在当前表。默认 customer 的顺序是 dn1、dn2，因此位置 1 对应 dn2。
 									node = dataNodes.get(nodeIndex);
 
 								} else {
@@ -1775,6 +1820,7 @@ public class RouterUtil {
 		}
 	}
 
+	/** 在 DruidMycatRouteStrategy.routeNormalSqlWithAST0 中可查到这里的实参和返回后的处理。 */
 	public static boolean isAllGlobalTable(DruidShardingParseInfo ctx, SchemaConfig schema) {
 		boolean isAllGlobal = false;
 		for(String table : ctx.getTables()) {
@@ -1884,6 +1930,7 @@ public class RouterUtil {
 
 
 	/**
+	 * 在常规 INSERT 路由前处理子表归属。能从父键推出位置时直接定位，否则查询父记录所在分片再执行子表插入。
 	 * 该方法，返回是否是ER子表
 	 * @param schema
 	 * @param origSQL
@@ -1973,6 +2020,7 @@ public class RouterUtil {
 
 				ListenableFuture<String> listenableFuture = MycatServer.getInstance().
 						getListeningExecutorService().submit(new Callable<String>() {
+					/** 后续调用可在 JDBCFetchStoreNodeOfChildTableHandler.execute 中继续追踪。 */
 					@Override
 					public String call() throws Exception {
 						if (tc.getRootParent().getFetchStoreNodeByJdbc()) {
@@ -1990,6 +2038,7 @@ public class RouterUtil {
 
 
 				Futures.addCallback(listenableFuture, new FutureCallback<String>() {
+					/** 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。 */
 					@Override
 					public void onSuccess(String result) {
 						//结果为空，证明上一级表中不存在那条记录，失败
@@ -2072,6 +2121,7 @@ public class RouterUtil {
 				|| insertStmt.getQuery() != null;
 	}
     /**
+     * 分支满足 {@code !Character.isWhitespace(stmt.charAt(startPos))} 时在此结束当前一层的扫描或分派。
      * escape white spaces and get the real start position.
      * @author kevin
      * @param stmt  The sql statement.

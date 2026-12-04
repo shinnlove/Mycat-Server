@@ -40,6 +40,8 @@ import io.mycat.util.LongUtil;
 import java.nio.ByteBuffer;
 
 /**
+ * 管理端口查询响应的列布局由本类定义。
+ * 返回字段包括 NAME、NET_IN、NET_OUT、REACT_COUNT、R_QUEUE 等，行数据按相同次序编码。
  * 查看处理器状态
  *
  * @author mycat
@@ -96,6 +98,7 @@ public final class ShowProcessor {
     eof.packetId = ++packetId;
   }
 
+  /** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
   public static void execute(ManagerConnection c) {
     ByteBuffer buffer = c.allocate();
 
@@ -127,6 +130,7 @@ public final class ShowProcessor {
     c.write(buffer);
   }
 
+  /** 按结果头中 NAME、NET_IN、NET_OUT 等字段的原有顺序组装行值。字段定义与行值需要按位置对应。 */
   private static RowDataPacket getRow(NIOProcessor processor, String charset) {
     BufferPool pool = processor.getBufferPool();
     RowDataPacket row = new RowDataPacket(FIELD_COUNT);

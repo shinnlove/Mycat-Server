@@ -24,6 +24,7 @@
 package io.mycat.net;
 
 /**
+ * 从 FrontendConnection.rawHandle 可以跟到这里的 handle 调用。
  * @author mycat
  */
 public interface NIOHandler {

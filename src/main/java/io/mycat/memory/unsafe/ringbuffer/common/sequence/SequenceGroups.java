@@ -7,12 +7,15 @@ import java.util.concurrent.atomic.AtomicReferenceFieldUpdater;
 import static java.util.Arrays.copyOf;
 
 /**
+ * 从 AbstractSequencer.addGatingSequences 可以跟到这里的 addSequences 调用。
  * @author lmax.Disruptor
  * @version 3.3.5
  * @date 2016/7/25
  */
 public class SequenceGroups {
     /**
+     * 用比较并更新决定哪个并发调用取得本轮状态转换，观察返回值可定位竞争分支。
+     * 对应调用见 AbstractSequencer.addGatingSequences。
      * 原子添加sequences
      *
      * @param holder 原子更新的域所属的类对象
@@ -55,6 +58,8 @@ public class SequenceGroups {
     }
 
     /**
+     * 用比较并更新决定哪个并发调用取得本轮状态转换，观察返回值可定位竞争分支。
+     * 对应调用见 AbstractSequencer.removeGatingSequence。
      * 原子移除某个指定的sequence
      *
      * @param holder 原子更新的域所属的类对象

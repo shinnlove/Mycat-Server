@@ -11,6 +11,7 @@ import io.mycat.route.parser.druid.MycatSchemaStatVisitor;
 import io.mycat.util.StringUtil;
 
 /**
+ * 解析 ALTER TABLE 的目标和变更动作，在受限 DDL 或影响特殊表结构时执行相应检查。
  * alter table 语句解析
  * @author wang.dw
  *
@@ -21,6 +22,7 @@ public class DruidAlterTableParser extends DefaultDruidParser {
 			throws SQLNonTransientException {
 		
 	}
+	/** 后续调用可在 StringUtil.removeBackquote 中继续追踪。 */
 	@Override
 	public void statementParse(SchemaConfig schema, RouteResultset rrs, SQLStatement stmt) throws SQLNonTransientException {
         SQLAlterTableStatement alterTable = (SQLAlterTableStatement)stmt;

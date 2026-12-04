@@ -36,6 +36,8 @@ import io.mycat.config.model.SystemConfig;
 import io.mycat.config.model.UserConfig;
 
 /**
+ * 汇合两套加载结果。
+ * 流量路由所需的 schema 和 dataNode 来自 SchemaLoader，系统参数、用户与防火墙来自 XMLServerLoader。
  * @author mycat
  */
 public class XMLConfigLoader implements ConfigLoader {
@@ -52,6 +54,9 @@ public class XMLConfigLoader implements ConfigLoader {
     private final FirewallConfig firewall;
     private final ClusterConfig cluster;
 
+    /**
+     * 在本次处理中把 system 置为 {@code serverLoader.getSystem()}，再将 users 更新为 {@code serverLoader.getUsers()}。
+     */
     public XMLConfigLoader(SchemaLoader schemaLoader) {
         XMLServerLoader serverLoader = new XMLServerLoader();
         this.system = serverLoader.getSystem();
@@ -69,25 +74,30 @@ public class XMLConfigLoader implements ConfigLoader {
         return cluster;
     }
 
+    /** 在 ConfigInitializer 的构造器 中读取 firewall，可从该调用定位这一状态的使用时机。 */
     @Override
     public FirewallConfig getFirewallConfig() {
         return firewall;
     }
 
+    /** 按 user 从 users 查找对应项，返回该集合所保存的值。 */
     @Override
     public UserConfig getUserConfig(String user) {
         return users.get(user);
     }
 
+    /** 在 ConfigInitializer 的构造器 中读取 users，可从该调用定位这一状态的使用时机。 */
     @Override
     public Map<String, UserConfig> getUserConfigs() {
         return users;
     }
 
+    /** 在 ConfigInitializer 的构造器 中读取 system，可从该调用定位这一状态的使用时机。 */
     @Override
     public SystemConfig getSystemConfig() {
         return system;
     }
+    /** 在 ConfigInitializer 的构造器 中读取 schemas，可从该调用定位这一状态的使用时机。 */
     @Override
     public Map<String, SchemaConfig> getSchemaConfigs() {
         return schemas;
@@ -103,6 +113,7 @@ public class XMLConfigLoader implements ConfigLoader {
         return dataHosts;
     }
 
+    /** 按 schema 从 schemas 查找对应项，返回该集合所保存的值。 */
     @Override
     public SchemaConfig getSchemaConfig(String schema) {
         return schemas.get(schema);

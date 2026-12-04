@@ -23,6 +23,7 @@
  */
 package io.mycat.route.function;
 
+/** 从 PartitionByRangeMod.initialize 可以跟到这里的 parseLong 调用。 */
 public class NumberParseUtil {
 	/**
 	 * 只去除开头结尾的引号，而且是结对去除，语法不对的话通不过
@@ -50,6 +51,7 @@ public class NumberParseUtil {
 	}
 
 	/**
+	 * 在 PartitionByRangeMod.initialize 中可查到这里的实参和返回后的处理。
 	 * can parse values like 200M ,200K,200M1(2000001)
 	 * 
 	 * @param val

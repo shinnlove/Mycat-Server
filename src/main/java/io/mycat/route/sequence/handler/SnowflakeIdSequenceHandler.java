@@ -58,6 +58,9 @@ public class SnowflakeIdSequenceHandler implements SequenceHandler {
 	private long sequence = 0L;
 	private long lastTimestamp = -1L;
 
+	/**
+	 * {@code workerId > this.maxWorkerId || workerId < 0} 成立时抛出 IllegalArgumentException，调用方从异常路径取得结果。
+	 */
 	public SnowflakeIdSequenceHandler(long workerId, long datacenterId) {
 		super();
 		System.out.println("maxWorkerId = " + maxWorkerId);
@@ -92,6 +95,7 @@ public class SnowflakeIdSequenceHandler implements SequenceHandler {
 		this(23, 13);
 	}
 
+	/** 后续调用可在 SnowflakeIdSequenceHandler.tilNextMillis 中继续追踪。 */
 	@Override
 	public synchronized long nextId(String prefixName) {
 		long timestamp = this.timeGen();

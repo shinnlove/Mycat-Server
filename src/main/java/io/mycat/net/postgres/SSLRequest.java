@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 在正式启动会话前协商 SSL。此处用类型和字段说明记录报文格式。
  * <pre>
  * SSLRequest (F) 
  * Int32(8) Length of message contents in bytes, including self. 

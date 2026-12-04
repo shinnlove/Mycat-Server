@@ -25,6 +25,7 @@ public class SleepingWaitStrategy implements WaitStrategy {
         this.retries = retries;
     }
 
+    /** 后续调用可在 SleepingWaitStrategy.applyWaitMethod 中继续追踪。 */
     @Override
     public long waitFor(
             final long sequence, Sequence cursor, final Sequence dependentSequence, final SequenceBarrier barrier)

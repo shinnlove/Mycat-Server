@@ -1,5 +1,6 @@
 package io.mycat.util.exception;
 
+/** 从 PartitionByMurmurHash.init 可以跟到这里的构造过程。 */
 public class MurmurHashException extends RuntimeException{
 
 	/**

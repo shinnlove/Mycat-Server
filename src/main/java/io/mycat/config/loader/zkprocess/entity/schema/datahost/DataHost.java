@@ -11,6 +11,8 @@ import javax.xml.bind.annotation.XmlType;
 import io.mycat.config.loader.zkprocess.entity.Named;
 
 /**
+ * ZooKeeper 配置同步使用的 DataHost 模型。
+ * XML 绑定涉及 balance、balanceType、maxCon、minCon、name，序列化与还原时沿用这些字段。
  * <dataHost name="localhost1" maxCon="1000" minCon="10" balance="0"
      * writeType="0" dbType="mysql" dbDriver="native" switchType="1"  slaveThreshold="100">
      * </dataHost>
@@ -158,30 +160,37 @@ public class DataHost implements Named {
         this.dbDriver = dbDriver;
     }
 
+    /** 读取主机组选择写源的策略配置。 */
     public Integer getWriteType() {
         return writeType;
     }
 
+    /** 更新主机组选择写源的策略配置。 */
     public void setWriteType(Integer writeType) {
         this.writeType = writeType;
     }
 
+    /** 读取数据源故障处理使用的切换策略。 */
     public Integer getSwitchType() {
         return switchType;
     }
 
+    /** 更新数据源故障处理使用的切换策略。 */
     public void setSwitchType(Integer switchType) {
         this.switchType = switchType;
     }
 
+    /** 读取判断复制延迟是否可接受的配置阈值。 */
     public Integer getSlaveThreshold() {
         return slaveThreshold;
     }
 
+    /** 更新判断复制延迟是否可接受的配置阈值。 */
     public void setSlaveThreshold(Integer slaveThreshold) {
         this.slaveThreshold = slaveThreshold;
     }
 
+    /** 把当前 DataHost 的状态整理为日志文本，输出中的字段顺序由本方法的追加顺序决定。 */
     @Override
     public String toString() {
         StringBuilder builder = new StringBuilder();

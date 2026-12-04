@@ -29,6 +29,7 @@ import java.util.concurrent.ConcurrentSkipListSet;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
+ * 从 MycatServer 的构造器 可以跟到这里的构造过程。
  * SQL统计排序记录器
  *
  * @author mycat
@@ -57,6 +58,7 @@ public final class SQLRecorder {
         records.clear();
     }
 
+    /** 分支满足 {@code i == count} 时在此结束当前一层的扫描或分派。 */
     public void recycle(){
         if(records.size() > count){
             SortedSet<SQLRecord> records2 = new ConcurrentSkipListSet<>();

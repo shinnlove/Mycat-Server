@@ -22,6 +22,7 @@ import io.mycat.route.util.RouterUtil;
 import io.mycat.server.ServerConnection;
 
 /**
+ * 处理指定 dataNode 的提示，将真实 SQL 指派给明确的逻辑节点。
  * 处理注释中类型为datanode 的情况
  * 
  * @author zhuam
@@ -30,6 +31,7 @@ public class HintDataNodeHandler implements HintHandler {
 	
 	private static final Logger LOGGER = LoggerFactory.getLogger(HintSchemaHandler.class);
 
+	/** 匹配单节点条件的分支直接构造一份节点命令，后续会话可使用单节点处理器。 */
 	@Override
 	public RouteResultset route(SystemConfig sysConfig, SchemaConfig schema, int sqlType, String realSQL,
 			String charset, ServerConnection sc, LayerCachePool cachePool, String hintSQLValue,int hintSqlType, Map hintMap)
@@ -61,6 +63,9 @@ public class HintDataNodeHandler implements HintHandler {
 	}
 
 	// 初始化导入参数
+	/**
+	 * {@code StringUtils.isBlank(fileName)} 成立时抛出 RuntimeException，调用方从异常路径取得结果。
+	 */
 	private LoadData parseLoadDataPram(String sql , String connectionCharset)
 	{
 		SQLStatementParser parser = new MycatStatementParser(sql);

@@ -31,6 +31,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicInteger;
 
+/** 按权重轮询候选数据源，使连续的连接请求能分配给不同实例。 */
 public class WeightedRoundRobinLoadBalance implements LoadBalance {
 
     private Map<String, Map<String, WeightedRoundRobin>> weightedRoundRobinMap = new ConcurrentHashMap<>();
@@ -59,6 +60,7 @@ public class WeightedRoundRobinLoadBalance implements LoadBalance {
 
     }
 
+    /** 利用候选数据源的权重参与轮询选择，连续调用时依赖轮询序列推进选择位置。 */
     @Override
     public PhysicalDatasource doSelect(String hostName, ArrayList<PhysicalDatasource> okSources) {
         Map<String, WeightedRoundRobin> map = weightedRoundRobinMap.get(hostName);

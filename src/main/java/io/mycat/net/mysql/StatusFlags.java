@@ -1,5 +1,6 @@
 package io.mycat.net.mysql;
 
+/** 解释服务器状态位，例如当前是否处于事务及自动提交状态。 */
 public final class StatusFlags {
     private StatusFlags() {
     }

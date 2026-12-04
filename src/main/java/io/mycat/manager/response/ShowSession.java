@@ -19,6 +19,7 @@ import io.mycat.server.ServerConnection;
 import io.mycat.util.StringUtil;
 
 /**
+ * 管理端口查询响应的列布局由本类定义。返回字段包括 SESSION、DN_COUNT、DN_LIST，行数据按相同次序编码。
  * show front session detail info
  * 
  * @author wuzhih
@@ -46,6 +47,7 @@ public class ShowSession {
 		eof.packetId = ++packetId;
 	}
 
+	/** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
 	public static void execute(ManagerConnection c) {
 		ByteBuffer buffer = c.allocate();
 
@@ -86,6 +88,7 @@ public class ShowSession {
 		c.write(buffer);
 	}
 
+	/** 按结果头中 SESSION、DN_COUNT、DN_LIST 等字段的原有顺序组装行值。字段定义与行值需要按位置对应。 */
 	private static RowDataPacket getRow(ServerConnection sc, String charset) {
 		StringBuilder sb = new StringBuilder();
 		NonBlockingSession ssesion = sc.getSession2();

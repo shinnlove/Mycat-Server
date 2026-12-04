@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.Charset;
 
+// 从 Query.write 可以跟到这里的 SendInteger4 调用。
 /*****
  * PostgreSQL io工具类
  * 
@@ -16,6 +17,7 @@ public class PIOUtils {
 	public final static Charset UTF8 = Charset.forName("utf-8");
 
 	/**
+	 * 调用现场见 Query.write，可从那里追踪本次操作所处的流程。
 	 * Sends a 4-byte integer to the back end
 	 *
 	 * @param val
@@ -47,6 +49,7 @@ public class PIOUtils {
 	}
 
 	/**
+	 * {@code val < Short.MIN_VALUE || val > Short.MAX_VALUE} 成立时抛出 IOException，调用方从异常路径取得结果。
 	 * Sends a 2-byte integer (short) to the back end
 	 *
 	 * @param val
@@ -97,6 +100,7 @@ public class PIOUtils {
 		buffer.put(string.getBytes(UTF8));
 	}
 
+	/** 把本次操作得到的数据封装为新的 String 返回给调用方。 */
 	public static String redString(ByteBuffer buffer, int offset, Charset charset) throws IOException {
 		ByteArrayOutputStream out  =new ByteArrayOutputStream();
 		for(int i=offset ;i< buffer.limit();i++){

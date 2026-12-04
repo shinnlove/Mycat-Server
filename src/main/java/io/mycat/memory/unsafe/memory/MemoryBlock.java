@@ -24,6 +24,7 @@ import io.mycat.memory.unsafe.Platform;
 import javax.annotation.Nullable;
 
 /**
+ * 从 BytesToBytesMap.spill 可以跟到这里的 size 调用。
  * A consecutive block of memory, starting at a {@link MemoryLocation} with a fixed size.
  */
 public class MemoryBlock extends MemoryLocation {
@@ -50,6 +51,7 @@ public class MemoryBlock extends MemoryLocation {
   }
 
   /**
+   * 每次调用都构造新的 MemoryBlock，返回对象的生命周期由接收方管理。
    * Creates a memory block pointing to the memory used by the long array.
    */
   public static MemoryBlock fromLongArray(final long[] array) {

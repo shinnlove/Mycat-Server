@@ -31,6 +31,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/** 按父键选择子池，实现分层缓存的寻址、统计与清理。 */
 public class DefaultLayedCachePool implements LayerCachePool {
 	private static final Logger LOGGER = LoggerFactory
 			.getLogger(DefaultLayedCachePool.class);
@@ -44,6 +45,9 @@ public class DefaultLayedCachePool implements LayerCachePool {
 	private final CachePoolFactory poolFactory;
 	private final String name;
 
+	/**
+	 * 构造时保留 name、poolFactory、defaultCacheSize、defaulExpiredSeconds，这些值随同一实例传给后续操作。
+	 */
 	public DefaultLayedCachePool(String name, CachePoolFactory poolFactory,
 			int defaultCacheSize, int defaulExpiredSeconds) {
 		super();
@@ -53,6 +57,7 @@ public class DefaultLayedCachePool implements LayerCachePool {
 		this.defaulExpiredSeconds = defaulExpiredSeconds;
 	}
 
+	/** 这段逻辑需要协调共享状态，进入和退出临界区的边界由同一把锁确定。 */
 	private CachePool getCache(String cacheName) {
 		CachePool pool = allCaches.get(cacheName);
 		if (pool == null) {
@@ -72,6 +77,7 @@ public class DefaultLayedCachePool implements LayerCachePool {
 	}
 
 	/**
+	 * 在 CacheService.init 中可查到这里的实参和返回后的处理。
 	 * create child cache at runtime
 	 * 
 	 * @param cacheName
@@ -86,6 +92,7 @@ public class DefaultLayedCachePool implements LayerCachePool {
 		return child;
 	}
 
+	/** 遇到相同键时保留已存在的条目，避免后到的登记覆盖先前对象。 */
 	@Override
 	public void putIfAbsent(Object key, Object value) {
 		putIfAbsent(defaultCache, key, value);
@@ -113,12 +120,14 @@ public class DefaultLayedCachePool implements LayerCachePool {
 
 	}
 
+	/** 完成上述计算后以 {@code pool.get(secondKey)} 作为此路径的返回值。 */
 	@Override
 	public Object get(String primaryKey, Object secondKey) {
 		CachePool pool = getCache(primaryKey);
 		return pool.get(secondKey);
 	}
 
+	/** 汇总各个子缓存的访问、命中和容量等计数，为管理查询提供整个分层缓存的统计。 */
 	@Override
 	public CacheStatic getCacheStatic() {
 		CacheStatic cacheStatic = new CacheStatic();

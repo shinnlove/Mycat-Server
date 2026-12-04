@@ -26,6 +26,7 @@ package io.mycat.route.parser;
 import io.mycat.route.parser.util.ParseUtil;
 
 /**
+ * 识别管理协议中的 ROLLBACK 命令分支及关键字边界，将整型分类结果交给对应命令处理器。
  * @author mycat
  */
 public final class ManagerParseRollback {
@@ -35,6 +36,7 @@ public final class ManagerParseRollback {
     public static final int ROUTE = 2;
     public static final int USER = 3;
 
+    /** 后续调用可在 ParseUtil.comment 中继续追踪。 */
     public static int parse(String stmt, int offset) {
         int i = offset;
         for (; i < stmt.length(); i++) {
@@ -54,6 +56,7 @@ public final class ManagerParseRollback {
         return OTHER;
     }
 
+    /** 后续调用可在 ManagerParseRollback.rollback2CCheck 中继续追踪。 */
     static int rollback2Check(String stmt, int offset) {
         if (stmt.length() > ++offset && stmt.charAt(offset) == '@'
                 && stmt.length() > ++offset) {
@@ -75,6 +78,7 @@ public final class ManagerParseRollback {
     }
 
     // ROLLBACK @@CONFIG
+    /** 按当前偏移继续匹配关键字，对应分支返回 CONFIG。遇到未识别的拼写或边界则返回 OTHER。 */
     static int rollback2CCheck(String stmt, int offset) {
         if (stmt.length() > offset + 5) {
             char c1 = stmt.charAt(++offset);
@@ -94,6 +98,7 @@ public final class ManagerParseRollback {
     }
 
     // ROLLBACK @@ROUTE
+    /** 按当前偏移继续匹配关键字，对应分支返回 ROUTE。遇到未识别的拼写或边界则返回 OTHER。 */
     static int rollback2RCheck(String stmt, int offset) {
         if (stmt.length() > offset + 4) {
             char c1 = stmt.charAt(++offset);
@@ -112,6 +117,7 @@ public final class ManagerParseRollback {
     }
 
     // ROLLBACK @@USER
+    /** 按当前偏移继续匹配关键字，对应分支返回 USER。遇到未识别的拼写或边界则返回 OTHER。 */
     static int rollback2UCheck(String stmt, int offset) {
         if (stmt.length() > offset + 3) {
             char c1 = stmt.charAt(++offset);

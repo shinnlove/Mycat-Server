@@ -49,6 +49,7 @@ import io.mycat.net.mysql.RowDataPacket;
 import io.mycat.util.CircularArrayList;
 import io.mycat.util.StringUtil;
 
+/** 从 ManagerQueryHandler.query 可以跟到这里的 handle 调用。 */
 public final class ShowServerLog {
 	private static final int FIELD_COUNT = 1;
 	private static final ResultSetHeaderPacket header = PacketUtil
@@ -76,6 +77,7 @@ public final class ShowServerLog {
 		return file;
 	}
 
+	/** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
 	public static void handle(String stmt,ManagerConnection c) {
 
 		ByteBuffer buffer = c.allocate();
@@ -128,6 +130,7 @@ public final class ShowServerLog {
 		c.write(buffer);
 	}
 
+	/** 输入按行读取，本方法负责解释单行内容以及决定何时结束本轮读取。 */
 	public static PackageBufINf showLogRange(ManagerConnection c,
 			ByteBuffer buffer, byte packetId, String key, String regex,
 			int start, int end, String logFile) {
@@ -185,6 +188,7 @@ public final class ShowServerLog {
 		return bufINf;
 	}
 
+	/** 读取日志目录和当前日志文件，给管理连接返回可查询的日志信息和列表。 */
 	private static PackageBufINf showLogSum(ManagerConnection c,
 			ByteBuffer buffer, byte packetId) {
 		PackageBufINf bufINf = new PackageBufINf();

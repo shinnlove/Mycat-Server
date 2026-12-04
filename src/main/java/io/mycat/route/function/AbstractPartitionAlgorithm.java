@@ -8,6 +8,7 @@ import java.io.Serializable;
 import java.util.List;
 
 /**
+ * 规则装配器和路由器共享的算法契约。点查返回节点位置，范围查返回候选位置数组。调用者会单独处理空数组所表示的全分片候选。
  * 路由分片函数抽象类
  * 为了实现一个默认的支持范围分片的函数 calcualteRange
  * 重写它以实现自己的范围路由规则
@@ -61,6 +62,7 @@ public abstract class AbstractPartitionAlgorithm implements RuleAlgorithm ,Seria
 	}
 	
 	/**
+	 * 比较可配置位置数与算法报告的分区数，返回比较结果供 XMLSchemaLoader 决定抛错或告警。
 	 * 
 	 * 分片表所跨的节点数与分片算法分区数一致性校验
 	 * @param tableConf

@@ -6,6 +6,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import io.mycat.MycatServer;
 import io.mycat.config.model.SystemConfig;
 
+/** 管理一批 SQLJob 的调度与完成，支持需要并行和顺序执行的内部查询。 */
 public class BatchSQLJob {
 
 	private ConcurrentHashMap<Integer, SQLJob> runningJobs = new ConcurrentHashMap<Integer, SQLJob>();
@@ -15,6 +16,7 @@ public class BatchSQLJob {
 	 * 
 	 * parallExecute: 是否可以并行执行
 	 * */
+	/** 调用现场见 EngineCtx.executeNativeSQLSequnceJob，可从那里追踪本次操作所处的流程。 */
 	public void addJob(SQLJob newJob, boolean parallExecute) {
         SystemConfig system = MycatServer.getInstance().getConfig().getSystem();
         parallExecute = parallExecute && (system.getParallExecute() == 1);

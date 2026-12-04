@@ -11,6 +11,7 @@ public class CommitCommand implements SQLCtrlCommand {
 		con.commit();
 	}
 
+	/** 在当前连接上标记事务中断，后续提交或回滚必须识别该状态。 */
 	@Override
 	public void errorResponse(NonBlockingSession session, byte[] err,
 			int total, int failed) {
@@ -22,6 +23,7 @@ public class CommitCommand implements SQLCtrlCommand {
 		errPkg.write(session.getSource());
 	}
 
+	/** 后续调用可在 AbstractConnection.write 中继续追踪。 */
 	@Override
 	public void okResponse(NonBlockingSession session, byte[] ok) {
 		session.getSource().write(ok);

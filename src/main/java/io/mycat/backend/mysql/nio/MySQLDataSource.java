@@ -49,6 +49,7 @@ import io.mycat.net.mysql.QuitPacket;
 import io.mycat.net.mysql.Reply323Packet;
 
 /**
+ * 把物理数据源接到 MySQL 原生连接工厂，提供该驱动的心跳与连通性检查。
  * @author mycat
  */
 public class MySQLDataSource extends PhysicalDatasource {
@@ -62,11 +63,13 @@ public class MySQLDataSource extends PhysicalDatasource {
 
 	}
 
+	/** 后续调用可在 MySQLConnectionFactory.make 中继续追踪。 */
 	@Override
 	public void createNewConnection(ResponseHandler handler,String schema) throws IOException {
 		factory.make(this, handler,schema);
 	}
 	
+	/** 组合并返回连接在握手时携带的能力位，后端据此识别此客户端所支持的协议选项。 */
 	private long getClientFlags() {		
 		int flag = 0;
         flag |= Capabilities.CLIENT_LONG_PASSWORD;
@@ -92,6 +95,9 @@ public class MySQLDataSource extends PhysicalDatasource {
 	}
 	
 	
+	/**
+	 * {@code pass == null || pass.length() == 0} 成立时直接返回 {@code null}，其余输入继续走后面的分支。
+	 */
 	private byte[] passwd(String pass, HandshakePacket hs) throws NoSuchAlgorithmException {
 		if (pass == null || pass.length() == 0) {
 			return null;
@@ -105,6 +111,7 @@ public class MySQLDataSource extends PhysicalDatasource {
 		return SecurityUtil.scramble411(passwd, seed);
 	}
 	
+	/** 后续调用可在 BinaryPacket.read 中继续追踪。 */
 	@Override
 	public boolean testConnection(String schema) throws IOException {
 		

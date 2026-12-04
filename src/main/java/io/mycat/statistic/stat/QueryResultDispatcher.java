@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import io.mycat.MycatServer;
 
 /**
+ * 从 MultiNodeQueryHandler.rowEofResponse 可以跟到这里的 dispatchQuery 调用。
  * SQL执行后的派发  QueryResult 事件
  * 
  * @author zhuam
@@ -27,6 +28,7 @@ public class QueryResultDispatcher {
 		listeners.add( QueryConditionAnalyzer.getInstance() );
 	}
 	
+	/** 检测到 {@code listener == null} 时抛出 NullPointerException，该输入不会沿当前分支继续处理。 */
 	public static void addListener(QueryResultListener listener) {
 		if (listener == null) {
 			throw new NullPointerException();
@@ -42,6 +44,7 @@ public class QueryResultDispatcher {
 		listeners.clear();
 	}
 	
+	/** {@code useSqlStat == 0} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。 */
 	public static void dispatchQuery(final QueryResult queryResult) {
 		
 		

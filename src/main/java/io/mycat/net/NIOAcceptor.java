@@ -41,6 +41,7 @@ import io.mycat.MycatServer;
 import io.mycat.net.factory.FrontendConnectionFactory;
 
 /**
+ * 监听前端 Socket，接入后用相应工厂创建连接并交由处理器注册。
  * @author mycat
  */
 public final class NIOAcceptor extends Thread implements SocketAcceptor{
@@ -54,6 +55,7 @@ public final class NIOAcceptor extends Thread implements SocketAcceptor{
 	private long acceptCount;
 	private final NIOReactorPool reactorPool;
 
+	/** 构造时保留 port、factory、reactorPool，这些值随同一实例传给后续操作。 */
 	public NIOAcceptor(String name, String bindIp, int port, int backlog,
 			FrontendConnectionFactory factory, NIOReactorPool reactorPool)
 			throws IOException {
@@ -80,6 +82,7 @@ public final class NIOAcceptor extends Thread implements SocketAcceptor{
 		return acceptCount;
 	}
 
+	/** 后续调用可在 SelectorUtil.rebuildSelector 中继续追踪。 */
 	@Override
 	public void run() {
 		int invalidSelectCount = 0;
@@ -128,6 +131,7 @@ public final class NIOAcceptor extends Thread implements SocketAcceptor{
 		}
 	}
 
+	/** 接受已就绪的 SocketChannel，创建与端口对应的前端连接，再交由事件处理线程注册。 */
 	private void accept() {
 		SocketChannel channel = null;
 		try {
@@ -149,6 +153,7 @@ public final class NIOAcceptor extends Thread implements SocketAcceptor{
 		}
 	}
 
+	/** {@code channel == null} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。 */
 	private static void closeChannel(SocketChannel channel) {
 		if (channel == null) {
 			return;

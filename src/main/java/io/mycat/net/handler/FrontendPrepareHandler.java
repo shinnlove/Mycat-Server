@@ -24,6 +24,7 @@
 package io.mycat.net.handler;
 
 /**
+ * 从 FrontendConnection.stmtPrepare 可以跟到这里的 prepare 调用。
  * SQL预处理处理器
  * 
  * @author mycat, CrazyPig

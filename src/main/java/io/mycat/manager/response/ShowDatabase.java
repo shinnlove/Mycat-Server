@@ -39,6 +39,7 @@ import io.mycat.net.mysql.RowDataPacket;
 import io.mycat.util.StringUtil;
 
 /**
+ * 管理端口查询响应的列布局由本类定义。返回字段包括 DATABASE，行数据按相同次序编码。
  * 查看schema信息
  * 
  * @author mycat
@@ -61,6 +62,7 @@ public final class ShowDatabase {
         eof.packetId = ++packetId;
     }
 
+    /** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
     public static void execute(ManagerConnection c) {
         ByteBuffer buffer = c.allocate();
 

@@ -10,6 +10,7 @@ import java.util.List;
 import io.mycat.util.StringUtil;
 import io.mycat.util.cmd.CmdArgs;
 
+/** 从 RehashLauncher 的构造器 可以跟到这里的构造过程。 */
 public class RehashCmdArgs {
 	public static final String JDBC_DRIVER="jdbcDriver";
 	public static final String JDBC_URL="jdbcUrl";
@@ -107,6 +108,9 @@ public class RehashCmdArgs {
 		return getString(REHASH_NODE_DIR);
 	}
 	
+	/**
+	 * {@code StringUtil.isEmpty(val)} 成立时直接返回 {@code defaultValue}，其余输入继续走后面的分支。
+	 */
 	private int getIntWithDefaultValue(String name,int defaultValue){
 		String val=getString(name);
 		if(StringUtil.isEmpty(val)){
@@ -116,6 +120,7 @@ public class RehashCmdArgs {
 		}
 	}
 	
+	/** 输入按行读取，本方法负责解释单行内容以及决定何时结束本轮读取。 */
 	private String[] readStringArrayFromFile(String file) throws IOException{
 		BufferedReader br=null;
 		try{

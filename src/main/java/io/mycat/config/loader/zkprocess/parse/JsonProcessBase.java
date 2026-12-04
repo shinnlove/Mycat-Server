@@ -11,6 +11,7 @@ import io.mycat.config.loader.zkprocess.entity.Schemas;
 import io.mycat.config.loader.zkprocess.entity.schema.datanode.DataNode;
 
 /**
+ * 从 UserJsonParse.parseJsonToBean 可以跟到这里的 toBeanformJson 调用。
  * json数据与实体类的类的信息 
 * 源文件名：XmlProcessBase.java
 * 文件版本：1.0.0

@@ -6,6 +6,7 @@ import com.alibaba.druid.sql.parser.Lexer;
 import com.alibaba.druid.sql.parser.Token;
 
 /**
+ * 从 MycatStatementParser 的构造器 可以跟到这里的构造过程。
  * Created by nange on 2015/3/13.
  */
 public class MycatExprParser extends MySqlExprParser
@@ -23,12 +24,14 @@ public class MycatExprParser extends MySqlExprParser
         super(new MycatLexer(sql));
         lexer.nextToken();
     }
+    /** 完成上述计算后以 {@code super.parseSelectItem()} 作为此路径的返回值。 */
     @Override
     public SQLSelectItem parseSelectItem()
     {
         parseTop();
         return super.parseSelectItem();
     }
+    /** 构造 TOP 限定对应的语法节点，后续方言处理器可据此识别查询行数限制。 */
     public void parseTop()
     {
         if (lexer.token() == Token.TOP)

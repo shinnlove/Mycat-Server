@@ -24,6 +24,7 @@
 package io.mycat.config.util;
 
 /**
+ * 从 XMLSchemaLoader.loadSchemas 可以跟到这里的构造过程。
  * @author mycat
  */
 public class ConfigException extends RuntimeException {

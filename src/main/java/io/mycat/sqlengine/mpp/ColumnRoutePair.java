@@ -24,6 +24,7 @@
 package io.mycat.sqlengine.mpp;
 
 /**
+ * 把一个点值或一个边界区间及其计算结果保存在同一结构中，让路由器区分点查与范围查。
  * column ->node index
  * 
  * @author wuzhih
@@ -60,6 +61,7 @@ public class ColumnRoutePair {
 		return nodeId;
 	}
 
+	/** RouterUtil.ruleCalculate 会在此写入 nodeId，随后按当前对象的生命周期保存。 */
 	public void setNodeId(Integer nodeId) {
 		this.nodeId = nodeId;
 	}
@@ -76,6 +78,7 @@ public class ColumnRoutePair {
 		return result;
 	}
 
+	/** 对象相等性检查中，{@code this == obj} 成立时直接返回 {@code true}，其余输入继续走后面的分支。 */
 	@Override
 	public boolean equals(Object obj) {
 		if (this == obj) {
@@ -114,6 +117,9 @@ public class ColumnRoutePair {
 		return true;
 	}
 
+	/**
+	 * 计算结果由 {@code "ColumnRoutePair [colValue=" + colValue + ", nodeId=" + nodeId + "]"} 确定。
+	 */
 	@Override
 	public String toString() {
 		return "ColumnRoutePair [colValue=" + colValue + ", nodeId=" + nodeId

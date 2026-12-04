@@ -53,6 +53,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
+ * 使用紧凑行表示累积跨节点聚合值，供堆外归并路径消费。
  * Created by zagnix on 2016/6/26.
  *
  * implement group function select a,count(*),sum(*) from A group by a
@@ -81,6 +82,7 @@ public class UnsafeRowGrouper {
 	private final MemoryManager memoryManager;
 	private final MycatPropertyConf conf;
 
+	/** 构造时保留 columToIndx、columns、mergCols、havingCols，这些值随同一实例传给后续操作。 */
 	public UnsafeRowGrouper(Map<String,ColMeta> columToIndx,String[] columns, MergeCol[] mergCols, HavingCols havingCols) {
 		super();
 		assert columns!=null;
@@ -115,6 +117,7 @@ public class UnsafeRowGrouper {
 				false);
 	}
 
+    /** 按定义的比较顺序组织候选值，比较器决定相等或先后的语义。 */
     private String[] toSortColumnsByIndex(String[] columns, Map<String, ColMeta> columToIndx) {
 
         Map<String,Integer> map = new HashMap<String,Integer>();
@@ -138,6 +141,10 @@ public class UnsafeRowGrouper {
                 map.entrySet());
 
         Collections.sort(entryList, new Comparator<Map.Entry<String, Integer>>() {
+            /**
+             * 排序或比较以 {@code o1.getValue().compareTo(o2.getValue())} 的结果决定先后。
+             * 返回零表示在本比较规则下相等。
+             */
             @Override
             public int compare(Map.Entry<String, Integer> o1, Map.Entry<String, Integer> o2) {
                 return o1.getValue().compareTo(o2.getValue());
@@ -157,6 +164,7 @@ public class UnsafeRowGrouper {
         return sortColumnsByIndex;
     }
 
+    /** 后续调用可在 UnsafeRowWriter.write 中继续追踪。 */
     private void initGroupKey(){
 		/**
 		 * 构造groupKey
@@ -212,6 +220,7 @@ public class UnsafeRowGrouper {
 		groupKeySchema.setOrderCols(null);
 	}
 
+	/** 为分组累加器准备空的初始键值行，布局必须与后续聚合更新读取的字段类型一致。 */
 	private void initEmptyValueKey(){
 		/**
 		 * 构造valuerow
@@ -263,6 +272,7 @@ public class UnsafeRowGrouper {
 	}
 
 
+	/** 完成上述计算后以 {@code sorter.sort()} 作为此路径的返回值。 */
 	public Iterator<UnsafeRow> getResult(@Nonnull UnsafeExternalRowSorter sorter) throws IOException {
 		KVIterator<UnsafeRow,UnsafeRow> iter = aggregationMap.iterator();
         /**
@@ -325,6 +335,7 @@ public class UnsafeRowGrouper {
 	}
 
 
+    /** 将已累积的分组状态组织成可继续输出的紧凑行，聚合列需与结果集定义对应。 */
     public UnsafeRow getAllBinaryRow(UnsafeRow row) throws UnsupportedEncodingException {
 
         UnsafeRow value = new UnsafeRow( this.valuefieldCount);
@@ -382,6 +393,7 @@ public class UnsafeRowGrouper {
         return value;
     }
     
+    /** 后续调用可在 UnsafeFixedWidthAggregationMap.iterator 中继续追踪。 */
     private void insertValue(@Nonnull UnsafeExternalRowSorter sorter){
             KVIterator<UnsafeRow,UnsafeRow> it = aggregationMap.iterator();
             try {
@@ -395,6 +407,9 @@ public class UnsafeRowGrouper {
             }
     }
 
+	/**
+	 * {@code havingCols.getColMeta() == null || aggregationMap == null} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。
+	 */
 	private void filterHaving(@Nonnull UnsafeExternalRowSorter sorter){
 
         if (havingCols.getColMeta() == null || aggregationMap == null) {
@@ -445,23 +460,28 @@ public class UnsafeRowGrouper {
 
 	}
 
+	/** 判断条件为 {@code -1 >= ByteUtil.compareNumberByte(l, r)}。 */
 	private boolean lt(byte[] l, byte[] r) {
 		return -1 >= ByteUtil.compareNumberByte(l, r);
 	}
 
+	/** 判断条件为 {@code 1 <= ByteUtil.compareNumberByte(l, r)}。 */
 	private boolean gt(byte[] l, byte[] r) {
 		return 1 <= ByteUtil.compareNumberByte(l, r);
 	}
 
+	/** 判断条件为 {@code 0 == ByteUtil.compareNumberByte(l, r)}。 */
 	private boolean eq(byte[] l, byte[] r) {
 		return 0 == ByteUtil.compareNumberByte(l, r);
 	}
 
+	/** 判断条件为 {@code 0 != ByteUtil.compareNumberByte(l, r)}。 */
 	private boolean neq(byte[] l, byte[] r) {
 		return 0 != ByteUtil.compareNumberByte(l, r);
 	}
 
 	/**
+	 * 在本次处理中把 key 置为 {@code new UnsafeRow(this.groupKeyfieldCount)}，再将 bufferHolder 更新为 {@code new BufferHolder(key,0)}。
 	 * 构造groupKey
 	 */
 	private UnsafeRow getGroupKey(UnsafeRow row) throws UnsupportedEncodingException {
@@ -540,6 +560,7 @@ public class UnsafeRowGrouper {
 
 
 	/**
+	 * 按归并列的 MySQL 类型从紧凑行读取相应的定长值或字符串，为聚合计算提供可比较的值。
 	 * 构造value
 	 */
 	private UnsafeRow getValue(UnsafeRow row) throws UnsupportedEncodingException {
@@ -610,6 +631,7 @@ public class UnsafeRowGrouper {
 		return value;
 	}
 
+	/** 后续调用可在 UnsafeFixedWidthAggregationMap.find 中继续追踪。 */
 	public void addRow(UnsafeRow rowDataPkg) throws UnsupportedEncodingException {
 		UnsafeRow key = getGroupKey(rowDataPkg);
 		UnsafeRow value = getValue(rowDataPkg);
@@ -625,6 +647,7 @@ public class UnsafeRowGrouper {
 	}
 
 
+	/** {@code mergCols == null} 成立时直接返回 {@code false}，其余输入继续走后面的分支。 */
 	private boolean isMergeAvg(){
 
 		if (mergCols == null) {
@@ -639,6 +662,7 @@ public class UnsafeRowGrouper {
 		return false;
 	}
 
+	/** {@code mergCols == null} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。 */
 	private void aggregateRow(UnsafeRow key,UnsafeRow toRow, UnsafeRow newRow) throws UnsupportedEncodingException {
 		if (mergCols == null) {
 			return;
@@ -788,6 +812,7 @@ public class UnsafeRowGrouper {
 		}
     }
 
+	/** 跨节点平均值要先累加分片的总和与计数，再按目标列的数值类型计算最终平均值。这里负责把中间结果变成输出列。 */
 	private void mergAvg(UnsafeRow toRow) throws UnsupportedEncodingException {
 
 		if (mergCols == null) {
@@ -882,6 +907,7 @@ public class UnsafeRowGrouper {
 		}
 	}
 
+	/** {@code bs2==null || bs2.length==0} 成立时直接返回 {@code bs}，其余输入继续走后面的分支。 */
 	private byte[] mertFields(byte[] bs, byte[] bs2, int colType, int mergeType) throws UnsupportedEncodingException {
 
 		if(bs2==null || bs2.length==0) {

@@ -11,10 +11,12 @@ import org.slf4j.LoggerFactory;
 
 import io.mycat.config.model.SystemConfig;
 
+/** 从 PhysicalDBPool.switchSource 可以跟到这里的 writeDataSourceLog 调用。 */
 public class LogUtil {
 	public static final Logger LOGGER = LoggerFactory.getLogger(LogUtil.class);
 
 	/**
+	 * 调用现场见 PhysicalDBPool.switchSource，可从那里追踪本次操作所处的流程。
 	 *  將消息寫入到logs\switch.log中
 	 *
 	 * @param

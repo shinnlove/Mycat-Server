@@ -24,6 +24,7 @@
 package io.mycat.config.model;
 
 /**
+ * 从 ClusterConfig.loadNode 可以跟到这里的构造过程。
  * @author mycat
  * @author mycat
  */
@@ -41,6 +42,7 @@ public final class MycatNodeConfig {
         this.weight = weight;
     }
 
+    /** 在 MycatCluster 的构造器 中读取 name，可从该调用定位这一状态的使用时机。 */
     public String getName() {
         return name;
     }
@@ -49,6 +51,7 @@ public final class MycatNodeConfig {
         this.name = name;
     }
 
+    /** 在 ShowCobarCluster.getRow 中读取 host，可从该调用定位这一状态的使用时机。 */
     public String getHost() {
         return host;
     }
@@ -65,6 +68,7 @@ public final class MycatNodeConfig {
         this.port = port;
     }
 
+    /** 在 ShowCobarCluster.getRow 中读取 weight，可从该调用定位这一状态的使用时机。 */
     public int getWeight() {
         return weight;
     }
@@ -73,6 +77,7 @@ public final class MycatNodeConfig {
         this.weight = weight;
     }
 
+    /** 把本次操作得到的数据封装为新的 StringBuilder 返回给调用方。 */
     @Override
     public String toString() {
         return new StringBuilder().append("[name=").append(name).append(",host=").append(host).append(",port=")

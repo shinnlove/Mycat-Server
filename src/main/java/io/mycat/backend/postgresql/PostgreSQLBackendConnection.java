@@ -24,6 +24,7 @@ import io.mycat.server.ServerConnection;
 import io.mycat.server.parser.ServerParse;
 import io.mycat.util.exception.UnknownTxIsolationException;
 
+// 把 Mycat 的节点命令转换为 PostgreSQL 会话操作，同时维护物理连接的库、事务及协议状态。
 /*************************************************************
  * PostgreSQL Native Connection impl
  * 
@@ -57,6 +58,7 @@ public class PostgreSQLBackendConnection extends BackendAIOConnection {
 			this.txReadonly = txReadonly;
 		}
 
+		/** 后续调用可在 PostgreSQLBackendConnection.updateConnectionInfo 中继续追踪。 */
 		public boolean synAndExecuted(PostgreSQLBackendConnection conn) {
 			int remains = synCmdCount.decrementAndGet();
 			if (remains == 0) {// syn command finished
@@ -200,6 +202,7 @@ public class PostgreSQLBackendConnection extends BackendAIOConnection {
 		this.fromSlaveDB = fromSlaveDB;
 	}
 
+	/** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
 	@Override
 	public void commit() {
 		ByteBuffer buf = this.allocate();
@@ -207,6 +210,7 @@ public class PostgreSQLBackendConnection extends BackendAIOConnection {
 		this.write(buf);
 	}
 
+	/** 后续调用可在 PgSqlApaterUtils.apater 中继续追踪。 */
 	@Override
 	public void execute(RouteResultsetNode rrn, ServerConnection sc, boolean autocommit) throws IOException {	
 		int sqlType = rrn.getSqlType();
@@ -241,6 +245,7 @@ public class PostgreSQLBackendConnection extends BackendAIOConnection {
 		synAndDoExecute(xaTXID, rrn, sc.getCharsetIndex(), sc.getTxIsolation(), autocommit, sc.isTxReadonly());
 	}
 
+	/** 读取本次连接使用者留给异步回调的关联对象。 */
 	@Override
 	public Object getAttachment() {
 		return attachment;
@@ -253,6 +258,7 @@ public class PostgreSQLBackendConnection extends BackendAIOConnection {
 			sb.append("begin transaction;");
 		}
 	}
+	/** 读取会话的事务只读标志。 */
 	private void getTxReadonly(StringBuilder sb, boolean txReadonly) {
 		if (txReadonly) {
 			sb.append("SET SESSION TRANSACTION READ ONLY;");
@@ -266,6 +272,9 @@ public class PostgreSQLBackendConnection extends BackendAIOConnection {
 		return lastTime;
 	}
 
+	/**
+	 * 在 PostgreSQLBackendConnectionHandler.doConnecting 中读取 password，可从该调用定位这一状态的使用时机。
+	 */
 	public String getPassword() {
 		return password;
 	}
@@ -274,6 +283,9 @@ public class PostgreSQLBackendConnection extends BackendAIOConnection {
 		return pool;
 	}
 
+	/**
+	 * 在 PostgreSQLBackendConnectionHandler.doConnecting 中读取 responseHandler，可从该调用定位这一状态的使用时机。
+	 */
 	public ResponseHandler getResponseHandler() {
 		return responseHandler;
 	}
@@ -287,19 +299,27 @@ public class PostgreSQLBackendConnection extends BackendAIOConnection {
 		return serverSecretKey;
 	}
 
+	/**
+	 * 在 PostgreSQLBackendConnectionHandler.handleData 中读取 state，可从该调用定位这一状态的使用时机。
+	 */
 	public BackendConnectionState getState() {
 		return state;
 	}
 
+	/** 读取同后端连接同步的事务隔离级别。 */
 	@Override
 	public int getTxIsolation() {
 		return txIsolation;
 	}
 
+	/**
+	 * 在 PostgreSQLBackendConnectionHandler.doConnecting 中读取 user，可从该调用定位这一状态的使用时机。
+	 */
 	public String getUser() {
 		return user;
 	}
 
+	/** 读取当前会话的自动提交状态。 */
 	@Override
 	public boolean isAutocommit() {
 		return autocommit;
@@ -316,21 +336,27 @@ public class PostgreSQLBackendConnection extends BackendAIOConnection {
 		return -1;
 	}
 
+	/** 读取连接是否已经被业务借用。 */
 	@Override
 	public boolean isBorrowed() {
 		return borrowed;
 	}
 
+	/** 判断条件为 {@code isClosed() || isQuit.get()}。 */
 	@Override
 	public boolean isClosedOrQuit() {
 		return isClosed() || isQuit.get();
 	}
 
+	/** 读取连接是否取自读源。 */
 	@Override
 	public boolean isFromSlaveDB() {
 		return fromSlaveDB;
 	}
 
+	/**
+	 * 在 PostgreSQLBackendConnectionHandler.doProcessReadyForQuery 中读取 inTransaction，可从该调用定位这一状态的使用时机。
+	 */
 	public boolean isInTransaction() {
 		return inTransaction;
 	}
@@ -347,6 +373,7 @@ public class PostgreSQLBackendConnection extends BackendAIOConnection {
 		}
 	}
 
+	/** 后续调用可在 PacketUtils.makeStartUpPacket 中继续追踪。 */
 	@Override
 	public void onConnectfinish() {
 		LOGGER.debug("连接后台真正完成");
@@ -375,6 +402,7 @@ public class PostgreSQLBackendConnection extends BackendAIOConnection {
 		synAndDoExecute(null, rrn, this.charsetIndex, this.txIsolation, true, this.txReadonly);
 	}
 
+	/** 用比较并更新决定哪个并发调用取得本轮状态转换，观察返回值可定位竞争分支。 */
 	@Override
 	public void quit() {
 		if (isQuit.compareAndSet(false, true) && !isClosed()) {
@@ -397,6 +425,7 @@ public class PostgreSQLBackendConnection extends BackendAIOConnection {
 		LOGGER.debug(String.format("executed sql: host=%s,schema=%s,statement=%s", host, schema, statement));
 	}
 
+	/** 在后端连接上登记接收者，后续的字段、数据或错误由登记的处理器接收。 */
 	@Override
 	public void release() {
 		if (!metaDataSyned) {/*
@@ -424,16 +453,21 @@ public class PostgreSQLBackendConnection extends BackendAIOConnection {
 		this.write(buf);
 	}
 
+	/** 更新本次连接使用者留给异步回调的关联对象。 */
 	@Override
 	public void setAttachment(Object attachment) {
 		this.attachment = attachment;
 	}
 
+	/** 更新连接是否已经被业务借用。 */
 	@Override
 	public void setBorrowed(boolean borrowed) {
 		this.borrowed = borrowed;
 	}
 
+	/**
+	 * PostgreSQLBackendConnectionHandler.doProcessReadyForQuery 会在此写入 inTransaction，随后按当前对象的生命周期保存。
+	 */
 	public void setInTransaction(boolean inTransaction) {
 		this.inTransaction = inTransaction;
 	}
@@ -443,10 +477,12 @@ public class PostgreSQLBackendConnection extends BackendAIOConnection {
 		this.lastTime = currentTimeMillis;
 	}
 
+	/** PostgreSQLBackendConnectionFactory.make 会在此写入 password，随后按当前对象的生命周期保存。 */
 	public void setPassword(String password) {
 		this.password = password;
 	}
 
+	/** PostgreSQLBackendConnectionFactory.make 会在此写入 pool，随后按当前对象的生命周期保存。 */
 	public void setPool(PostgreSQLDataSource pool) {
 		this.pool = pool;
 	}
@@ -457,6 +493,7 @@ public class PostgreSQLBackendConnection extends BackendAIOConnection {
 		return true;
 	}
 
+	/** 调用现场见 PostgreSQLBackendConnectionFactory.make，可从那里追踪本次操作所处的流程。 */
 	@Override
 	public void setSchema(String newSchema) {
 		String curSchema = schema;
@@ -469,14 +506,21 @@ public class PostgreSQLBackendConnection extends BackendAIOConnection {
 		}
 	}
 
+	/**
+	 * PostgreSQLBackendConnectionHandler.doConnecting 会在此写入 serverSecretKey，随后按当前对象的生命周期保存。
+	 */
 	public void setServerSecretKey(int serverSecretKey) {
 		this.serverSecretKey = serverSecretKey;
 	}
 
+	/**
+	 * PostgreSQLBackendConnectionHandler.doConnecting 会在此写入 state，随后按当前对象的生命周期保存。
+	 */
 	public void setState(BackendConnectionState state) {
 		this.state = state;
 	}
 
+	/** PostgreSQLBackendConnectionFactory.make 会在此写入 user，随后按当前对象的生命周期保存。 */
 	public void setUser(String user) {
 		this.user = user;
 	}
@@ -547,6 +591,7 @@ public class PostgreSQLBackendConnection extends BackendAIOConnection {
 		metaDataSyned = true;
 	}
 
+	/** 后续调用可在 PhysicalDatasource.connectionClosed 中继续追踪。 */
 	public void close(String reason) {
 		if (!isClosed.get()) {
 			isQuit.set(true);
@@ -559,6 +604,7 @@ public class PostgreSQLBackendConnection extends BackendAIOConnection {
 		}
 	}
 
+    /** 后续调用可在 PostgreSQLBackendConnection.close 中继续追踪。 */
     @Override
     public void closeWithoutRsp(String reason) {
         // TODO Auto-generated method stub
@@ -566,6 +612,7 @@ public class PostgreSQLBackendConnection extends BackendAIOConnection {
         close(reason);
     }
 
+	/** 后续调用可在 PostgreSQLBackendConnection.synAndExecuted 中继续追踪。 */
 	@Override
 	public boolean syncAndExcute() {
 		StatusSync sync = this.statusSync;
@@ -585,6 +632,7 @@ public class PostgreSQLBackendConnection extends BackendAIOConnection {
 				+ localPort + "]";
 	}
 
+	/** 后续调用可在 PostgreSQLBackendConnection.query 中继续追踪。 */
 	@Override
 	public void query(String sql, int charsetIndex) {
 		try {

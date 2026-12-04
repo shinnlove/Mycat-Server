@@ -9,6 +9,8 @@ import javax.xml.bind.annotation.XmlType;
 import io.mycat.config.loader.zkprocess.entity.Named;
 
 /**
+ * ZooKeeper 配置同步使用的 TableRule 模型。
+ * XML 绑定涉及 rule、name，序列化与还原时沿用这些字段。
  * * <tableRule name="rule1">
  * * *<rule>
  * * * *<columns>id</columns>
@@ -52,6 +54,7 @@ public class TableRule implements Named {
         return this;
     }
 
+    /** 把当前 TableRule 的状态整理为日志文本，输出中的字段顺序由本方法的追加顺序决定。 */
     @Override
     public String toString() {
         StringBuilder builder = new StringBuilder();

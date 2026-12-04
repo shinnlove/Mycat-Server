@@ -16,6 +16,7 @@ import io.mycat.server.ServerConnection;
 import io.mycat.server.parser.ServerParse;
 
 /**
+ * 把一条内部 SQL 发往指定后端，用处理器接收字段、行和结束事件。心跳或内部查询也能走这条通道。
  * asyn execute in EngineCtx or standalone (EngineCtx=null)
  * 
  * @author wuzhih
@@ -34,6 +35,7 @@ public class SQLJob implements ResponseHandler, Runnable {
 	private final int id;
 	private volatile boolean finished;
 
+	/** 构造时保留 id、sql、dataNodeOrDatabase、jobHandler、ctx，这些值随同一实例传给后续操作。 */
 	public SQLJob(int id, String sql, String dataNode,
 			SQLJobHandler jobHandler, EngineCtx ctx) {
 		super();
@@ -57,6 +59,7 @@ public class SQLJob implements ResponseHandler, Runnable {
 
 	}
 
+	/** 后续调用可在 SQLJob.doFinished 中继续追踪。 */
 	public void run() {
 		try {
 			if (ds == null) {
@@ -75,6 +78,7 @@ public class SQLJob implements ResponseHandler, Runnable {
 		}
 	}
 
+	/** 调用现场见 MySQLDetector.close，可从那里追踪本次操作所处的流程。 */
 	public void teminate(String reason) {
 		LOGGER.info("terminate this job reason:" + reason + " con:"
 				+ connection + " sql " + this.sql);
@@ -83,6 +87,7 @@ public class SQLJob implements ResponseHandler, Runnable {
 		}
 	}
 
+	/** 在后端连接上登记接收者，后续的字段、数据或错误由登记的处理器接收。 */
 	@Override
 	public void connectionAcquired(final BackendConnection conn) {
 		if (LOGGER.isDebugEnabled()) {
@@ -105,10 +110,12 @@ public class SQLJob implements ResponseHandler, Runnable {
 
 	}
 
+	/** 在 MySQLDetector.close 中读取 finished，可从该调用定位这一状态的使用时机。 */
 	public boolean isFinished() {
 		return finished;
 	}
 
+	/** 后续调用可在 EngineCtx.onJobFinished 中继续追踪。 */
 	private void doFinished(boolean failed,String errorMsg) {
 		finished = true;
 		jobHandler.finished(dataNodeOrDatabase, failed,errorMsg );
@@ -126,6 +133,7 @@ public class SQLJob implements ResponseHandler, Runnable {
 		doFinished(true,e.getMessage());
 	}
 
+	/** 后端返回 MySQL 错误包，在此处理路径归还连接，避免该连接持续占用借用名额。 */
 	@Override
 	public void errorResponse(byte[] err, BackendConnection conn) {
 		ErrorPacket errPg = new ErrorPacket();
@@ -149,6 +157,7 @@ public class SQLJob implements ResponseHandler, Runnable {
 		conn.release();
 	}
 
+	/** 后端返回命令成功包，先区分会话状态同步回执与实际业务响应，只有后者才应推动本次命令完成。 */
 	@Override
 	public void okResponse(byte[] ok, BackendConnection conn) {
 //		conn.syncAndExcute();
@@ -180,6 +189,7 @@ public class SQLJob implements ResponseHandler, Runnable {
 
 	}
 
+	/** 收到当前后端的行结束包，在此处理路径归还连接，避免该连接持续占用借用名额。 */
 	@Override
 	public void rowEofResponse(byte[] eof, BackendConnection conn) {
 		doFinished(false,null);
@@ -196,10 +206,12 @@ public class SQLJob implements ResponseHandler, Runnable {
 		doFinished(true,reason);
 	}
 
+	/** 在 BatchSQLJob.jobFinished 中读取 id，可从该调用定位这一状态的使用时机。 */
 	public int getId() {
 		return id;
 	}
 
+	/** 在 MySQLConsistencyChecker.checkInnerColumnExist 中可查到这里的实参和返回后的处理。 */
 	@Override
 	public String toString() {
 		return "SQLJob [ id=" + id + ",dataNodeOrDatabase="

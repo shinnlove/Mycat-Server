@@ -19,6 +19,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
+ * 管理端口查询响应的列布局由本类定义。
+ * 返回字段包括 ID、USER、FREQUENCY、SQL、RESULTSET_SIZE，行数据按相同次序编码。
  * show 大结果集 SQL
  * 
  * @author songgw
@@ -54,6 +56,7 @@ public final class ShowSqlResultSet {
         eof.packetId = ++packetId;
     }
 
+    /** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
     public static void execute(ManagerConnection c) {
         ByteBuffer buffer = c.allocate();
 
@@ -92,6 +95,7 @@ public final class ShowSqlResultSet {
         c.write(buffer);
     }
 
+    /** 按结果头中 ID、USER、FREQUENCY 等字段的原有顺序组装行值。字段定义与行值需要按位置对应。 */
     private static RowDataPacket getRow(int i, String user,String sql, int count, int resultSetSize,String charset) {
         RowDataPacket row = new RowDataPacket(FIELD_COUNT);
         row.add( LongUtil.toBytes( i ) );

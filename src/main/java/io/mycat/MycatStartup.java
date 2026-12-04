@@ -35,11 +35,15 @@ import io.mycat.config.loader.zkprocess.comm.ZkConfig;
 import io.mycat.config.model.SystemConfig;
 
 /**
+ * 从这里从头调试代理。
+ * main 先读取 ZooKeeper 开关和安装目录，首次取得 MycatServer 时会连带构造整套运行配置。
+ * 真正绑定端口的代码在 MycatServer.startup。
  * @author mycat
  */
 public final class MycatStartup {
     private static final String dateFormat = "yyyy-MM-dd HH:mm:ss";
     private static final Logger LOGGER = LoggerFactory.getLogger(MycatStartup.class);
+    /** 在访问服务单例前完成可选的 ZK 配置初始化。缺少主目录会提前退出，启动异常也会落日志并以失败状态结束进程。 */
     public static void main(String[] args) {
         //use zk ?
         ZkConfig.getInstance().initZk();
@@ -50,6 +54,7 @@ public final class MycatStartup {
                 System.exit(-1);
             }
             // init
+            // 第一次触碰服务单例会执行构造器。想看配置加载，调试时应在这一步进入。
             MycatServer server = MycatServer.getInstance();
             //这个方法执行的代码，上面SystemConfig.getHomePath()已经执行过了，建议注释掉。
             //server.beforeStart();

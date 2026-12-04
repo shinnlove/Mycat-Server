@@ -9,6 +9,7 @@ import java.util.Date;
 import java.util.List;
 
 /**
+ * 从 SwitchCommitListener.modifyRuleData 可以跟到这里的 getSlots 调用。
  * Created by magicdoom on 2016/9/15.
  */
 public class MigrateTask implements Serializable {
@@ -40,22 +41,27 @@ public class MigrateTask implements Serializable {
         return status;
     }
 
+    /** SqlExecuteListener.pushMsgToZK 会在此写入 status，随后按当前对象的生命周期保存。 */
     public void setStatus(int status) {
         this.status = status;
     }
 
+    /** 在 BinlogStream.exeSql 中读取 haserror，可从该调用定位这一状态的使用时机。 */
     public boolean isHaserror() {
         return haserror;
     }
 
+    /** SqlExecuteListener.onResult 会在此写入 haserror，随后按当前对象的生命周期保存。 */
     public void setHaserror(boolean haserror) {
         this.haserror = haserror;
     }
 
+    /** 在 SwitchCommitListener.modifyRuleData 中读取 slots，可从该调用定位这一状态的使用时机。 */
     public List<Range> getSlots() {
         return slots;
     }
 
+    /** MigrateUtils.balanceExpand 会在此写入 slots，随后按当前对象的生命周期保存。 */
     public void setSlots(List<Range> slots) {
         this.slots = slots;
     }
@@ -72,6 +78,7 @@ public class MigrateTask implements Serializable {
         return hasExecute;
     }
 
+    /** SqlExecuteListener.onResult 会在此写入 hasExecute，随后按当前对象的生命周期保存。 */
     public void setHasExecute(boolean hasExecute) {
         this.hasExecute = hasExecute;
     }
@@ -92,6 +99,7 @@ public class MigrateTask implements Serializable {
         this.pos = pos;
     }
 
+    /** 在 SwitchCommitListener.modifyRuleData 中读取 from，可从该调用定位这一状态的使用时机。 */
     public String getFrom() {
         return from;
     }
@@ -100,26 +108,32 @@ public class MigrateTask implements Serializable {
         return lastBinlogDate;
     }
 
+    /** BinlogStream.initTaskDate 会在此写入 lastBinlogDate，随后按当前对象的生命周期保存。 */
     public void setLastBinlogDate(Date lastBinlogDate) {
         this.lastBinlogDate = lastBinlogDate;
     }
 
+    /** MigrateUtils.balanceExpand 会在此写入 from，随后按当前对象的生命周期保存。 */
     public void setFrom(String from) {
         this.from = from;
     }
 
+    /** 在 SwitchCommitListener.modifyRuleData 中读取 to，可从该调用定位这一状态的使用时机。 */
     public String getTo() {
         return to;
     }
 
+    /** MigrateUtils.balanceExpand 会在此写入 to，随后按当前对象的生命周期保存。 */
     public void setTo(String to) {
         this.to = to;
     }
 
+    /** 在 SwitchCommitListener.makeCleanSql 中读取 table，可从该调用定位这一状态的使用时机。 */
     public String getTable() {
         return table;
     }
 
+    /** MigrateUtils.balanceExpand 会在此写入 table，随后按当前对象的生命周期保存。 */
     public void setTable(String table) {
         this.table = table;
     }
@@ -144,22 +158,27 @@ public class MigrateTask implements Serializable {
         return schema;
     }
 
+    /** MigrateHandler.handle 会在此写入 schema，随后按当前对象的生命周期保存。 */
     public void setSchema(String schema) {
         this.schema = schema;
     }
 
+    /** 在 MigrateHandler.handle 中读取 slaveId，可从该调用定位这一状态的使用时机。 */
     public int getSlaveId() {
         return slaveId;
     }
 
+    /** MigrateHandler.handle 会在此写入 slaveId，随后按当前对象的生命周期保存。 */
     public void setSlaveId(int slaveId) {
         this.slaveId = slaveId;
     }
 
+    /** 在 SqlExecuteListener.onResult 中读取 zkpath，可从该调用定位这一状态的使用时机。 */
     public String getZkpath() {
         return zkpath;
     }
 
+    /** MigrateTaskWatch.addOrUpdate 会在此写入 zkpath，随后按当前对象的生命周期保存。 */
     public void setZkpath(String zkpath) {
         this.zkpath = zkpath;
     }

@@ -30,6 +30,7 @@ import java.util.Map;
 import io.mycat.util.ObjectUtil;
 
 /**
+ * 从 ParameterMapping.createBean 可以跟到这里的 create 调用。
  * @author mycat
  */
 public class BeanConfig implements Cloneable {
@@ -43,6 +44,7 @@ public class BeanConfig implements Cloneable {
         return name;
     }
 
+    /** ConfigUtil.loadBean 会在此写入 name，随后按当前对象的生命周期保存。 */
     public void setName(String name) {
         this.name = name;
     }
@@ -51,18 +53,22 @@ public class BeanConfig implements Cloneable {
         return className;
     }
 
+    /** ConfigUtil.loadBean 会在此写入 className，随后按当前对象的生命周期保存。 */
     public void setClassName(String beanObject) {
         this.className = beanObject;
     }
 
+    /** 在 ParameterMapping.createBean 中读取 params，可从该调用定位这一状态的使用时机。 */
     public Map<String, Object> getParams() {
         return params;
     }
 
+    /** ConfigUtil.loadBean 会在此写入 params，随后按当前对象的生命周期保存。 */
     public void setParams(Map<String, Object> params) {
         this.params = params;
     }
 
+    /** 后续调用可在 ParameterMapping.mapping 中继续追踪。 */
     public Object create(boolean initEarly) throws IllegalAccessException, InvocationTargetException {
         Object obj = null;
         try {
@@ -123,6 +129,9 @@ public class BeanConfig implements Cloneable {
         return false;
     }
 
+    /**
+     * 对象相等性检查中，{@code str1 == null} 成立时直接返回 {@code str2 == null}，其余输入继续走后面的分支。
+     */
     private static boolean equals(String str1, String str2) {
         if (str1 == null) {
             return str2 == null;

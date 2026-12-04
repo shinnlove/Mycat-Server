@@ -13,8 +13,10 @@ import com.alibaba.druid.sql.ast.expr.SQLNullExpr;
 import com.alibaba.druid.sql.ast.expr.SQLQueryExpr;
 import com.alibaba.druid.sql.ast.statement.SQLSelect;
 
+/** 为 BinaryOp 表达式处理已完成的子查询，将中间值重新写入外层 SQL 表达式再继续路由。 */
 public class BinaryOpResultHandler implements RouteMiddlerReaultHandler {
 
+	/** 把内层查询结果代入外层二元表达式的对应一侧，使后续路由器能够处理改写后的 SQL。 */
 	@Override
 	public String dohandler(SQLStatement statement, SQLSelect sqlselect, SQLObject parent, List param) {
 		

@@ -37,6 +37,7 @@ public class RehashLauncher {
             this.table = table;
         }
         
+        /** 后续调用可在 StringUtil.removeBackquote 中继续追踪。 */
         public void run(){
         	int pageSize=500;
         	int page=0;
@@ -87,6 +88,7 @@ public class RehashLauncher {
 	private CountDownLatch latch;
     private static final Logger        LOGGER = LoggerFactory.getLogger(RehashLauncher.class);
 	
+	/** 后续调用可在 RehashLauncher.initDataSource 中继续追踪。 */
 	private RehashLauncher(String[] args) throws IOException{
 		this.args=new RehashCmdArgs(args);
 		initDataSource();
@@ -95,6 +97,7 @@ public class RehashLauncher {
 		executor=Executors.newCachedThreadPool();
 	}
 	
+	/** 后续调用可在 PartitionByMurmurHash.init 中继续追踪。 */
 	private void initHashAlg() throws IOException{
 	    if (HashType.MURMUR.equals(args.getHashType())) {
 	        alg=new PartitionByMurmurHash();
@@ -128,6 +131,9 @@ public class RehashLauncher {
 		dataSource.setUsername(args.getUser());
 	}
 	
+	/**
+	 * 检测到 {@code outputDir.isFile()} 时抛出 IllegalArgumentException，该输入不会沿当前分支继续处理。
+	 */
 	private RehashLauncher execute() throws IOException{
 		final String[] tables=args.getTables();
 		final File outputDir=new File(args.getRehashNodeDir());
@@ -167,6 +173,7 @@ public class RehashLauncher {
 		}
 	}
 	
+	/** 后续调用可在 RehashLauncher.execute 中继续追踪。 */
 	private static void execute(String[] args) throws IOException{
 		RehashLauncher launcher=null;
 		try{

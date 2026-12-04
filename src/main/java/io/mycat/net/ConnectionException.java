@@ -23,6 +23,7 @@
  */
 package io.mycat.net;
 
+/** 从 MySQLConnectionAuthenticator.handle 可以跟到这里的构造过程。 */
 public class ConnectionException extends RuntimeException {
 	/**
 	 * 
@@ -37,6 +38,9 @@ public class ConnectionException extends RuntimeException {
 		this.msg = msg;
 	}
 
+	/**
+	 * 计算结果由 {@code "ConnectionException [code=" + code + ", msg=" + msg + "]"} 确定。
+	 */
 	@Override
 	public String toString() {
 		return "ConnectionException [code=" + code + ", msg=" + msg + "]";

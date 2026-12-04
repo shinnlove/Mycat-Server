@@ -28,6 +28,7 @@ import com.alibaba.druid.sql.visitor.SQLASTVisitorAdapter;
 import io.mycat.server.parser.ServerParse;
 
 /**
+ * 从 ShowSQLSumTable.execute 可以跟到这里的 getTableStats 调用。
  * 按SQL表名进行计算
  * 
  * @author zhuam
@@ -47,10 +48,12 @@ public class TableStatAnalyzer implements QueryResultListener {
     
     private TableStatAnalyzer() {}
     
+    /** 在 ShowSQLSumTable.execute 中读取 instance，可从该调用定位这一状态的使用时机。 */
     public static TableStatAnalyzer getInstance() {
         return instance;
     }  
     
+	/** 后续调用可在 TableStat.update 中继续追踪。 */
 	@Override
 	public void onQueryResult(QueryResult queryResult) {
 		
@@ -152,6 +155,7 @@ public class TableStatAnalyzer implements QueryResultListener {
 		}
 		
 		/**
+		 * 后续调用可在 TableStatAnalyzer.parseStmt 中继续追踪。
 		 * 解析 SQL table name
 		 */
 		public List<String> parseTableNames(String sql) {
@@ -176,6 +180,7 @@ public class TableStatAnalyzer implements QueryResultListener {
 				//String table = ((SQLDeleteStatement)stmt).getTableName().getSimpleName();
 				//tables.add( fixName( table ) );
 				((SQLDeleteStatement)stmt).getTableSource().accept(new SQLASTVisitorAdapter() {
+					/** 后续调用可在 TableStatAnalyzer.fixName 中继续追踪。 */
 					public boolean visit(SQLExprTableSource x){
 						tables.add( fixName( x.toString() ) );
 						return super.visit(x);
@@ -184,6 +189,7 @@ public class TableStatAnalyzer implements QueryResultListener {
 				
 				if (((SQLDeleteStatement)stmt).getFrom() != null) {
 					((SQLDeleteStatement)stmt).getFrom().accept(new SQLASTVisitorAdapter() {
+						/** 完成上述计算后以 {@code super.visit(x)} 作为此路径的返回值。 */
 						public boolean visit(SQLExprTableSource x){
 							if (tables.contains(x.getAlias())) {
 								tables.remove(x.getAlias());

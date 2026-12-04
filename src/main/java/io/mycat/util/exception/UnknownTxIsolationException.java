@@ -24,6 +24,7 @@
 package io.mycat.util.exception;
 
 /**
+ * 从 MySQLConnection.getTxIsolationCommand 可以跟到这里的构造过程。
  * 未知事物隔离级别异常
  * 
  * @author mycat

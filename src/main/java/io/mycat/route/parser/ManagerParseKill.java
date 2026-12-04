@@ -26,6 +26,7 @@ package io.mycat.route.parser;
 import io.mycat.route.parser.util.ParseUtil;
 
 /**
+ * 识别管理协议中的 KILL 命令分支及关键字边界，将整型分类结果交给对应命令处理器。
  * @author mycat
  */
 public final class ManagerParseKill {
@@ -33,6 +34,7 @@ public final class ManagerParseKill {
     public static final int OTHER = -1;
     public static final int CONNECTION = 1;
 
+    /** 后续调用可在 ParseUtil.comment 中继续追踪。 */
     public static int parse(String stmt, int offset) {
         int i = offset;
         for (; i < stmt.length(); i++) {
@@ -53,6 +55,7 @@ public final class ManagerParseKill {
     }
 
     // KILL @@CONNECTION
+    /** 按当前偏移继续匹配关键字，对应分支返回 CONNECTION。遇到未识别的拼写或边界则返回 OTHER。 */
     static int kill2Check(String stmt, int offset) {
         if (stmt.length() > ++offset && stmt.charAt(offset) == '@'
                 && stmt.length() > offset + 10) {

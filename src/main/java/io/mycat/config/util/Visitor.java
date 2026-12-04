@@ -24,6 +24,7 @@
 package io.mycat.config.util;
 
 /**
+ * 从 ReflectionProvider.visitSerializableFields 可以跟到这里的 visit 调用。
  * @author mycat
  */
 public interface Visitor {

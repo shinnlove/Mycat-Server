@@ -12,7 +12,9 @@ import io.mycat.config.model.TableConfig;
 import io.mycat.route.RouteResultset;
 import io.mycat.util.StringUtil;
 
+/** 从 DELETE 语法树提取目标表及条件，供下游决定影响的物理节点。 */
 public class DruidDeleteParser extends DefaultDruidParser {
+	/** 后续调用可在 StringUtil.removeBackquote 中继续追踪。 */
 	@Override
 	public void statementParse(SchemaConfig schema, RouteResultset rrs, SQLStatement stmt) throws SQLNonTransientException {
 		MySqlDeleteStatement delete = (MySqlDeleteStatement)stmt;

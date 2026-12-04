@@ -26,6 +26,7 @@ package io.mycat.route.parser;
 import io.mycat.route.parser.util.ParseUtil;
 
 /**
+ * 识别管理协议中的 SELECT 命令分支及关键字边界，将整型分类结果交给对应命令处理器。
  * @author mycat
  */
 public final class ManagerParseSelect {
@@ -39,6 +40,7 @@ public final class ManagerParseSelect {
     private static final char[] _SESSION_AUTO_INCREMENT = "SESSION.AUTO_INCREMENT_INCREMENT".toCharArray();
     private static final char[] _SESSION_TX_READ_ONLY = "SESSION.TX_READ_ONLY".toCharArray();
 
+    /** 后续调用可在 ParseUtil.comment 中继续追踪。 */
     public static int parse(String stmt, int offset) {
         int i = offset;
         for (; i < stmt.length(); i++) {
@@ -58,6 +60,7 @@ public final class ManagerParseSelect {
         return OTHER;
     }
 
+    /** 后续调用可在 ManagerParseSelect.select2SCheck 中继续追踪。 */
     static int select2Check(String stmt, int offset) {
         if (stmt.length() > ++offset && stmt.charAt(offset) == '@'
                 && stmt.length() > ++offset) {
@@ -76,6 +79,7 @@ public final class ManagerParseSelect {
     }
 
     // VERSION_COMMENT
+    /** 按当前偏移继续匹配关键字，对应分支返回 VERSION_COMMENT。遇到未识别的拼写或边界则返回 OTHER。 */
     static int select2VCheck(String stmt, int offset) {
         int length = offset + _VERSION_COMMENT.length;
         if (stmt.length() >= length
@@ -89,6 +93,10 @@ public final class ManagerParseSelect {
     }
 
     // SESSION.AUTO_INCREMENT_INCREMENT or SESSION.TX_READ_ONLY
+    /**
+     * 按当前偏移继续匹配关键字，对应分支返回 SESSION_AUTO_INCREMENT、SESSION_TX_READ_ONLY。
+     * 遇到未识别的拼写或边界则返回 OTHER。
+     */
     static int select2SCheck(String stmt, int offset) {
         int length = offset + _SESSION_AUTO_INCREMENT.length;
         if (stmt.length() >= length

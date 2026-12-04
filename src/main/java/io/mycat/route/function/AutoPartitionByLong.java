@@ -33,6 +33,7 @@ import java.util.Set;
 import io.mycat.config.model.rule.RuleAlgorithm;
 
 /**
+ * 用外部配置的整数范围匹配分片下标，范围段定义和默认下标决定越界值去向。
  * auto partition by Long ,can be used in auto increment primary key partition
  * 
  * @author wuzhi
@@ -43,16 +44,19 @@ public class AutoPartitionByLong extends AbstractPartitionAlgorithm implements R
 	private LongRange[] longRongs;
 	
 	private int defaultNode = -1;
+	/** 后续调用可在 AutoPartitionByLong.initialize 中继续追踪。 */
 	@Override
 	public void init() {
 
 		initialize();
 	}
 
+	/** 更新启动时加载的分片映射资源。 */
 	public void setMapFile(String mapFile) {
 		this.mapFile = mapFile;
 	}
 
+	/** 点查从此进入。用外部配置的整数范围匹配分片下标，范围段定义和默认下标决定越界值去向。返回的位置由绑定此函数的表解释。 */
 	@Override
 	public Integer calculate(String columnValue)  {
 //		columnValue = NumberParseUtil.eliminateQoute(columnValue);
@@ -74,11 +78,13 @@ public class AutoPartitionByLong extends AbstractPartitionAlgorithm implements R
 		}
 	}
 	
+	/** 后续调用可在 AbstractPartitionAlgorithm.calculateSequenceRange 中继续追踪。 */
 	@Override
 	public Integer[] calculateRange(String beginValue, String endValue)  {
 		return AbstractPartitionAlgorithm.calculateSequenceRange(this, beginValue, endValue);
 	}
 
+	/** 将 {@code nPartition} 作为本算法能报告的分区数量，供装配阶段与表配置的可用位置比较。 */
 	@Override
 	public int getPartitionNum() {
 //		int nPartition = longRongs.length;
@@ -94,6 +100,7 @@ public class AutoPartitionByLong extends AbstractPartitionAlgorithm implements R
 		return nPartition;
 	}
 
+	/** 配置或映射文件经类加载器资源路径寻找，排查缺文件时应核对运行时 classpath。 */
 	private void initialize() {
 		BufferedReader in = null;
 		try {
@@ -144,10 +151,12 @@ public class AutoPartitionByLong extends AbstractPartitionAlgorithm implements R
 		}
 	}
 	
+	/** 读取分片算法对未匹配键配置的兜底节点下标。 */
 	public int getDefaultNode() {
 		return defaultNode;
 	}
 
+	/** 更新分片算法对未匹配键配置的兜底节点下标。 */
 	public void setDefaultNode(int defaultNode) {
 		this.defaultNode = defaultNode;
 	}

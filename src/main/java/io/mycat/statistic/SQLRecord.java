@@ -36,6 +36,10 @@ public final class SQLRecord implements Comparable<SQLRecord> {
     public String dataNode;
     public int dataNodeIndex;
 
+    /**
+     * 排序或比较以 {@code (int) (para == 0 ? (o.startTime - startTime) : para )} 的结果决定先后。
+     * 返回零表示在本比较规则下相等。
+     */
     @Override
     public int compareTo(SQLRecord o) {
         //执行时间从大到小

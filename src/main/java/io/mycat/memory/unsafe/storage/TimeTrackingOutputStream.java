@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 
 /**
+ * 从 DiskRowWriter.open 可以跟到这里的构造过程。
  * Intercepts write calls and tracks total time spent writing in order to update shuffle write
  * metrics. Not thread safe.
  */

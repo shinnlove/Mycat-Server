@@ -4,6 +4,7 @@ import java.sql.DriverPropertyInfo;
 import java.util.ArrayList;
 
 
+/** 从 SequoiaDriver.getPropertyInfo 可以跟到这里的 getPropertyInfo 调用。 */
 public class DriverPropertyInfoHelper{
 	
 	public static final String AUTO_CONNECT_RETRY = "autoConnectRetry";
@@ -20,6 +21,10 @@ public class DriverPropertyInfoHelper{
 
 	public static final String SOCKET_TIMEOUT = "socketTimeout";
 
+	/**
+	 * 完成上述计算后以 {@code propInfos.toArray(new DriverPropertyInfo[propInfos.size()])} 作为此路径的返回值。
+	 * 调用方见 SequoiaDriver.getPropertyInfo。
+	 */
 	public DriverPropertyInfo[] getPropertyInfo()
 	{
 		ArrayList<DriverPropertyInfo> propInfos = new ArrayList<DriverPropertyInfo>();

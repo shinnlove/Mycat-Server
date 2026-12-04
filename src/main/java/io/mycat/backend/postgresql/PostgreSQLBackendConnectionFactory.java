@@ -12,9 +12,14 @@ import java.nio.channels.AsynchronousSocketChannel;
 import java.nio.channels.CompletionHandler;
 import java.nio.channels.NetworkChannel;
 
+/** 从 PostgreSQLDataSource.createNewConnection 可以跟到这里的 make 调用。 */
 public class PostgreSQLBackendConnectionFactory extends
 		BackendConnectionFactory {
 
+	/**
+	 * 在后端连接上登记接收者，后续的字段、数据或错误由登记的处理器接收。
+	 * 对应调用见 PostgreSQLDataSource.createNewConnection。
+	 */
 	@SuppressWarnings({ "unchecked", "rawtypes" })
 	public PostgreSQLBackendConnection make(PostgreSQLDataSource pool,
 			ResponseHandler handler, final String schema) throws IOException {

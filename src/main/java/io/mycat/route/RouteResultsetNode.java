@@ -32,6 +32,8 @@ import io.mycat.server.parser.ServerParse;
 import io.mycat.sqlengine.mpp.LoadData;
 
 /**
+ * 一条发往指定 dataNode 的命令，持有该节点实际执行的 SQL。
+ * name 可解析成 PhysicalDBNode，runOnSlave 等标记在稍后的选库阶段才生效。
  * @author mycat
  */
 public final class RouteResultsetNode implements Serializable , Comparable<RouteResultsetNode> {
@@ -63,6 +65,7 @@ public final class RouteResultsetNode implements Serializable , Comparable<Route
 	//迁移算法用     -2代表不是slot分片  ，-1代表扫描所有分片
 	private int slot=-2;
 
+	/** 构造时保留 name、sqlType、srcStatement、statement，这些值随同一实例传给后续操作。 */
 	public RouteResultsetNode(String name, int sqlType, String srcStatement) {
 		this.name = name;
 		limitStart=0;
@@ -75,17 +78,23 @@ public final class RouteResultsetNode implements Serializable , Comparable<Route
 				&& statement.startsWith("/*balance*/");
 	}
 
+	/** 在 RouterUtil.getNode 中读取 subTableNames，可从该调用定位这一状态的使用时机。 */
 	public Map<String, String> getSubTableNames() {
       return subTableNames;
     }
 
+    /** RouterUtil.getNode 会在此写入 subTableNames，随后按当前对象的生命周期保存。 */
     public void setSubTableNames(Map<String, String> subTableNames) {
       this.subTableNames = subTableNames;
     }
 
+    /** 读取显式主从路由意图，未指定时由选源逻辑继续判断。 */
     public Boolean getRunOnSlave() {
 		return runOnSlave;
 	}
+	/**
+	 * 计算结果由 {@code runOnSlave == null?" default ":Boolean.toString(runOnSlave)} 确定。
+	 */
 	public String getRunOnSlaveDebugInfo() {
 		return runOnSlave == null?" default ":Boolean.toString(runOnSlave);
 	}
@@ -93,6 +102,7 @@ public final class RouteResultsetNode implements Serializable , Comparable<Route
 		int type=sqlType;
 		return ServerParse.INSERT==type||ServerParse.UPDATE==type||ServerParse.DELETE==type||ServerParse.DDL==type;
 	}
+	/** 更新显式主从路由意图，未指定时由选源逻辑继续判断。 */
 	public void setRunOnSlave(Boolean runOnSlave) {
 		this.runOnSlave = runOnSlave;
 	}
@@ -103,19 +113,23 @@ public final class RouteResultsetNode implements Serializable , Comparable<Route
         return hintMap;
     }
 
+    /** HintSQLHandler.route 会在此写入 hintMap，随后按当前对象的生命周期保存。 */
     public void setHintMap(Map hintMap)
     {
         this.hintMap = hintMap;
     }
 
+	/** DruidMycatRouteStrategy.directRoute 会在此写入 statement，随后按当前对象的生命周期保存。 */
 	public void setStatement(String statement) {
 		this.statement = statement;
 	}
 
+	/** 更新后端选源时允许使用读库的标志。 */
 	public void setCanRunInReadDB(boolean canRunInReadDB) {
 		this.canRunInReadDB = canRunInReadDB;
 	}
 
+	/** 读取后端选源时允许使用读库的标志。 */
 	public boolean getCanRunInReadDB() {
 		return this.canRunInReadDB;
 	}
@@ -143,60 +157,73 @@ public final class RouteResultsetNode implements Serializable , Comparable<Route
 //		return canRunInReadDB && autocommit && !hasBlanceFlag
 //			|| canRunInReadDB && !autocommit && hasBlanceFlag;
 //	}
+  /** 在 JDBCConnection.ouputCallStatement 中读取 procedure，可从该调用定位这一状态的使用时机。 */
   public Procedure getProcedure()
     {
         return procedure;
     }
 
+	/** 在 DruidMycatRouteStrategy.directRoute 中读取 slot，可从该调用定位这一状态的使用时机。 */
 	public int getSlot() {
 		return slot;
 	}
 
+	/** RouterUtil.routeToMultiNode 会在此写入 slot，随后按当前对象的生命周期保存。 */
 	public void setSlot(int slot) {
 		this.slot = slot;
 	}
 
+	/** HintSQLHandler.route 会在此写入 procedure，随后按当前对象的生命周期保存。 */
 	public void setProcedure(Procedure procedure)
     {
         this.procedure = procedure;
     }
 
+    /** 在 JDBCConnection.executeSQL 中读取 callStatement，可从该调用定位这一状态的使用时机。 */
     public boolean isCallStatement()
     {
         return callStatement;
     }
 
+    /** RouteResultset.setCallStatement 会在此写入 callStatement，随后按当前对象的生命周期保存。 */
     public void setCallStatement(boolean callStatement)
     {
         this.callStatement = callStatement;
     }
+	/** 在 NonBlockingSession.execute 中读取 name，可从该调用定位这一状态的使用时机。 */
 	public String getName() {
 		return name;
 	}
 
+	/** 读取由前端分类或路由计划携带的 SQL 类型码。 */
 	public int getSqlType() {
 		return sqlType;
 	}
 
+	/** 在 MySQLConnection.synAndDoExecute 中读取 statement，可从该调用定位这一状态的使用时机。 */
 	public String getStatement() {
 		return statement;
 	}
 
+	/** 读取原始查询需要跳过的全局行数。 */
 	public int getLimitStart()
 	{
 		return limitStart;
 	}
 
+	/** 更新原始查询需要跳过的全局行数。 */
 	public void setLimitStart(int limitStart)
 	{
 		this.limitStart = limitStart;
 	}
 
+	/** 读取原始查询最多应返回的行数。 */
 	public int getLimitSize()
 	{
 		return limitSize;
 	}
 
+	/** 更新原始查询最多应返回的行数。 */
 	public void setLimitSize(int limitSize)
 	{
 		this.limitSize = limitSize;
@@ -207,16 +234,23 @@ public final class RouteResultsetNode implements Serializable , Comparable<Route
 		return totalNodeSize;
 	}
 
+	/**
+	 * ServerLoadDataInfileHandler.buildResultSet 会在此写入 totalNodeSize，随后按当前对象的生命周期保存。
+	 */
 	public void setTotalNodeSize(int totalNodeSize)
 	{
 		this.totalNodeSize = totalNodeSize;
 	}
 
+	/** 在 LoadDataUtil.requestFileDataResponse 中读取 loadData，可从该调用定位这一状态的使用时机。 */
 	public LoadData getLoadData()
 	{
 		return loadData;
 	}
 
+	/**
+	 * ServerLoadDataInfileHandler.buildResultSet 会在此写入 loadData，随后按当前对象的生命周期保存。
+	 */
 	public void setLoadData(LoadData loadData)
 	{
 		this.loadData = loadData;
@@ -227,6 +261,7 @@ public final class RouteResultsetNode implements Serializable , Comparable<Route
 		return name.hashCode();
 	}
 
+	/** 对象相等性检查中，{@code this == obj} 成立时直接返回 {@code true}，其余输入继续走后面的分支。 */
 	@Override
 	public boolean equals(Object obj) {
 		if (this == obj) {
@@ -247,6 +282,7 @@ public final class RouteResultsetNode implements Serializable , Comparable<Route
 		return false;
 	}
 
+	/** 把当前 RouteResultsetNode 的状态整理为日志文本，输出中的字段顺序由本方法的追加顺序决定。 */
 	@Override
 	public String toString() {
 		StringBuilder s = new StringBuilder();
@@ -255,6 +291,9 @@ public final class RouteResultsetNode implements Serializable , Comparable<Route
 		return s.toString();
 	}
 
+	/**
+	 * 对象相等性检查中，{@code str1 == null} 成立时直接返回 {@code str2 == null}，其余输入继续走后面的分支。
+	 */
 	private static boolean equals(String str1, String str2) {
 		if (str1 == null) {
 			return str2 == null;
@@ -262,10 +301,12 @@ public final class RouteResultsetNode implements Serializable , Comparable<Route
 		return str1.equals(str2);
 	}
 
+	/** 读取单库分表改写时使用的物理子表名。 */
 	public String getSubTableName() {
 		return this.subTableName;
 	}
 
+	/** 更新单库分表改写时使用的物理子表名。 */
 	public void setSubTableName(String subTableName) {
 		this.subTableName = subTableName;
 	}
@@ -291,6 +332,7 @@ public final class RouteResultsetNode implements Serializable , Comparable<Route
 	}
 
 
+	/** {@code obj == null} 成立时直接返回 {@code 1}，其余输入继续走后面的分支。 */
 	@Override
 	public int compareTo(RouteResultsetNode obj) {
 		if(obj == null) {
@@ -316,14 +358,19 @@ public final class RouteResultsetNode implements Serializable , Comparable<Route
 		}
 	}
 
+	/** 在 PhysicalDBNode.getConnection 中读取 hasBlanceFlag，可从该调用定位这一状态的使用时机。 */
 	public boolean isHasBlanceFlag() {
 		return hasBlanceFlag;
 	}
 
+	/**
+	 * 在 SwitchPrepareCheckRunner.checkIsInTransation 中读取 source，可从该调用定位这一状态的使用时机。
+	 */
 	public RouteResultset getSource() {
 		return source;
 	}
 
+	/** RouterUtil.routeToMultiNode 会在此写入 source，随后按当前对象的生命周期保存。 */
 	public void setSource(RouteResultset source) {
 		this.source = source;
 	}

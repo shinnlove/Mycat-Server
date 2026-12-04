@@ -44,6 +44,7 @@ import io.mycat.server.util.SchemaUtil;
 import io.mycat.statistic.stat.QueryResult;
 import io.mycat.statistic.stat.QueryResultDispatcher;
 /**
+ * 从 ServerQueryHandler.query 可以跟到这里的 handle 调用。
  * <pre>
  * 用于解决mysql 协议中com_field_list命令的支持
  * https://dev.mysql.com/doc/internals/en/com-field-list.html
@@ -53,6 +54,10 @@ import io.mycat.statistic.stat.QueryResultDispatcher;
 public class CommandHandler {
 	private static final Logger logger = LoggerFactory.getLogger(CommandHandler.class);
 	//
+	/**
+	 * 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。
+	 * 对应调用见 ServerQueryHandler.query。
+	 */
 	public static void handle(String stmt, ServerConnection c, int offset) {
 		String table = stmt.substring(offset).trim();
 		//int sqlType = ServerParse.parse(stmt) & 0xff;
@@ -99,6 +104,7 @@ class CommandExecResultHandler extends SingleNodeHandler {
 		super(rrs, session);
 		this.table = table;
 	}
+	/** 通过会话判断连接能否归还，避免在事务或其他仍需该连接的阶段提前释放。 */
 	private void rowEofResponse0(byte[] eof, BackendConnection conn) {
 		logger.debug("CommandExecResultHandler.rowEofResponse eof: {}", SimpleLogHandler.bytesToHex(eof));
 		// 
@@ -128,6 +134,7 @@ class CommandExecResultHandler extends SingleNodeHandler {
                 netOutBytes, startTime, System.currentTimeMillis(), resultSize, source.getHost());
 		QueryResultDispatcher.dispatchQuery(queryResult);
 	}
+	/** 后续调用可在 SimpleLogHandler.bytesToHex 中继续追踪。 */
 	@Override
 	public void fieldEofResponse(byte[] header, List<byte[]> fields, byte[] eof, BackendConnection conn) {
 		logger.debug("CommandExecResultHandler.fieldEofResponse header: {}", SimpleLogHandler.bytesToHex(header));
@@ -139,6 +146,7 @@ class CommandExecResultHandler extends SingleNodeHandler {
 		fieldEofResponse0(header, fields, eof, conn);
 		rowEofResponse0(eof, conn);
 	}
+	/** 后续调用可在 AbstractConnection.writeToBuffer 中继续追踪。 */
 	private void fieldEofResponse0(byte[] header, List<byte[]> fields, byte[] eof, BackendConnection conn) {
 		byte packetId = 0;
 		this.netOutBytes += header.length;

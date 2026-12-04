@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 发送方表示 COPY 数据已传完。此处用类型和字段说明记录报文格式。
  * <pre>
  * CopyDone (F & B) 
  * Byte1('c') Identifies the message as a COPY-complete indicator. 

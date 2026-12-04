@@ -29,6 +29,7 @@ import io.mycat.config.loader.zkprocess.comm.ZkParamCfg;
 import io.mycat.util.ZKUtils;
 import io.netty.util.internal.ConcurrentSet;
 
+/** 为多个 Mycat 实例的协调任务争取 ZooKeeper 领导权，避免每个实例独立作出同一切换决定。 */
 public class MycatLeaderLatch {
 	public static final Logger LOGGER = LoggerFactory.getLogger(MycatLeaderLatch.class);
 
@@ -44,6 +45,9 @@ public class MycatLeaderLatch {
 	final ScheduledExecutorService service = Executors.newScheduledThreadPool(1);
 
 	ConcurrentSet<ManageHeartBeatChange> manageHeartBeatChangeSet = new ConcurrentSet<>();
+	/**
+	 * 在本次处理中把 client 置为 {@code ZKUtils.getConnection()}，再将 isLeader 更新为 {@code false}。
+	 */
 	public MycatLeaderLatch( String latchPath )  {		
 		this.myId = ZkConfig.getInstance().getValue(ZkParamCfg.ZK_CFG_MYID);
 		this.latchPath = ZKUtils.getZKBasePath() + latchPath;
@@ -78,6 +82,7 @@ public class MycatLeaderLatch {
 			manageHeartBeatChange.stop();
 		}
 	}
+	/** 按固定频率注册后续运行任务，本次方法返回与每次任务真正执行是两个时间点。 */
 	public void start() throws Exception {
 		latch.start();
 		
@@ -87,8 +92,10 @@ public class MycatLeaderLatch {
 		latch.close();
 		service.shutdown();
 	}
+    /** 把本次操作得到的数据封装为新的 Runnable 返回给调用方。 */
  	private Runnable checkIsLeader() {
 		return new Runnable() {			
+			/** 后续调用可在 MycatLeaderLatch.judgeIsLeader 中继续追踪。 */
 			@Override
 			public void run() {
 				boolean isExist = false;
@@ -163,6 +170,7 @@ public class MycatLeaderLatch {
 		return latch.getParticipants();
 	}
 	
+	/** 在 ManageHeartBeatChange.hasCollectFinish 中可查到这里的实参和返回后的处理。 */
 	public int getParticipantsCount() {		
 		try {
 			return latch.getParticipants().size();

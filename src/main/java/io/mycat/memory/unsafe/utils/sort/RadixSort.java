@@ -21,9 +21,13 @@ package io.mycat.memory.unsafe.utils.sort;
 import io.mycat.memory.unsafe.Platform;
 import io.mycat.memory.unsafe.array.LongArray;
 
+/**
+ * 从 UnsafeInMemorySorter.getSortedIterator 可以跟到这里的 sortKeyPrefixArray 调用。
+ */
 public class RadixSort {
 
   /**
+   * 后续调用可在 RadixSort.sortAtByte 中继续追踪。
    * Sorts a given array of longs using least-significant-digit radix sort. This routine assumes
    * you have extra space at the end of the array at least equal to the number of records. The
    * sort is destructive and may relocate the data positioned within the array.
@@ -66,6 +70,7 @@ public class RadixSort {
   }
 
   /**
+   * 从原位置读取长整型值再写入目标内存位置，注意基址和偏移的单位。
    * Performs a partial sort by copying data into destination offsets for each byte value at the
    * specified byte offset.
    *
@@ -96,6 +101,7 @@ public class RadixSort {
   }
 
   /**
+   * 逐项统计当前字节对应的桶计数，这些计数会用来构造下一次分配的偏移。
    * Computes a value histogram for each byte in the given array.
    *
    * @param array array to count records in.
@@ -169,6 +175,7 @@ public class RadixSort {
   }
 
   /**
+   * 后续调用可在 RadixSort.sortKeyPrefixArrayAtByte 中继续追踪。
    * Specialization of sort() for key-prefix arrays. In this type of array, each record consists
    * of two longs, only the second of which is sorted on.
    */
@@ -202,6 +209,7 @@ public class RadixSort {
   }
 
   /**
+   * 按当前字节值统计键前缀落入各桶的数量，为本轮基数排序计算写出位置。
    * Specialization of getCounts() for key-prefix arrays. We could probably combine this with
    * getCounts with some added parameters but that seems to hurt in benchmarks.
    */
@@ -230,6 +238,7 @@ public class RadixSort {
   }
 
   /**
+   * 以选定字节为键重排键前缀与伴随记录的位置，保持同桶元素在这一轮中的次序。
    * Specialization of sortAtByte() for key-prefix arrays.
    */
   private static void sortKeyPrefixArrayAtByte(

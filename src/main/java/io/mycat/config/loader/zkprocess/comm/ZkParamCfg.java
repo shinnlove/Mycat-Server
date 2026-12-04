@@ -1,6 +1,7 @@
 package io.mycat.config.loader.zkprocess.comm;
 
 /**
+ * 从 ZkConfig.initZk 可以跟到这里的 getKey 调用。
  * 当前zk的配制参数信息
 * 源文件名：ZkParamCfg.java
 * 文件版本：1.0.0
@@ -64,6 +65,7 @@ public enum ZkParamCfg {
 
     private String key;
 
+    /** 在 ZkConfig.initZk 中读取 key，可从该调用定位这一状态的使用时机。 */
     public String getKey() {
         return key;
     }

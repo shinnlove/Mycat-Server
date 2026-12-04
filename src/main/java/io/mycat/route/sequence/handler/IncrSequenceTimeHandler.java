@@ -6,6 +6,7 @@ import java.util.Properties;
 
 import org.slf4j.Logger; import org.slf4j.LoggerFactory;
 
+/** 从 ConfigInitializer 的构造器 可以跟到这里的 load 调用。 */
 public class IncrSequenceTimeHandler implements SequenceHandler {
     protected static final Logger LOGGER = LoggerFactory.getLogger(IncrSequenceTimeHandler.class);
 
@@ -14,6 +15,9 @@ public class IncrSequenceTimeHandler implements SequenceHandler {
 	private static IdWorker workey = new IdWorker(1,1);
 
 
+	/**
+	 * 在 ConfigInitializer 的构造器 中读取 IncrSequenceTimeHandler.instance，可从该调用定位这一状态的使用时机。
+	 */
 	public static IncrSequenceTimeHandler getInstance() {
 		return IncrSequenceTimeHandler.instance;
 	}
@@ -23,6 +27,7 @@ public class IncrSequenceTimeHandler implements SequenceHandler {
 	}
 
 
+	/** 后续调用可在 IncrSequenceTimeHandler.loadProps 中继续追踪。 */
 	public void load(){
 		// load sequnce properties
 		Properties props = loadProps(SEQUENCE_DB_PROPS);
@@ -32,6 +37,7 @@ public class IncrSequenceTimeHandler implements SequenceHandler {
 
 		workey = new IdWorker(workid,dataCenterId);
 	}
+	/** 配置或映射文件经类加载器资源路径寻找，排查缺文件时应核对运行时 classpath。 */
 	private Properties loadProps(String propsFile){
 		Properties props = new Properties();
 		InputStream inp = Thread.currentThread().getContextClassLoader().getResourceAsStream(propsFile);
@@ -46,6 +52,7 @@ public class IncrSequenceTimeHandler implements SequenceHandler {
 		}
 		return props;
 	}
+	/** 后续调用可在 IncrSequenceTimeHandler.nextId 中继续追踪。 */
 	@Override
 	public long nextId(String prefixName) {
 		return workey.nextId();
@@ -82,6 +89,9 @@ public class IncrSequenceTimeHandler implements SequenceHandler {
 		private final long workerId;
 		private final long datacenterId;
 
+		/**
+		 * {@code workerId > maxWorkerId || workerId < 0} 成立时抛出 IllegalArgumentException，调用方从异常路径取得结果。
+		 */
 		public IdWorker(long workerId, long datacenterId) {
 			if (workerId > maxWorkerId || workerId < 0) {
 				throw new IllegalArgumentException("worker Id can't be greater than %d or less than 0");
@@ -93,6 +103,7 @@ public class IncrSequenceTimeHandler implements SequenceHandler {
 			this.datacenterId = datacenterId;
 		}
 
+		/** 后续调用可在 IncrSequenceTimeHandler.tilNextMillis 中继续追踪。 */
 		public synchronized long nextId() {
 			long timestamp = timeGen();
 			if (timestamp < lastTimestamp) {

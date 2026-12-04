@@ -34,6 +34,7 @@ import io.mycat.config.model.SystemConfig;
 import io.mycat.config.model.UserConfig;
 
 /**
+ * 从 ConfigInitializer.initDataNodes 可以跟到这里的 getDataNodes 调用。
  * @author mycat
  */
 public interface ConfigLoader {

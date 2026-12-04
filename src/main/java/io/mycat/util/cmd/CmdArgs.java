@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
+ * 从 DataMigratorArgs 的构造器 可以跟到这里的 getInstance 调用。
  * -host=192.168.1.1:8080
  * -
  * @author me
@@ -19,6 +20,10 @@ public class CmdArgs {
 	}
 	
 	
+	/**
+	 * 完成上述计算后以 {@code CmdArgs.cmdArgs} 作为此路径的返回值。
+	 * 调用方见 DataMigratorArgs 的构造器。
+	 */
 	public static CmdArgs getInstance(String[] args){
 		Map<String,String> cmdArgs=CmdArgs.cmdArgs.args;
 		for(int i=0,l=args.length;i<l;i++){
@@ -29,6 +34,7 @@ public class CmdArgs {
 		return CmdArgs.cmdArgs;
 	}
 	
+	/** 按 name 从 args 查找对应项，返回该集合所保存的值。 */
 	public String getString(String name){
 		return args.get(name);
 	}

@@ -29,6 +29,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 
 /**
+ * 直接从流读写 MySQL 线协议的小端整数和长度编码字段。
  * @author mycat
  */
 public class StreamUtil {
@@ -46,6 +47,7 @@ public class StreamUtil {
         }
     }
 
+    /** {@code got < 0} 成立时抛出 EOFException，调用方从异常路径取得结果。 */
     public static final byte read(InputStream in) throws IOException {
         int got = in.read();
         if (got < 0) {
@@ -54,6 +56,7 @@ public class StreamUtil {
         return (byte) (got & 0xff);
     }
 
+    /** 后续调用可在 StreamUtil.read 中继续追踪。 */
     public static final int readUB2(InputStream in) throws IOException {
         byte[] b = new byte[2];
         read(in, b, 0, b.length);
@@ -113,6 +116,7 @@ public class StreamUtil {
         return Double.longBitsToDouble(readLong(in));
     }
 
+    /** 按长度编码读取字段，读指针会越过长度前缀。后续字段从更新后的位置解析。 */
     public static final byte[] readWithLength(InputStream in) throws IOException {
         int length = (int) readLength(in);
         if (length <= 0) {
@@ -134,6 +138,7 @@ public class StreamUtil {
         out.write(b);
     }
 
+    /** 调用现场见 CommandPacket.write，可从那里追踪本次操作所处的流程。 */
     public static final void writeUB3(OutputStream out, int i) throws IOException {
         byte[] b = new byte[3];
         b[0] = (byte) (i & 0xff);
@@ -155,6 +160,7 @@ public class StreamUtil {
         writeInt(out, Float.floatToIntBits(f));
     }
 
+    /** 调用现场见 AuthPacket.write，可从那里追踪本次操作所处的流程。 */
     public static final void writeUB4(OutputStream out, long l) throws IOException {
         byte[] b = new byte[4];
         b[0] = (byte) (l & 0xff);
@@ -181,6 +187,7 @@ public class StreamUtil {
         writeLong(out, Double.doubleToLongBits(d));
     }
 
+    /** {@code length < 0} 成立时抛出 EOFException，调用方从异常路径取得结果。 */
     public static final long readLength(InputStream in) throws IOException {
         int length = in.read();
         if (length < 0) {
@@ -200,6 +207,7 @@ public class StreamUtil {
         }
     }
 
+    /** 后续调用可在 StreamUtil.writeUB2 中继续追踪。 */
     public static final void writeLength(OutputStream out, long length) throws IOException {
         if (length < 251) {
             out.write((byte) length);
@@ -220,6 +228,7 @@ public class StreamUtil {
         out.write((byte) 0);
     }
 
+    /** 将数据长度按 MySQL 的长度编码规则写在负载前面，接收方据此前缀确定读取长度。 */
     public static final void writeWithLength(OutputStream out, byte[] src) throws IOException {
         int length = src.length;
         if (length < 251) {

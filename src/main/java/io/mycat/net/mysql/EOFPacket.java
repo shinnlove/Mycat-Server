@@ -31,6 +31,7 @@ import io.mycat.buffer.BufferArray;
 import io.mycat.net.FrontendConnection;
 
 /**
+ * 传统结果集的结束标志，字段列表和数据行阶段各自有结束边界。
  * From Server To Client, at the end of a series of Field Packets, and at the
  * end of a series of Data Packets.With prepared statements, EOF Packet can also
  * end parameter information, which we'll describe later.
@@ -54,6 +55,7 @@ public class EOFPacket extends MySQLPacket {
     public int warningCount;
     public int status = 2;
 
+    /** 按协议位置解出 packetLength、packetId、fieldCount、warningCount，各字段依次消耗读指针后的字节。 */
     public void read(byte[] data) {
         MySQLMessage mm = new MySQLMessage(data);
         packetLength = mm.readUB3();
@@ -63,6 +65,10 @@ public class EOFPacket extends MySQLPacket {
         status = mm.readUB2();
     }
 
+    /**
+     * 先以三个小端字节写入包体长度，再写包序号及本报文字段，与 MySQL 前端按长度拆包的顺序相配合。
+     * 对应调用见 JDBCConnection.ouputResultSet。
+     */
     @Override
     public ByteBuffer write(ByteBuffer buffer, FrontendConnection c,boolean writeSocketIfFull) {
         int size = calcPacketSize();
@@ -75,6 +81,7 @@ public class EOFPacket extends MySQLPacket {
         return buffer;
     }
 
+    /** 计算该报文有效载荷的长度，供写包时填写包头或预留缓冲。包头字节需按调用方约定另行处理。 */
     @Override
     public int calcPacketSize() {
         return 5;// 1+2+2;
@@ -85,6 +92,10 @@ public class EOFPacket extends MySQLPacket {
         return "MySQL EOF Packet";
     }
 
+	/**
+	 * 先以三个小端字节写入包体长度，再写包序号及本报文字段，与 MySQL 前端按长度拆包的顺序相配合。
+	 * 对应调用见 PostgreSQLBackendConnectionHandler.doProcessBusinessQuery。
+	 */
 	public void write(BufferArray bufferArray) {
 		int size = calcPacketSize();
 		ByteBuffer buffer = bufferArray.checkWriteBuffer(packetHeaderSize

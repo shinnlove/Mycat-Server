@@ -3,6 +3,7 @@ package io.mycat.backend.mysql.nio.handler;
 import java.util.List;
 
 /**
+ * 从 MiddlerQueryResultHandler.secondEexcute 可以跟到这里的 doExecute 调用。
  * 查询分解后的第二部处理
  * @author huangyiming
  *

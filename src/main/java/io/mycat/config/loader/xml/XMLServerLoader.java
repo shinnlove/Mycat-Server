@@ -54,6 +54,8 @@ import io.mycat.util.DecryptUtil;
 import io.mycat.util.SplitUtil;
 
 /**
+ * 从 server.xml 装配前端账号、系统属性和访问限制。
+ * schema.xml 中声明了表，并不自动使任意账号有权访问该逻辑库。
  * @author mycat
  */
 @SuppressWarnings("unchecked")
@@ -70,6 +72,7 @@ public class XMLServerLoader {
         this.load();
     }
 
+    /** 在 XMLConfigLoader 的构造器 中读取 system，可从该调用定位这一状态的使用时机。 */
     public SystemConfig getSystem() {
         return system;
     }
@@ -78,14 +81,17 @@ public class XMLServerLoader {
         return (Map<String, UserConfig>) (users.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(users));
     }
 
+    /** 在 XMLConfigLoader 的构造器 中读取 firewall，可从该调用定位这一状态的使用时机。 */
     public FirewallConfig getFirewall() {
         return firewall;
     }
 
+    /** 在 XMLConfigLoader 的构造器 中读取 cluster，可从该调用定位这一状态的使用时机。 */
     public ClusterConfig getCluster() {
         return cluster;
     }
 
+    /** 配置或映射文件经类加载器资源路径寻找，排查缺文件时应核对运行时 classpath。 */
     private void load() {
         //读取server.xml配置
         InputStream dtd = null;
@@ -127,6 +133,7 @@ public class XMLServerLoader {
     }
 
     /**
+     * 按 XML 标签遍历配置元素，相关引用在对象装配时解析。
      * 初始载入配置获取防火墙配置，配置防火墙方法之一，一共有两处，另一处:
      * @see  FirewallConfig
      *
@@ -329,6 +336,10 @@ public class XMLServerLoader {
 		userConfig.setPrivilegesConfig(privilegesConfig);
     }
 
+    /**
+     * 把 system 下的 property 映射到 SystemConfig 的 setter。
+     * 端口、处理器和执行开关在 MycatServer.startup 中被消费。
+     */
     private void loadSystem(Element root) throws IllegalAccessException, InvocationTargetException {
         NodeList list = root.getElementsByTagName("system");
         for (int i = 0, n = list.getLength(); i < n; i++) {

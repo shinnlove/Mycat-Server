@@ -24,6 +24,7 @@ public class SQLParserUtils {
 	Map<String,String> tables = new HashMap<String,String>();
 	boolean tableFlag = false;		//在From部分出现关键字from join 逗号后的是表名
     
+	/** 在本次处理中把 state 置为 {@code null}，再将 tableFlag 更新为 {@code false}。 */
 	public Map<String,String> parse(String sql){
 		tables.clear();
 		stateStack.clear();
@@ -138,6 +139,7 @@ public class SQLParserUtils {
 		return tables;
 	}
 	
+	/** 分支满足 {@code state.state != 1} 时在此结束当前一层的扫描或分派。 */
 	private void getTableName(String str){
 		String[] t = str.split(",");
 		for (int i=tableFlag?0:1; i<t.length;i++){
@@ -178,6 +180,9 @@ public class SQLParserUtils {
 	}
 	
 	
+	/**
+	 * {@code result.size() != tables.length} 成立时直接返回 {@code false}，其余输入继续走后面的分支。
+	 */
 	private boolean test(String sql,String[] tables){
 		
 

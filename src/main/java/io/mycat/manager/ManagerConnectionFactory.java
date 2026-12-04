@@ -33,6 +33,7 @@ import io.mycat.net.FrontendConnection;
 import io.mycat.net.factory.FrontendConnectionFactory;
 
 /**
+ * 为管理端口建立 ManagerConnection 并注入管理命令分发器。
  * @author mycat
  */
 public class ManagerConnectionFactory extends FrontendConnectionFactory {

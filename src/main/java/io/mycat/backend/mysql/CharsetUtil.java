@@ -30,6 +30,7 @@ import java.io.FileInputStream;
 import java.util.*;
 
 /**
+ * 在 MySQL 字符集编号和 Java 使用的字符集名之间转换，前后端会话同步依赖这一对应关系。
  * @author mycat
  */
 public class CharsetUtil {
@@ -75,10 +76,14 @@ public class CharsetUtil {
         CHARSET_TO_INDEX.put("utf-8", 33);
     }
 
+    /** 按 index 从 INDEX_TO_CHARSET 查找对应项，返回该集合所保存的值。 */
     public static final String getCharset(int index) {
         return INDEX_TO_CHARSET.get(index);
     }
 
+    /**
+     * {@code charset == null || charset.length() == 0} 成立时直接返回 {@code 0}，其余输入继续走后面的分支。
+     */
     public static final int getIndex(String charset) {
         if (charset == null || charset.length() == 0) {
             return 0;

@@ -30,6 +30,7 @@ import io.mycat.config.loader.zkprocess.parse.entryparse.rule.xml.RuleParseXmlIm
 import io.mycat.config.loader.zkprocess.zookeeper.process.ZkMultLoader;
 
 /**
+ * 把本地配置发布到 ZooKeeper。本类负责的资源包含 rule.xml。
  * 进行从rule.xml加载到zk中加载
 * 源文件名：SchemasLoader.java
 * 文件版本：1.0.0
@@ -95,6 +96,7 @@ public class RulesxmlTozkLoader extends ZkMultLoader implements NotiflyService {
         parseRulesXMl = new RuleParseXmlImpl(xmlParseBase);
     }
 
+    /** 后续调用可在 RulesxmlTozkLoader.xmlTozkRulesJson 中继续追踪。 */
     @Override
     public boolean notiflyProcess() throws Exception {
         // 1,读取本地的xml文件

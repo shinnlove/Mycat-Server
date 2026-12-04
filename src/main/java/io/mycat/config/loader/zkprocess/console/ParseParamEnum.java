@@ -1,6 +1,7 @@
 package io.mycat.config.loader.zkprocess.console;
 
 /**
+ * 从 RuleFunctionCacheListener.writeMapFileAddFunction 可以跟到这里的 getKey 调用。
  * 转换的流程参数配制信息
 * 源文件名：ParseParamEnum.java
 * 文件版本：1.0.0
@@ -31,6 +32,9 @@ public enum ParseParamEnum {
         this.key = key;
     }
 
+    /**
+     * 在 RuleFunctionCacheListener.writeMapFileAddFunction 中读取 key，可从该调用定位这一状态的使用时机。
+     */
     public String getKey() {
         return key;
     }

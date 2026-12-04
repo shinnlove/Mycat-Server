@@ -26,6 +26,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
+ * 从 RuleFunctionCacheListener 的构造器 可以跟到这里的 initJaxbClass 调用。
  * xml文件操作转换的类的信息 
 * 源文件名：XmlProcessBase.java
 * 文件版本：1.0.0
@@ -99,6 +100,7 @@ public class XmlProcessBase {
     }
 
     /**
+     * 调用现场见 ServerParseXmlImpl.parseToXmlWrite，可从那里追踪本次操作所处的流程。
      * 默认将bean序列化为xml对象信息并写入文件
     * 方法描述
     * @param user 用户对象
@@ -132,6 +134,7 @@ public class XmlProcessBase {
     }
 
     /**
+     * 调用现场见 EhcacheParseXmlImpl.parseToXmlWrite，可从那里追踪本次操作所处的流程。
      * 默认将bean序列化为xml对象信息并写入文件
      * 方法描述
      * @param user 用户对象

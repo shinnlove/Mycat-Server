@@ -26,6 +26,7 @@ package io.mycat.route.parser;
 import io.mycat.route.parser.util.ParseUtil;
 
 /**
+ * 识别管理协议中的 SHOW 命令分支及关键字边界，将整型分类结果交给对应命令处理器。
  * @author mycat
  */
 public final class ManagerParseShow {
@@ -83,6 +84,7 @@ public final class ManagerParseShow {
 
     public static final int CHECK_GLOBAL = 47;
 
+    /** 后续调用可在 ParseUtil.comment 中继续追踪。 */
     public static int parse(String stmt, int offset) {
         int i = offset;
         for (; i < stmt.length(); i++) {
@@ -112,6 +114,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @
+    /** 后续调用可在 ManagerParseShow.show2BCheck 中继续追踪。 */
     static int show2Check(String stmt, int offset) {
         if (stmt.length() > ++offset && stmt.charAt(offset) == '@'
                 && stmt.length() > ++offset) {
@@ -154,6 +157,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW COLLATION
+    /** 按当前偏移继续匹配关键字，对应分支返回 COLLATION。遇到未识别的拼写或边界则返回 OTHER。 */
     static int showCCheck(String stmt, int offset) {
         if (stmt.length() > offset + "OLLATION".length()) {
             char c1 = stmt.charAt(++offset);
@@ -177,6 +181,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW VARIABLES
+    /** 按当前偏移继续匹配关键字，对应分支返回 VARIABLES。遇到未识别的拼写或边界则返回 OTHER。 */
     static int showVCheck(String stmt, int offset) {
         if (stmt.length() > offset + "ARIABLES".length()) {
             char c1 = stmt.charAt(++offset);
@@ -200,6 +205,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@BACKEND
+    /** 按当前偏移继续匹配关键字，对应分支返回 BACKEND。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2BCheck(String stmt, int offset) {
         if (stmt.length() > offset + "ACKEND".length()) {
             char c1 = stmt.charAt(++offset);
@@ -229,6 +235,7 @@ public final class ManagerParseShow {
         return OTHER;
     }
     
+    /** 按当前偏移继续匹配关键字，对应分支返回 BACKEND_OLD。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2BackendOld(String stmt, int offset) {
     	  if (stmt.length() > offset + "OLD".length()) {
               char c1 = stmt.charAt(++offset);
@@ -245,6 +252,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@C
+    /** 后续调用可在 ManagerParseShow.show2CoCheck 中继续追踪。 */
     static int show2CCheck(String stmt, int offset) {
         if (stmt.length() > ++offset) {
             switch (stmt.charAt(offset)) {
@@ -264,6 +272,7 @@ public final class ManagerParseShow {
         return OTHER;
     }
     // SHOW @@CHECK_GLOBAL
+    /** 按当前偏移继续匹配关键字，对应分支返回 CHECK_GLOBAL。遇到未识别的拼写或边界则返回 OTHER。 */
     private static int show2CHCheck(String stmt, int offset) {
     	if (stmt.length() > offset + "ECK_GLOBAL".length()) {
             char c1 = stmt.charAt(++offset);
@@ -291,6 +300,7 @@ public final class ManagerParseShow {
 	}
 
 	// SHOW @@CACHE
+    /** 按当前偏移继续匹配关键字，对应分支返回 CACHE。遇到未识别的拼写或边界则返回 OTHER。 */
     private static int show2CACheck(String stmt, int offset) {
     	String remain=stmt.substring(offset);
     	 if(remain.equalsIgnoreCase("ACHE"))
@@ -301,6 +311,7 @@ public final class ManagerParseShow {
 	}
 
 	// SHOW @@DATA
+    /** 后续调用可在 ManagerParseShow.show2DataBCheck 中继续追踪。 */
     static int show2DCheck(String stmt, int offset) {
         if (stmt.length() > offset + "ATA".length()) {
             char c1 = stmt.charAt(++offset);
@@ -337,6 +348,7 @@ public final class ManagerParseShow {
         return OTHER;
     }
  // SHOW @@DIRECT_MEMORY=1 or 0
+    /** 按当前偏移继续匹配关键字，对应分支返回 DIRECTMEMORY_TOTAL。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2DirectMemoryCheck(String stmt, int offset) {
         if (stmt.length() > offset + "TMEMORY".length()) {
 
@@ -374,6 +386,7 @@ public final class ManagerParseShow {
         return OTHER;
     }
     // SHOW @@DataSyn
+    /** 按当前偏移继续匹配关键字，对应分支返回 DATASOURCE_CLUSTER。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2DataSynCheck(String stmt, int offset) {
         if (stmt.length() > ++offset) {
             switch (stmt.charAt(offset)) {
@@ -422,6 +435,10 @@ public final class ManagerParseShow {
         return OTHER;
     }
     //show @@datasource.syndetail
+    /**
+     * 按当前偏移继续匹配关键字，对应分支返回 DATASOURCE_SYNC_DETAIL。
+     * 遇到未识别的拼写或边界则返回 OTHER。
+     */
     static int show2SynDetailCheck(String stmt, int offset) {
         if (stmt.length() > offset + "etail".length()) {
             char c1 = stmt.charAt(++offset);
@@ -441,6 +458,7 @@ public final class ManagerParseShow {
         return OTHER;
     }
     //show @@datasource.synstatus  
+    /** 按当前偏移继续匹配关键字，对应分支返回 DATASOURCE_SYNC。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2SynStatuslCheck(String stmt, int offset) {
         if (stmt.length() > offset + "tatus".length()) {
             char c1 = stmt.charAt(++offset);
@@ -461,6 +479,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@HELP
+    /** 后续调用可在 ManagerParseShow.show2HeCheck 中继续追踪。 */
     static int show2HCheck(String stmt, int offset) {
         if (stmt.length() > ++offset) {
             switch (stmt.charAt(offset)) {
@@ -475,6 +494,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@HE
+    /** 后续调用可在 ManagerParseHeartbeat.show2HeaCheck 中继续追踪。 */
     static int show2HeCheck(String stmt, int offset) {
         if (stmt.length() > ++offset) {
             switch (stmt.charAt(offset)) {
@@ -492,6 +512,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@HELP
+    /** 按当前偏移继续匹配关键字，对应分支返回 HELP。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2HelCheck(String stmt, int offset) {
         if (stmt.length() > offset + "P".length()) {
             char c1 = stmt.charAt(++offset);
@@ -508,6 +529,7 @@ public final class ManagerParseShow {
     
 
     // SHOW @@P
+    /** 后续调用可在 ManagerParseShow.show2PaCheck 中继续追踪。 */
     static int show2PCheck(String stmt, int offset) {
         if (stmt.length() > ++offset) {
             switch (stmt.charAt(offset)) {
@@ -525,6 +547,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@ROUTER
+    /** 按当前偏移继续匹配关键字，对应分支返回 ROUTER。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2RCheck(String stmt, int offset) {
         if (stmt.length() > offset + "OUTER".length()) {
             char c1 = stmt.charAt(++offset);
@@ -544,6 +567,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@S
+    /** 后续调用可在 ManagerParseShow.show2SeCheck 中继续追踪。 */
     static int show2SCheck(String stmt, int offset) {
         if (stmt.length() > ++offset) {
             switch (stmt.charAt(offset)) {
@@ -567,6 +591,7 @@ public final class ManagerParseShow {
     }
     
 	// SHOW @@SLOW
+    /** 后续调用可在 ManagerParseShow.show2SlowWhereCheck 中继续追踪。 */
     static int show2SlCheck(String stmt, int offset) {
         if (stmt.length() > offset + "OW ".length()) {
             char c1 = stmt.charAt(++offset);
@@ -590,6 +615,7 @@ public final class ManagerParseShow {
     }
     
     // SHOW @@SYSPARAM
+    /** 按当前偏移继续匹配关键字，对应分支返回 SYSPARAM。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2sysparam(String stmt, int offset) {
         if (stmt.length() > offset + "ARAM".length()) {
             char c1 = stmt.charAt(++offset);
@@ -608,6 +634,7 @@ public final class ManagerParseShow {
         return OTHER;
     }
     
+    /** 按当前偏移继续匹配关键字，对应分支返回 SYSLOG。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2syslog(String stmt, int offset) {
     	
     	if (stmt.length() > offset + "SLOG".length()) {    		
@@ -656,6 +683,7 @@ public final class ManagerParseShow {
     
     // SHOW @@SYSPARAM
     // SHOW @@SYSLOG LIMIT=1000
+    /** 后续调用可在 ManagerParseShow.show2syslog 中继续追踪。 */
     static int show2SyCheck(String stmt, int offset) {
     	
     	if (stmt.length() > offset + "YS".length()) {    		
@@ -680,6 +708,7 @@ public final class ManagerParseShow {
     
 
     // SHOW @@SLOW WHERE
+    /** 后续调用可在 ManagerParseShow.show2SlowWhereDCheck 中继续追踪。 */
     static int show2SlowWhereCheck(String stmt, int offset) {
         if (stmt.length() > offset + "HERE".length()) {
             char c1 = stmt.charAt(++offset);
@@ -708,6 +737,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@SLOW WHERE DATANODE= XXXXXX
+    /** 从传入的字符偏移识别命令子句，命中时按 ATANODE、SLOW_DATANODE 等分类值向上层分派。 */
     static int show2SlowWhereDCheck(String stmt, int offset) {
         if (stmt.length() > offset + "ATANODE".length()) {
             char c1 = stmt.charAt(++offset);
@@ -744,6 +774,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@SLOW WHERE SCHEMA= XXXXXX
+    /** 从传入的字符偏移识别命令子句，命中时按 CHEMA、SLOW_SCHEMA 等分类值向上层分派。 */
     static int show2SlowWhereSCheck(String stmt, int offset) {
         if (stmt.length() > offset + "CHEMA".length()) {
             char c1 = stmt.charAt(++offset);
@@ -777,6 +808,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@T
+    /** 后续调用可在 ManagerParseShow.show2ThCheck 中继续追踪。 */
     static int show2TCheck(String stmt, int offset) {
         if (stmt.length() > ++offset) {
             switch (stmt.charAt(offset)) {
@@ -794,6 +826,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@VERSION
+    /** 按当前偏移继续匹配关键字，对应分支返回 VERSION。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2VCheck(String stmt, int offset) {
         if (stmt.length() > offset + "ERSION".length()) {
             char c1 = stmt.charAt(++offset);
@@ -829,6 +862,7 @@ public final class ManagerParseShow {
         }
         return OTHER;
     }
+    /** 按当前偏移继续匹配关键字，对应分支返回 WHITE_HOST_SET。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2WhiteCheck(String stmt, int offset) {
         if (stmt.length() > offset + "set".length()) {
             char c1 = stmt.charAt(++offset);
@@ -845,6 +879,7 @@ public final class ManagerParseShow {
         return OTHER;
     }
     // SHOW @@CO
+    /** 后续调用可在 ManagerParseShow.show2ComCheck 中继续追踪。 */
     static int show2CoCheck(String stmt, int offset) {
         if (stmt.length() > ++offset) {
             switch (stmt.charAt(offset)) {
@@ -862,6 +897,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@DATABASE
+    /** 按当前偏移继续匹配关键字，对应分支返回 DATABASE。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2DataBCheck(String stmt, int offset) {
         if (stmt.length() > offset + "ASE".length()) {
             char c1 = stmt.charAt(++offset);
@@ -878,6 +914,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@DATANODE
+    /** 按当前偏移继续匹配关键字，对应分支返回 DATANODE。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2DataNCheck(String stmt, int offset) {
         if (stmt.length() > offset + "ODE".length()) {
             char c1 = stmt.charAt(++offset);
@@ -902,6 +939,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@DATANODE WHERE
+    /** 后续调用可在 ManagerParseShow.show2DataNWhereSchemaCheck 中继续追踪。 */
     static int show2DataNWhereCheck(String stmt, int offset) {
         if (stmt.length() > offset + "HERE".length()) {
             char c1 = stmt.charAt(++offset);
@@ -927,6 +965,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@DATANODE WHERE SCHEMA = XXXXXX
+    /** 从传入的字符偏移识别命令子句，命中时按 CHEMA、DATANODE_WHERE 等分类值向上层分派。 */
     static int show2DataNWhereSchemaCheck(String stmt, int offset) {
         if (stmt.length() > offset + "CHEMA".length()) {
             char c1 = stmt.charAt(++offset);
@@ -960,6 +999,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@DATASOURCE
+    /** 按当前偏移继续匹配关键字，对应分支返回 DATASOURCE。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2DataSCheck(String stmt, int offset) {
         if (stmt.length() > offset + "OURCE".length()) {
             char c1 = stmt.charAt(++offset);
@@ -990,6 +1030,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@DATASOURCE WHERE
+    /** 后续调用可在 ManagerParseShow.show2DataSWhereDatanodeCheck 中继续追踪。 */
     static int show2DataSWhereCheck(String stmt, int offset) {
         if (stmt.length() > offset + "HERE".length()) {
             char c1 = stmt.charAt(++offset);
@@ -1015,6 +1056,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@DATASOURCE WHERE DATANODE = XXXXXX
+    /** 从传入的字符偏移识别命令子句，命中时按 ATANODE、DATASOURCE_WHERE 等分类值向上层分派。 */
     static int show2DataSWhereDatanodeCheck(String stmt, int offset) {
         if (stmt.length() > offset + "ATANODE".length()) {
             char c1 = stmt.charAt(++offset);
@@ -1051,6 +1093,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@PARSER
+    /** 按当前偏移继续匹配关键字，对应分支返回 PARSER。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2PaCheck(String stmt, int offset) {
         if (stmt.length() > offset + "RSER".length()) {
             char c1 = stmt.charAt(++offset);
@@ -1069,6 +1112,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@PROCESSOR
+    /** 按当前偏移继续匹配关键字，对应分支返回 PROCESSOR。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2PrCheck(String stmt, int offset) {
         if (stmt.length() > offset + "OCESSOR".length()) {
             char c1 = stmt.charAt(++offset);
@@ -1092,6 +1136,7 @@ public final class ManagerParseShow {
 
     // SHOW @@SERVER
     // SHOW @@SESSION
+    /** 按当前偏移继续匹配关键字，对应分支返回 SESSION、SERVER。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2SeCheck(String stmt, int offset) {
         if (stmt.length() > offset + "SSION".length()) {
             char c1 = stmt.charAt(++offset);
@@ -1124,6 +1169,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@THREADPOOL
+    /** 按当前偏移继续匹配关键字，对应分支返回 THREADPOOL。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2ThCheck(String stmt, int offset) {
         if (stmt.length() > offset + "READPOOL".length()) {
             char c1 = stmt.charAt(++offset);
@@ -1147,6 +1193,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@TIME.
+    /** 后续调用可在 ManagerParseShow.show2TimeCCheck 中继续追踪。 */
     static int show2TiCheck(String stmt, int offset) {
         if (stmt.length() > offset + "ME.".length()) {
             char c1 = stmt.charAt(++offset);
@@ -1170,6 +1217,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@COMMAND
+    /** 按当前偏移继续匹配关键字，对应分支返回 COMMAND。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2ComCheck(String stmt, int offset) {
         if (stmt.length() > offset + "MAND".length()) {
             char c1 = stmt.charAt(++offset);
@@ -1188,6 +1236,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@CONNECTION
+    /** 按当前偏移继续匹配关键字，对应分支返回 CONNECTION。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2ConCheck(String stmt, int offset) {
         if (stmt.length() > offset + "NECTION".length()) {
             char c1 = stmt.charAt(++offset);
@@ -1217,6 +1266,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@CONNECTION.SQL
+    /** 按当前偏移继续匹配关键字，对应分支返回 CONNECTION_SQL。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2ConnectonSQL(String stmt, int offset) {
         if (stmt.length() > offset + "SQL".length()) {
             char c1 = stmt.charAt(++offset);
@@ -1233,6 +1283,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@TIME.CURRENT
+    /** 按当前偏移继续匹配关键字，对应分支返回 TIME_CURRENT。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2TimeCCheck(String stmt, int offset) {
         if (stmt.length() > offset + "URRENT".length()) {
             char c1 = stmt.charAt(++offset);
@@ -1253,6 +1304,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@TIME.STARTUP
+    /** 按当前偏移继续匹配关键字，对应分支返回 TIME_STARTUP。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2TimeSCheck(String stmt, int offset) {
         if (stmt.length() > offset + "TARTUP".length()) {
             char c1 = stmt.charAt(++offset);
@@ -1273,6 +1325,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@SQ
+    /** 后续调用可在 ManagerParseShow.show2SqlCheck 中继续追踪。 */
     static int show2SqCheck(String stmt, int offset) {
         if (stmt.length() > ++offset) {
             switch (stmt.charAt(offset)) {
@@ -1287,6 +1340,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@SQL
+    /** 按当前偏移继续匹配关键字，对应分支返回 SQL。 */
     static int show2SqlCheck(String stmt, int offset) {
         if (stmt.length() > ++offset) {
             switch (stmt.charAt(offset)) {
@@ -1303,6 +1357,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@SQL.
+    /** 后续调用可在 ManagerParseShow.show2SqlDCheck 中继续追踪。 */
     static int show2SqlDotCheck(String stmt, int offset) {
         if (stmt.length() > ++offset) {
             switch (stmt.charAt(offset)) {
@@ -1343,6 +1398,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@SQL WHERE ID = XXXXXX
+    /** 按当前偏移继续匹配关键字，对应分支返回 SQL。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2SqlBlankCheck(String stmt, int offset) {
         for (++offset; stmt.length() > offset;) {
             switch (stmt.charAt(offset)) {
@@ -1364,6 +1420,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@SQL.DETAIL WHERE ID = XXXXXX
+    /** 按当前偏移继续匹配关键字，对应分支返回 SQL_DETAIL。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2SqlDCheck(String stmt, int offset) {
         if (stmt.length() > offset + "ETAIL".length()) {
             char c1 = stmt.charAt(++offset);
@@ -1394,6 +1451,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@SQL.EXECUTE
+    /** 按当前偏移继续匹配关键字，对应分支返回 SQL_EXECUTE。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2SqlECheck(String stmt, int offset) {
         if (stmt.length() > offset + "XECUTE".length()) {
             char c1 = stmt.charAt(++offset);
@@ -1414,6 +1472,7 @@ public final class ManagerParseShow {
     }
 
     // SHOW @@SQL.SLOW
+    /** 按当前偏移继续匹配关键字，对应分支返回 SQL_SLOW。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2SqlSLCheck(String stmt, int offset) {
         if (stmt.length() > offset + "OW".length()) {
             char c1 = stmt.charAt(++offset);
@@ -1436,6 +1495,7 @@ public final class ManagerParseShow {
     }
     
     // SHOW @@SQL.HIGH
+    /** 按当前偏移继续匹配关键字，对应分支返回 SQL_HIGH。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2SqlHCheck(String stmt, int offset) {
     	
     	if (stmt.length() > offset + "IGH".length()) {
@@ -1460,6 +1520,7 @@ public final class ManagerParseShow {
     }
     
     // SHOW @@SQL.RESULTSET
+    /** 按当前偏移继续匹配关键字，对应分支返回 SQL_RESULTSET。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2SqlRCheck(String stmt, int offset) {
     	
     	if (stmt.length() > offset + "ESULTSET".length()) {
@@ -1491,6 +1552,7 @@ public final class ManagerParseShow {
     }
     
     // SHOW @@SQL.LARGE
+    /** 按当前偏移继续匹配关键字，对应分支返回 SQL_LARGE。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2SqlLCheck(String stmt, int offset) {
     	
     	if (stmt.length() > offset + "ARGE".length()) {
@@ -1516,6 +1578,7 @@ public final class ManagerParseShow {
     }
     
     // SHOW @@sql.condition
+    /** 按当前偏移继续匹配关键字，对应分支返回 SQL_CONDITION。遇到未识别的拼写或边界则返回 OTHER。 */
     static int show2SqlCCheck(String stmt, int offset) {
     	
     	if (stmt.length() > offset + "ONDITION".length()) {
@@ -1540,6 +1603,10 @@ public final class ManagerParseShow {
     }
     
     // SHOW @@SQL.SUM
+    /**
+     * 按当前偏移继续匹配关键字，对应分支返回 SQL_SUM_USER、SQL_SUM_TABLE。
+     * 遇到未识别的拼写或边界则返回 OTHER。
+     */
     static int show2SqlSUCheck(String stmt, int offset) {
     	if (stmt.length() > offset + "M".length()) {
             char c1 = stmt.charAt(++offset);
@@ -1602,6 +1669,9 @@ public final class ManagerParseShow {
     }
     
 
+    /**
+     * 以 {@code stmt.charAt(offset)} 选择分支，本实现分别处理 {@code ' '}、{@code 'I'}、{@code 'i'} 等取值。
+     */
     static boolean isWhere(String stmt, int offset) {
         if (stmt.length() > offset + 5) {
             char c1 = stmt.charAt(++offset);
@@ -1654,6 +1724,10 @@ public final class ManagerParseShow {
         return true;
     }
 
+    /**
+     * 完成上述计算后以 {@code stmt.substring(offset).trim()} 作为此路径的返回值。
+     * 调用方见 ShowDatasourceSynDetail.response。
+     */
     public static String getWhereParameter(String stmt) {
         int offset = stmt.indexOf('=');
         ++offset;

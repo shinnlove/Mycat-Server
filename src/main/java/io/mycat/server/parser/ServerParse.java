@@ -29,6 +29,7 @@ import java.util.regex.Pattern;
 import io.mycat.route.parser.util.ParseUtil;
 
 /**
+ * 文本 SQL 的第一层分类器，返回值可同时编码命令类别和后续解析偏移。精确的列谓词稍后才由 Druid 分析。
  * @author mycat
  */
 public final class ServerParse {
@@ -68,6 +69,10 @@ public final class ServerParse {
     private static final  Pattern pattern = Pattern.compile("(load)+\\s+(data)+\\s+\\w*\\s*(infile)+",Pattern.CASE_INSENSITIVE);
     private static final  Pattern callPattern = Pattern.compile("\\w*\\;\\s*\\s*(call)+\\s+\\w*\\s*",Pattern.CASE_INSENSITIVE);
 
+    /**
+     * 按当前偏移继续匹配关键字，对应分支返回 MYSQL_CMD_COMMENT、MYSQL_COMMENT。
+     * 遇到未识别的拼写或边界则返回 OTHER。
+     */
     public static int parse(String stmt) {
 		int length = stmt.length();
 		for (int i = 0; i < length; ++i) {
@@ -140,6 +145,7 @@ public final class ServerParse {
 	}
 
 
+	/** 按当前偏移继续匹配关键字，对应分支返回 LOCK。遇到未识别的拼写或边界则返回 OTHER。 */
 	static int lCheck(String stmt, int offset) {
 		if (stmt.length() > offset + 3) {
 			char c1 = stmt.charAt(++offset);
@@ -158,6 +164,7 @@ public final class ServerParse {
 		return OTHER;
 	}
 
+	/** 按当前偏移继续匹配关键字，对应分支返回 MIGRATE。遇到未识别的拼写或边界则返回 OTHER。 */
 	private static int migrateCheck(String stmt, int offset) {
 		if (stmt.length() > offset + 7) {
 			char c1 = stmt.charAt(++offset);
@@ -181,6 +188,7 @@ public final class ServerParse {
 		return OTHER;
 	}
 	//truncate
+	/** 按当前偏移继续匹配关键字，对应分支返回 DDL。遇到未识别的拼写或边界则返回 OTHER。 */
 	private static int tCheck(String stmt, int offset) {
 		if (stmt.length() > offset + 7) {
 			char c1 = stmt.charAt(++offset);
@@ -260,6 +268,7 @@ public final class ServerParse {
 		return OTHER;
 	}
 	// delete or drop
+    /** 后续调用可在 ServerParse.dCheck 中继续追踪。 */
     static int deleteOrdCheck(String stmt, int offset){
     	int sqlType = OTHER;
 		switch (stmt.charAt((offset + 1))) {
@@ -277,6 +286,7 @@ public final class ServerParse {
 		return sqlType;
     }
 	// HELP' '
+	/** 从传入的字符偏移识别命令子句，命中时按 ELP、HELP 等分类值向上层分派。 */
 	static int helpCheck(String stmt, int offset) {
 		if (stmt.length() > offset + "ELP ".length()) {
 			char c1 = stmt.charAt(++offset);
@@ -291,6 +301,9 @@ public final class ServerParse {
 	}
 
 	// EXPLAIN' '
+	/**
+	 * {@code stmt != null && stmt.toLowerCase().startsWith("explain2")} 成立时直接返回 {@code (offset << 8) | EXPLAIN2}，其余输入继续走后面的分支。
+	 */
 	static int explainCheck(String stmt, int offset) {
 
 		if (stmt.length() > offset + "XPLAIN ".length()) {
@@ -315,6 +328,7 @@ public final class ServerParse {
 	}
 
 	// KILL' '
+	/** 后续调用可在 ServerParse.killQueryCheck 中继续追踪。 */
 	static int killCheck(String stmt, int offset) {
 		if (stmt.length() > offset + "ILL ".length()) {
 			char c1 = stmt.charAt(++offset);
@@ -345,6 +359,7 @@ public final class ServerParse {
 	}
 
 	// KILL QUERY' '
+	/** 从传入的字符偏移识别命令子句，命中时按 UERY、KILL_QUERY 等分类值向上层分派。 */
 	static int killQueryCheck(String stmt, int offset) {
 		if (stmt.length() > offset + "UERY ".length()) {
 			char c1 = stmt.charAt(++offset);
@@ -373,6 +388,7 @@ public final class ServerParse {
 	}
 
 	// BEGIN
+	/** 按当前偏移继续匹配关键字，对应分支返回 BEGIN。遇到未识别的拼写或边界则返回 OTHER。 */
 	static int beginCheck(String stmt, int offset) {
 		if (stmt.length() > offset + 4) {
 			char c1 = stmt.charAt(++offset);
@@ -392,6 +408,7 @@ public final class ServerParse {
 	}
 
 	// COMMIT
+	/** 按当前偏移继续匹配关键字，对应分支返回 COMMIT。遇到未识别的拼写或边界则返回 OTHER。 */
 	static int commitCheck(String stmt, int offset) {
 		if (stmt.length() > offset + 5) {
 			char c1 = stmt.charAt(++offset);
@@ -414,6 +431,7 @@ public final class ServerParse {
 	}
 
 	// CALL
+	/** 按当前偏移继续匹配关键字，对应分支返回 CALL。遇到未识别的拼写或边界则返回 OTHER。 */
 	static int callCheck(String stmt, int offset) {
 		if (stmt.length() > offset + 3) {
 			char c1 = stmt.charAt(++offset);
@@ -428,6 +446,7 @@ public final class ServerParse {
 		return OTHER;
 	}
 
+	/** 后续调用可在 ServerParse.commitCheck 中继续追踪。 */
 	static int commitOrCallCheckOrCreate(String stmt, int offset) {
 		int sqlType = OTHER;
 		switch (stmt.charAt((offset + 1))) {
@@ -450,6 +469,7 @@ public final class ServerParse {
 	}
 
 	// DESCRIBE or desc or DELETE' '
+	/** 按当前偏移继续匹配关键字，对应分支返回 DELETE。遇到未识别的拼写或边界则返回 OTHER。 */
 	static int dCheck(String stmt, int offset) {
 		if (stmt.length() > offset + 4) {
 			int res = describeCheck(stmt, offset);
@@ -476,6 +496,7 @@ public final class ServerParse {
 	}
 
 	// DESCRIBE' ' 或 desc' '
+	/** 按当前偏移继续匹配关键字，对应分支返回 DESCRIBE。遇到未识别的拼写或边界则返回 OTHER。 */
 	static int describeCheck(String stmt, int offset) {
 		//desc
 		if (stmt.length() > offset + 4) {
@@ -507,6 +528,7 @@ public final class ServerParse {
 	}
 
 	// INSERT' '
+	/** 按当前偏移继续匹配关键字，对应分支返回 INSERT。遇到未识别的拼写或边界则返回 OTHER。 */
 	static int insertCheck(String stmt, int offset) {
 		if (stmt.length() > offset + 6) {
 			char c1 = stmt.charAt(++offset);
@@ -525,6 +547,7 @@ public final class ServerParse {
 		return OTHER;
 	}
 
+	/** 后续调用可在 ServerParse.replaceCheck 中继续追踪。 */
 	static int rCheck(String stmt, int offset) {
 		if (stmt.length() > ++offset) {
 			switch (stmt.charAt(offset)) {
@@ -542,6 +565,7 @@ public final class ServerParse {
 	}
 
 	// REPLACE' '
+	/** 按当前偏移继续匹配关键字，对应分支返回 REPLACE。遇到未识别的拼写或边界则返回 OTHER。 */
 	static int replaceCheck(String stmt, int offset) {
 		if (stmt.length() > offset + 6) {
 			char c1 = stmt.charAt(++offset);
@@ -561,6 +585,7 @@ public final class ServerParse {
 	}
 
 	// ROLLBACK
+	/** 按当前偏移继续匹配关键字，对应分支返回 ROLLBACK。遇到未识别的拼写或边界则返回 OTHER。 */
 	static int rollabckCheck(String stmt, int offset) {
 		if (stmt.length() > offset + 6) {
 			char c1 = stmt.charAt(++offset);
@@ -583,6 +608,7 @@ public final class ServerParse {
 		return OTHER;
 	}
 
+	/** 后续调用可在 ServerParse.savepointCheck 中继续追踪。 */
 	static int sCheck(String stmt, int offset) {
 		if (stmt.length() > ++offset) {
 			switch (stmt.charAt(offset)) {
@@ -606,6 +632,7 @@ public final class ServerParse {
 	}
 
 	// SAVEPOINT
+	/** 按当前偏移继续匹配关键字，对应分支返回 SAVEPOINT。遇到未识别的拼写或边界则返回 OTHER。 */
 	static int savepointCheck(String stmt, int offset) {
 		if (stmt.length() > offset + 8) {
 			char c1 = stmt.charAt(++offset);
@@ -663,6 +690,7 @@ public final class ServerParse {
 	}
 
 	// SELECT' '
+	/** 按当前偏移继续匹配关键字，对应分支返回 COMMAND。遇到未识别的拼写或边界则返回 OTHER。 */
 	static int selectCheck(String stmt, int offset) {
 		// SELECT @@command ,对应mysql协议是0x04
 		if(stmt.startsWith(COM_FIELD_LIST_FLAG)) {
@@ -699,6 +727,7 @@ public final class ServerParse {
 	}
 
 	// START' '
+	/** 从传入的字符偏移识别命令子句，命中时按 START 等分类值向上层分派。 */
 	static int startCheck(String stmt, int offset) {
 		if (stmt.length() > offset + 4) {
 			char c1 = stmt.charAt(++offset);
@@ -715,6 +744,7 @@ public final class ServerParse {
 	}
 
 	// UPDATE' ' | USE' '
+	/** 从 SQL 第一个 U 字符之后继续匹配 USE、UPDATE 等候选，并检验命令字边界再返回分类。 */
 	static int uCheck(String stmt, int offset) {
 		if (stmt.length() > ++offset) {
 			switch (stmt.charAt(offset)) {

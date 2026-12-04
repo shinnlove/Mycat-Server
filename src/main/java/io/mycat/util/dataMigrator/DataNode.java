@@ -1,6 +1,7 @@
 package io.mycat.util.dataMigrator;
 
 /**
+ * 从 DataMigrator.makeClearDataGroup 可以跟到这里的 getIp 调用。
  * 数据节点，精确到库名称
  * @author haonan108
  *
@@ -16,6 +17,7 @@ public class DataNode{
 	private String dbType;
 	private int index;
 	
+	/** 构造时保留 name、ip、port、userName、pwd，这些值随同一实例传给后续操作。 */
 	public DataNode(String name,String ip, int port, String userName, String pwd, String db,String dbType,int index) {
 		super();
 		this.name = name;
@@ -28,6 +30,7 @@ public class DataNode{
 		this.dbType = dbType;
 	}
 
+	/** 在 DataMigrator.makeClearDataGroup 中读取 ip，可从该调用定位这一状态的使用时机。 */
 	public String getIp() {
 		return ip;
 	}
@@ -36,6 +39,7 @@ public class DataNode{
 		this.ip = ip;
 	}
 
+	/** 在 MysqlDataIO.importData 中读取 port，可从该调用定位这一状态的使用时机。 */
 	public int getPort() {
 		return port;
 	}
@@ -44,6 +48,7 @@ public class DataNode{
 		this.port = port;
 	}
 
+	/** 在 MysqlDataIO.importData 中读取 userName，可从该调用定位这一状态的使用时机。 */
 	public String getUserName() {
 		return userName;
 	}
@@ -52,6 +57,7 @@ public class DataNode{
 		this.userName = userName;
 	}
 
+	/** 在 MysqlDataIO.importData 中读取 pwd，可从该调用定位这一状态的使用时机。 */
 	public String getPwd() {
 		return pwd;
 	}
@@ -60,6 +66,7 @@ public class DataNode{
 		this.pwd = pwd;
 	}
 
+	/** 在 MysqlDataIO.importData 中读取 db，可从该调用定位这一状态的使用时机。 */
 	public String getDb() {
 		return db;
 	}
@@ -68,6 +75,7 @@ public class DataNode{
 		this.db = db;
 	}
 
+	/** 在 DataMigrateRunner 的构造器 中读取 dbType，可从该调用定位这一状态的使用时机。 */
 	public String getDbType() {
 		return dbType;
 	}
@@ -76,6 +84,7 @@ public class DataNode{
 		this.dbType = dbType;
 	}
 	
+	/** 在 MigratorConditonFilesMaker.createTempFile 中读取 name，可从该调用定位这一状态的使用时机。 */
 	public String getName() {
 		return name;
 	}
@@ -102,6 +111,7 @@ public class DataNode{
 		return this.name;
 	}
 
+	/** 对象相等性检查中，{@code o == null} 成立时直接返回 {@code false}，其余输入继续走后面的分支。 */
 	@Override
 	public boolean equals(Object o){
 		if(o == null) {

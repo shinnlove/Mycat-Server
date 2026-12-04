@@ -9,10 +9,12 @@ import io.mycat.net.mysql.OkPacket;
 import io.mycat.statistic.stat.UserStat;
 import io.mycat.statistic.stat.UserStatAnalyzer;
 
+/** 从 ReloadHandler.handle 可以跟到这里的 execute 调用。 */
 public final class ReloadUserStat {
 	
 	private static final Logger logger = LoggerFactory.getLogger(ReloadUserStat.class);
 
+    /** 后续调用可在 UserStat.reset 中继续追踪。 */
     public static void execute(ManagerConnection c) {
     	
     	Map<String, UserStat> statMap = UserStatAnalyzer.getInstance().getUserStatMap();

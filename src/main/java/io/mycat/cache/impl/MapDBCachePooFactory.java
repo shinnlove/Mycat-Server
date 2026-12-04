@@ -32,9 +32,11 @@ import org.mapdb.HTreeMap;
 import io.mycat.cache.CachePool;
 import io.mycat.cache.CachePoolFactory;
 
+/** 为 CacheService 构造 MapDB 缓存实例，读取该后端的容量与过期设置。 */
 public class MapDBCachePooFactory extends CachePoolFactory {
 	private DB db = DBMaker.newMemoryDirectDB().cacheSize(1000).cacheLRUEnable().make();
 
+	/** 把本次操作得到的数据封装为新的 MapDBCachePool 返回给调用方。 */
 	@Override
 	public CachePool createCachePool(String poolName, int cacheSize,
 			int expiredSeconds) {

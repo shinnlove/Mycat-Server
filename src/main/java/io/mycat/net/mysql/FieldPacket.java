@@ -31,6 +31,7 @@ import io.mycat.buffer.BufferArray;
 import io.mycat.net.FrontendConnection;
 
 /**
+ * 表示一列的名称、类型、字符集与标志，行解码依赖这些元数据。
  * From Server To Client, part of Result Set Packets. One for each column in the
  * result set. Thus, if the value of field_columns in the Result Set Header
  * Packet is 3, then the Field Packet occurs 3 times.
@@ -96,6 +97,10 @@ public class FieldPacket extends MySQLPacket {
 		readBody(new MySQLMessage(bin.data));
 	}
 
+	/**
+	 * 先以三个小端字节写入包体长度，再写包序号及本报文字段，与 MySQL 前端按长度拆包的顺序相配合。
+	 * 对应调用见 MultiNodeQueryHandler.fieldEofResponse。
+	 */
 	@Override
 	public ByteBuffer write(ByteBuffer buffer, FrontendConnection c,
 			boolean writeSocketIfFull) {
@@ -108,6 +113,11 @@ public class FieldPacket extends MySQLPacket {
 		return buffer;
 	}
 
+	/**
+	 * 计算该报文有效载荷的长度，供写包时填写包头或预留缓冲。
+	 * 包头字节需按调用方约定另行处理。
+	 * 对应调用见 PrepareRequestHandler.okResponse。
+	 */
 	@Override
 	public int calcPacketSize() {
 		int size = (catalog == null ? 1 : BufferUtil.getLength(catalog));
@@ -128,6 +138,7 @@ public class FieldPacket extends MySQLPacket {
 		return "MySQL Field Packet";
 	}
 
+	/** 按协议位置解出 catalog、db、table、orgTable，各字段依次消耗读指针后的字节。 */
 	private void readBody(MySQLMessage mm) {
 		this.catalog = mm.readBytesWithLength();
 		this.db = mm.readBytesWithLength();
@@ -147,6 +158,7 @@ public class FieldPacket extends MySQLPacket {
 		}
 	}
 
+	/** 给可变长度字段附上长度编码，以便接收方在同一行或同一报文中准确找到下一个字段。 */
 	private void writeBody(ByteBuffer buffer) {
 		byte nullVal = 0;
 		BufferUtil.writeWithLength(buffer, catalog, nullVal);
@@ -169,6 +181,7 @@ public class FieldPacket extends MySQLPacket {
 		}
 	}
 
+	/** 先以三个小端字节写入包体长度，再写包序号及本报文字段，与 MySQL 前端按长度拆包的顺序相配合。 */
 	public  void write(BufferArray bufferArray) {
 		int size = calcPacketSize();
 		ByteBuffer buffer = bufferArray.checkWriteBuffer(packetHeaderSize + size);

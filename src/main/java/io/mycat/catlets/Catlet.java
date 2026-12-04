@@ -6,6 +6,7 @@ import io.mycat.config.model.SystemConfig;
 import io.mycat.server.ServerConnection;
 import io.mycat.sqlengine.EngineCtx;
 /**
+ * 从 HintCatletHandler.route 可以跟到这里的 processSQL 调用。
  * mycat catlet ,used to execute sql and return result to client,some like
  * database's procedure.
  * must implemented as a stateless class and can process many SQL concurrently 

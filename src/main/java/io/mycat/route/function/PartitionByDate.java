@@ -9,6 +9,7 @@ import org.slf4j.Logger; import org.slf4j.LoggerFactory;
 import io.mycat.config.model.rule.RuleAlgorithm;
 
 /**
+ * 按起始日期与分段天数计算位置，可配置结束日期影响循环分片，区间查询需覆盖涉及的时间段。
  * 例子 按日期列分区  格式 between操作解析的范例
  *
  * @author lxy
@@ -40,6 +41,7 @@ public class PartitionByDate extends AbstractPartitionAlgorithm implements RuleA
 	private static final String  naturalDayOpen ="1";
 
 	private String oldsPartionDay;
+	/** 读取起始、结束日期与每段天数等设置，构造供点查与范围路由重用的日期边界。 */
 	@Override
 	public void init() {
 		try {
@@ -63,6 +65,7 @@ public class PartitionByDate extends AbstractPartitionAlgorithm implements RuleA
 				}
 			}
 			formatter = new ThreadLocal<SimpleDateFormat>() {
+				/** 每次调用都构造新的 SimpleDateFormat，返回对象的生命周期由接收方管理。 */
 				@Override
 				protected SimpleDateFormat initialValue() {
 					return new SimpleDateFormat(dateFormat);
@@ -73,6 +76,11 @@ public class PartitionByDate extends AbstractPartitionAlgorithm implements RuleA
 		}
 	}
 
+	/**
+	 * 点查从此进入。
+	 * 按起始日期与分段天数计算位置，可配置结束日期影响循环分片，区间查询需覆盖涉及的时间段。
+	 * 返回的位置由绑定此函数的表解释。
+	 */
 	@Override
 	public Integer calculate(String columnValue)  {
 		try {
@@ -95,6 +103,7 @@ public class PartitionByDate extends AbstractPartitionAlgorithm implements RuleA
 		}
 	}
 
+	/** 后续调用可在 PartitionByDate.calculate 中继续追踪。 */
 	@Override
 	public Integer[] calculateRange(String beginValue, String endValue)  {
 		SimpleDateFormat format = new SimpleDateFormat(this.dateFormat);
@@ -123,12 +132,14 @@ public class PartitionByDate extends AbstractPartitionAlgorithm implements RuleA
 		}
 	}
 
+	/** 将 {@code count > 0 ? count : -1} 作为本算法能报告的分区数量，供装配阶段与表配置的可用位置比较。 */
 	@Override
 	public int getPartitionNum() {
 		int count = this.nCount;
 		return count > 0 ? count : -1;
 	}
 
+	/** 更新日期分片用作计算原点的起始日期。 */
 	public void setsBeginDate(String sBeginDate) {
 		this.sBeginDate = sBeginDate;
 	}
@@ -137,12 +148,15 @@ public class PartitionByDate extends AbstractPartitionAlgorithm implements RuleA
 		this.sPartionDay = sPartionDay;
 	}
 
+	/** 更新解析分片键时采用的日期文本格式。 */
 	public void setDateFormat(String dateFormat) {
 		this.dateFormat = dateFormat;
 	}
+	/** 读取用于约束日期分片范围的结束日期。 */
 	public String getsEndDate() {
 		return this.sEndDate;
 	}
+	/** 更新用于约束日期分片范围的结束日期。 */
 	public void setsEndDate(String sEndDate) {
 		this.sEndDate = sEndDate;
 	}

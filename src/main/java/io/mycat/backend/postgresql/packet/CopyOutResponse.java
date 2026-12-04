@@ -19,6 +19,7 @@ import io.mycat.backend.postgresql.utils.PIOUtils;
 //		
 //		Int16[N]
 //		每个字段要试用的格式代码。目前每个都必须是零（文本）或者一（二进制）。 如果全部的拷贝格式都是文本，那么所有的都必须是零。
+/** 服务器准备向客户端发送 COPY 数据。 */
 public class CopyOutResponse extends PostgreSQLPacket {
 	/**
 	 * 标示
@@ -31,6 +32,7 @@ public class CopyOutResponse extends PostgreSQLPacket {
 	private int length;
 
 	/**
+	 * 报文类型标记为 {@code marker}，用于协议流中识别这一消息。
 	 * @return the marker
 	 */
 	public char getMarker() {
@@ -80,6 +82,10 @@ public class CopyOutResponse extends PostgreSQLPacket {
 	 */
 	private DataProtocol[] columnType;
 
+	/**
+	 * {@code buffer.get(offset) != PacketMarker.B_CopyOutResponse.getValue()} 成立时抛出 IllegalArgumentException，调用方从异常路径取得结果。
+	 * 调用处见 PacketUtils.parsePacket。
+	 */
 	public static CopyOutResponse parse(ByteBuffer buffer, int offset) {
 
 		if (buffer.get(offset) != PacketMarker.B_CopyOutResponse.getValue()) {

@@ -6,6 +6,7 @@ import java.sql.Types;
 //import java.util.Arrays;
 import java.util.Set;
 /**  
+ * 给 MongoDB 查询结果提供 JDBC 列元数据，协议适配层要用列名和类型生成前端字段包。
  * 功能详细描述
  * @author sohudo[http://blog.csdn.net/wind520]
  * @create 2014年12月19日 下午6:50:23 
@@ -27,6 +28,7 @@ public class MongoResultSetMetaData implements ResultSetMetaData {
 		this._schema = schema;
 	}
     */
+	/** 构造时保留 keySet、keytype、_schema、_table，这些值随同一实例传给后续操作。 */
 	public MongoResultSetMetaData(String[] select,int [] ftype,String schema,String table) {
 		super();
 		this.keySet = select;
@@ -47,6 +49,7 @@ public class MongoResultSetMetaData implements ResultSetMetaData {
 		return false;
 	}
 
+	/** {@code keySet==null} 成立时直接返回 {@code 0}，其余输入继续走后面的分支。 */
 	@Override
 	public int getColumnCount() throws SQLException {
 		if (keySet==null) {
@@ -99,6 +102,7 @@ public class MongoResultSetMetaData implements ResultSetMetaData {
 		return 50;
 	}
 
+	/** 计算结果由 {@code keySet[column-1]} 确定。 */
 	@Override
 	public String getColumnLabel(int column) throws SQLException {
 		return keySet[column-1];
@@ -139,12 +143,16 @@ public class MongoResultSetMetaData implements ResultSetMetaData {
 		return this._schema;
 	}
 
+	/** 计算结果由 {@code keytype[column-1]} 确定。 */
 	@Override
 	public int getColumnType(int column) throws SQLException {
 		// 字段类型
 		return keytype[column-1];//Types.VARCHAR;
 	}
 
+	/**
+	 * 按 {@code keytype[column-1]} 分派处理，分支包括 Types.INTEGER、Types.BOOLEAN、Types.BIT、Types.FLOAT。
+	 */
 	@Override
 	public String getColumnTypeName(int column) throws SQLException {
 		// 数据库特定的类型名称

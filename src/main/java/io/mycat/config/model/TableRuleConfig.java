@@ -33,6 +33,7 @@ public final class TableRuleConfig {
     private final String name;
     private final RuleConfig[] rules;
 
+    /** 构造时保留 name、rules，这些值随同一实例传给后续操作。 */
     public TableRuleConfig(String name, RuleConfig[] rules) {
         this.name = name;
         this.rules = rules;
@@ -70,6 +71,7 @@ public final class TableRuleConfig {
             return algorithm;
         }
 
+        /** 把当前 TableRuleConfig 的状态整理为日志文本，输出中的字段顺序由本方法的追加顺序决定。 */
         @Override
         public String toString() {
             StringBuilder s = new StringBuilder();

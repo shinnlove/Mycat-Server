@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 返回直接函数调用的结果。此处用类型和字段说明记录报文格式。
  * <pre>
  * FunctionCallResponse (B) 
  * Byte1('V') Identifies the message as a function call result. 

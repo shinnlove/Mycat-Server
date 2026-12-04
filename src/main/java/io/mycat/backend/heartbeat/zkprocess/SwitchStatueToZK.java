@@ -13,6 +13,7 @@ import io.mycat.config.loader.zkprocess.comm.ZkConfig;
 import io.mycat.config.loader.zkprocess.comm.ZkParamCfg;
 import io.mycat.util.ZKUtils;
 
+/** 在切换协作过程中把本实例所见的状态更新到 ZooKeeper。 */
 public class SwitchStatueToZK{
 	public static final Logger LOGGER = LoggerFactory.getLogger(SwitchStatueToZK.class);
 
@@ -21,6 +22,7 @@ public class SwitchStatueToZK{
 		changingStatueLock =  new InterProcessMutex(ZKUtils.getConnection(),
 				ZKUtils.getZKBasePath() +"heartbeat/changingStatueLock");
 	}
+	/** 后续调用可在 ZKUtils.writeProperty 中继续追踪。 */
 	public static boolean startSwitch(String dataHost) {
 		
 		String path = ZKUtils.getZKBasePath() +"heartbeat/" + dataHost +"/";

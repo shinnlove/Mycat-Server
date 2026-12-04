@@ -41,6 +41,7 @@ import java.util.Iterator;
 import java.util.Map;
 
 /**
+ * 从 JDBCConnection.ouputResultSet 可以跟到这里的 isBianry 调用。
  * copy from mysql-connector-j MysqlDefs contains many values that are needed
  * for communication with the MySQL server.
  * 
@@ -196,6 +197,7 @@ public final class MysqlDefs {
 	public static final int TIME = 15;
 
 	/**
+	 * 把后端 MySQL 列类型映射到 java.sql.Types 常量，为上层以 JDBC 类型消费元数据提供统一表示。
 	 * Maps the given MySQL type to the correct JDBC type.
 	 */
 	public static int mysqlToJavaType(int mysqlType) {
@@ -333,6 +335,7 @@ public final class MysqlDefs {
 		return jdbcType;
 	}
 
+	/** 按 {@code javaType} 分派处理，分支包括 Types.NUMERIC。 */
 	public static int javaTypeDetect(int javaType, int scale) {
 		switch (javaType) {
 		case Types.NUMERIC: {
@@ -349,6 +352,9 @@ public final class MysqlDefs {
 
 	}
 
+	/**
+	 * 按 {@code javaType} 分派处理，分支包括 Types.NUMERIC、Types.DECIMAL、Types.TINYINT、Types.SMALLINT。
+	 */
 	public static int javaTypeMysql(int javaType) {
 
 		switch (javaType) {
@@ -432,6 +438,7 @@ public final class MysqlDefs {
 	}
 
 	/**
+	 * 把后端 MySQL 列类型映射到 java.sql.Types 常量，为上层以 JDBC 类型消费元数据提供统一表示。
 	 * Maps the given MySQL type to the correct JDBC type.
 	 */
 	static int mysqlToJavaType(String mysqlType) {
@@ -506,6 +513,7 @@ public final class MysqlDefs {
 	}
 
 	/**
+	 * 按 {@code mysqlType} 分派处理，分支包括 MysqlDefs.FIELD_TYPE_DECIMAL、MysqlDefs.FIELD_TYPE_TINY、MysqlDefs.FIELD_TYPE_SHORT、MysqlDefs.FIELD_TYPE_LONG。
 	 * @param mysqlType
 	 * @return
 	 */
@@ -591,6 +599,7 @@ public final class MysqlDefs {
 		}
 	}
 
+	/** 在 JDBCConnection.ouputResultSet 中可查到这里的实参和返回后的处理。 */
 	public static boolean isBianry(byte mysqlType) {
 		int type = mysqlType;
 		if(type < 0) {
@@ -672,6 +681,7 @@ public final class MysqlDefs {
 				mysqlToJavaType(FIELD_TYPE_GEOMETRY)));
 	}
 
+	/** 生成将列类型名称转换成 JDBC 类型编号的 SQL 表达式，元数据查询可以直接使用其结果。 */
 	static final void appendJdbcTypeMappingQuery(StringBuffer buf,
 			String mysqlTypeColumnName) {
 

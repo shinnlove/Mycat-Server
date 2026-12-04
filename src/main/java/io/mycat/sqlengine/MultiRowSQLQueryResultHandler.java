@@ -25,6 +25,7 @@ public class MultiRowSQLQueryResultHandler extends OneRawSQLQueryResultHandler{
 		this.callback = callback;
 	}
 
+	/** 后续调用可在 OneRawSQLQueryResultHandler.onRowData 中继续追踪。 */
 	@Override
 	public boolean onRowData(String dataNode, byte[] rowData) {
 		super.onRowData(dataNode, rowData);

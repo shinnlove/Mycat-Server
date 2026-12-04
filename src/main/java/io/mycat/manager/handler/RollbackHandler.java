@@ -30,10 +30,15 @@ import io.mycat.manager.response.RollbackUser;
 import io.mycat.route.parser.ManagerParseRollback;
 
 /**
+ * 从 ManagerQueryHandler.query 可以跟到这里的 handle 调用。
  * @author mycat
  */
 public final class RollbackHandler {
 
+    /**
+     * 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。
+     * 对应调用见 ManagerQueryHandler.query。
+     */
     public static void handle(String stmt, ManagerConnection c, int offset) {
         switch (ManagerParseRollback.parse(stmt, offset)) {
         case ManagerParseRollback.CONFIG:

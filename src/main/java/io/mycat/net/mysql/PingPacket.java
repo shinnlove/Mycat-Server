@@ -24,11 +24,13 @@
 package io.mycat.net.mysql;
 
 /**
+ * 用于检查连接是否仍能响应的 COM_PING 命令。
  * @author mycat
  */
 public class PingPacket extends MySQLPacket {
     public static final byte[] PING = new byte[] { 1, 0, 0, 0, 14 };
 
+    /** 计算该报文有效载荷的长度，供写包时填写包头或预留缓冲。包头字节需按调用方约定另行处理。 */
     @Override
     public int calcPacketSize() {
         return 1;

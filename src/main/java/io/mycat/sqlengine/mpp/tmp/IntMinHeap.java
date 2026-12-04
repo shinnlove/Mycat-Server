@@ -19,6 +19,7 @@ public class IntMinHeap {
         this.data = data;
     }
 
+    /** 后续调用可在 IntMinHeap.heapify 中继续追踪。 */
     public void buildMinHeap() {
         int len = data.length;
         for (int i = len / 2 - 1; i >= 0; i--) {
@@ -26,6 +27,7 @@ public class IntMinHeap {
         }
     }
 
+    /** {@code i == max} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。 */
     private void heapify(int i) {
         int l = left(i);
         int r = right(i);
@@ -44,10 +46,12 @@ public class IntMinHeap {
         heapify(max);
     }
 
+    /** 计算结果由 {@code (i + 1) << 1} 确定。 */
     private int right(int i) {
         return (i + 1) << 1;
     }
 
+    /** 计算结果由 {@code ((i + 1) << 1) - 1} 确定。 */
     private int left(int i) {
         return ((i + 1) << 1) - 1;
     }
@@ -58,6 +62,7 @@ public class IntMinHeap {
         data[j] = tmp;
     }
 
+    /** 计算结果由 {@code data[0]} 确定。 */
     public int getRoot() {
         return data[0];
     }

@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 简单查询消息，将 SQL 文本发往后端。此处用类型和字段说明记录报文格式。
  * <pre>
  * Query (F) 
  * Byte1('Q') Identifies the message as a simple query. 

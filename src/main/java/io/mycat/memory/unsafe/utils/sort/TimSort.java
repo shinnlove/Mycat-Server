@@ -38,6 +38,7 @@ package io.mycat.memory.unsafe.utils.sort;
 import java.util.Comparator;
 
 /**
+ * 从 Sorter.sort 可以跟到这里的 sort 调用。
  * A port of the Android TimSort class, which utilizes a "stable, adaptive, iterative mergesort."
  * See the method comment on sort() for more details.
  *
@@ -82,6 +83,8 @@ class TimSort<K, Buffer> {
   }
 
   /**
+   * {@code nRemaining < 2} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。
+   * 调用处见 Sorter.sort。
    * A stable, adaptive, iterative mergesort that requires far fewer than
    * n lg(n) comparisons when running on partially sorted arrays, while
    * offering performance comparable to a traditional mergesort when run
@@ -162,6 +165,7 @@ class TimSort<K, Buffer> {
   }
 
   /**
+   * 已排序前缀内用二分定位下一项的位置，再移动相邻元素，为较短的有序段完成稳定排序。
    * Sorts the specified portion of the specified array using a binary
    * insertion sort.  This is the best method for sorting small numbers
    * of elements.  It requires O(n log n) compares, but O(n^2) data
@@ -231,6 +235,7 @@ class TimSort<K, Buffer> {
   }
 
   /**
+   * {@code runHi == hi} 成立时直接返回 {@code 1}，其余输入继续走后面的分支。
    * Returns the length of the run beginning at the specified position in
    * the specified array and reverses the run if it is descending (ensuring
    * that the run will always be ascending when the method returns).
@@ -294,6 +299,7 @@ class TimSort<K, Buffer> {
   }
 
   /**
+   * 完成上述计算后以 {@code n + r} 作为此路径的返回值。
    * Returns the minimum acceptable run length for an array of the specified
    * length. Natural runs shorter than this will be extended with
    * {@link #binarySort}.
@@ -428,6 +434,7 @@ class TimSort<K, Buffer> {
     }
 
     /**
+     * 后续调用可在 TimSort.mergeAt 中继续追踪。
      * Examines the stack of runs waiting to be merged and merges adjacent runs
      * until the stack invariants are reestablished:
      *
@@ -466,6 +473,7 @@ class TimSort<K, Buffer> {
     }
 
     /**
+     * {@code len1 == 0} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。
      * Merges the two runs at stack indices i and i+1.  Run i must be
      * the penultimate or antepenultimate run on the stack.  In other words,
      * i must be equal to stackSize-2 or stackSize-3.
@@ -526,6 +534,7 @@ class TimSort<K, Buffer> {
     }
 
     /**
+     * 先按逐渐增大的步幅缩小区间，再二分寻找相等键的左侧边界。
      * Locates the position at which to insert the specified key into the
      * specified sorted range; if the range contains an element equal to key,
      * returns the index of the leftmost equal element.
@@ -602,6 +611,7 @@ class TimSort<K, Buffer> {
     }
 
     /**
+     * 在已排序区段搜索插入位置。相等键留在插入点前面，使合并时可以保持原有的相对次序。
      * Like gallopLeft, except that if the range contains an element equal to
      * key, gallopRight returns the index after the rightmost equal element.
      *
@@ -674,6 +684,7 @@ class TimSort<K, Buffer> {
     }
 
     /**
+     * 将左段复制到临时空间后由低地址向后合并，两侧一方连续胜出时切换到批量查找和复制。
      * Merges two adjacent runs in place, in a stable fashion.  The first
      * element of the first run must be greater than the first element of the
      * second run (a[base1] > a[base2]), and the last element of the first run
@@ -799,6 +810,7 @@ class TimSort<K, Buffer> {
     }
 
     /**
+     * 合并相邻的两个有序区段。把较短的右段拷入临时区，从高地址向前合并，避免覆盖左段仍未读取的元素。
      * Like mergeLo, except that this method should be called only if
      * len1 >= len2; mergeLo should be called if len1 <= len2.  (Either method
      * may be called if len1 == len2.)

@@ -28,6 +28,7 @@ import io.mycat.route.function.AbstractPartitionAlgorithm;
 import java.io.Serializable;
 
 /**
+ * 把一列分片键、XML 中的算法名和已初始化的函数实例绑定在一起。SQL 解析器找到该列的值后即可进入 calculate。
  * 分片规则，column是用于分片的数据库物理字段
  * @author mycat
  */
@@ -36,6 +37,9 @@ public class RuleConfig implements Serializable {
 	private final String functionName;
 	private AbstractPartitionAlgorithm ruleAlgorithm;
 
+	/**
+	 * {@code functionName == null} 成立时抛出 IllegalArgumentException，调用方从异常路径取得结果。
+	 */
 	public RuleConfig(String column, String functionName) {
 		if (functionName == null) {
 			throw new IllegalArgumentException("functionName is null");
@@ -49,12 +53,14 @@ public class RuleConfig implements Serializable {
 
 	
 
+	/** 在 XMLSchemaLoader.loadTable 中读取 ruleAlgorithm，可从该调用定位这一状态的使用时机。 */
 	public AbstractPartitionAlgorithm getRuleAlgorithm() {
 		return ruleAlgorithm;
 	}
 
 
 
+	/** XMLRuleLoader.loadTableRules 会在此写入 ruleAlgorithm，随后按当前对象的生命周期保存。 */
 	public void setRuleAlgorithm(AbstractPartitionAlgorithm ruleAlgorithm) {
 		this.ruleAlgorithm = ruleAlgorithm;
 	}
@@ -62,12 +68,16 @@ public class RuleConfig implements Serializable {
 
 
 	/**
+	 * 在 RouterUtil.ruleCalculate 中读取 column，可从该调用定位这一状态的使用时机。
 	 * @return unmodifiable, upper-case
 	 */
 	public String getColumn() {
 		return column;
 	}
 
+	/**
+	 * 在 XMLSchemaLoader.checkRuleSuitTable 中读取 functionName，可从该调用定位这一状态的使用时机。
+	 */
 	public String getFunctionName() {
 		return functionName;
 	}
@@ -86,6 +96,7 @@ public class RuleConfig implements Serializable {
 
 
 	//huangyiming add 判断分片规则是否相同,暂时根据这个去判断
+	/** 对象相等性检查中，{@code this == obj} 成立时直接返回 {@code true}，其余输入继续走后面的分支。 */
 	@Override
 	public boolean equals(Object obj) {
 		if (this == obj)

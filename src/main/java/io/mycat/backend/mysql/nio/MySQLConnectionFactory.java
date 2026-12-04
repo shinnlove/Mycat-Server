@@ -36,9 +36,11 @@ import io.mycat.net.NIOConnector;
 import io.mycat.net.factory.BackendConnectionFactory;
 
 /**
+ * 装配原生后端连接并交给网络连接器，异步建连的结果送入连接和认证处理器。
  * @author mycat
  */
 public class MySQLConnectionFactory extends BackendConnectionFactory {
+	/** 后续调用可在 BackendConnectionFactory.openSocketChannel 中继续追踪。 */
 	@SuppressWarnings({ "unchecked", "rawtypes" })
 	public MySQLConnection make(MySQLDataSource pool, ResponseHandler handler,
 			String schema) throws IOException {

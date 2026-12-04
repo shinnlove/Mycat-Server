@@ -10,6 +10,7 @@ import io.mycat.net.mysql.FieldPacket;
 import io.mycat.net.mysql.RowDataPacket;
 
 /**
+ * 从 JDBCConnection.ouputResultSet 可以跟到这里的 resultSetToFieldPacket 调用。
  * 
  * @author struct
  * 
@@ -35,6 +36,7 @@ public class ResultSetUtil {
 		return flags;
 	}
 
+	/** 后续调用可在 StringUtil.encode 中继续追踪。 */
 	public static void resultSetToFieldPacket(String charset,
 											  List<FieldPacket> fieldPks, ResultSet rs,
 											  boolean isSpark) throws SQLException {
@@ -72,6 +74,7 @@ public class ResultSetUtil {
 
 	}
 
+	/** 后续调用可在 RowDataPacket.read 中继续追踪。 */
 	public static RowDataPacket parseRowData(byte[] row,
 			List<byte[]> fieldValues) {
 		RowDataPacket rowDataPkg = new RowDataPacket(fieldValues.size());
@@ -79,6 +82,10 @@ public class ResultSetUtil {
 		return rowDataPkg;
 	}
 
+	/**
+	 * 完成上述计算后以 {@code columnData==null?null:new String(columnData)} 作为此路径的返回值。
+	 * 调用方见 MultiNodeQueryHandler.outputMergeResult。
+	 */
 	public static String getColumnValAsString(byte[] row,
 			List<byte[]> fieldValues, int columnIndex) {
 		RowDataPacket rowDataPkg = new RowDataPacket(fieldValues.size());
@@ -88,6 +95,9 @@ public class ResultSetUtil {
 		return columnData==null?null:new String(columnData);
 	}
 
+	/**
+	 * 可从 MultiNodeQueryHandler.rowResponse 跟到本方法，继续追踪 RowDataPacket.read 可以看到下一级处理。
+	 */
 	public static byte[] getColumnVal(byte[] row, List<byte[]> fieldValues,
 			int columnIndex) {
 		RowDataPacket rowDataPkg = new RowDataPacket(fieldValues.size());

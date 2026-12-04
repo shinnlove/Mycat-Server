@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 返回已完成命令的标识，部分命令包含影响行数。此处用类型和字段说明记录报文格式。
  * <pre>
  * CommandComplete (B)
  * Byte1('C') Identifies the message as a command-completed response.     

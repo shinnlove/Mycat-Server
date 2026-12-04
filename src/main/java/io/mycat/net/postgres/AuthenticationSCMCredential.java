@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 服务器请求使用操作系统凭据。此处用类型和字段说明记录报文格式。
  * <pre>
  * AuthenticationSCMCredential (B) 
  * Byte1('R') Identifies the message as an authentication request. 

@@ -29,6 +29,7 @@ private final class StatisticsSqlRunner implements Runnable {
             this.sqls = sqls;
         }
         
+        /** 后续调用可在 StatisticsSqlInterceptor.appendFile 中继续追踪。 */
         public void run() {
             try {
                 SystemConfig sysconfig = MycatServer.getInstance().getConfig().getSystem();
@@ -77,6 +78,7 @@ private final class StatisticsSqlRunner implements Runnable {
         typeMap.put("DELETE", 3);
     }
     
+    /** 按 type 从 typeMap 查找对应项，返回该集合所保存的值。 */
     public static int parseType(String type) {
         return typeMap.get(type);
     }
@@ -121,6 +123,7 @@ private final class StatisticsSqlRunner implements Runnable {
     }
     
     /**
+     * 后续调用可在 DefaultSqlInterceptor.processEscape 中继续追踪。
      * interceptSQL ,
      * 	type :insert,delete,update,select
      *  exectime:xxx ms

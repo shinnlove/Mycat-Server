@@ -64,6 +64,7 @@ import io.mycat.server.response.PreparedStmtResponse;
 import io.mycat.util.HexFormatUtil;
 
 /**
+ * 维护前端预编译语句的标识与参数，在 prepare、发送长参数、执行及关闭阶段沿用同一上下文。
  * @author mycat, CrazyPig, zhuam
  */
 public class ServerPrepareHandler implements FrontendPrepareHandler {
@@ -98,6 +99,7 @@ public class ServerPrepareHandler implements FrontendPrepareHandler {
         this.maxPreparedStmtCount = maxPreparedStmtCount;
     }
 
+    /** 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。 */
     @Override
     public void prepare(String sql) {
 
@@ -121,6 +123,7 @@ public class ServerPrepareHandler implements FrontendPrepareHandler {
     }
 
 
+    /** 根据报文携带的语句号和参数序号累计长参数分片，后续执行同一预编译语句时再读取。 */
     @Override
     public void sendLongData(byte[] data) {
         LongDataPacket packet = new LongDataPacket();
@@ -141,6 +144,7 @@ public class ServerPrepareHandler implements FrontendPrepareHandler {
         }
     }
 
+    /** 按语句标识查找已准备的语句，清理和本轮参数有关的临时状态，以便继续使用该语句。 */
     @Override
     public void reset(byte[] data) {
         ResetPacket packet = new ResetPacket();
@@ -191,6 +195,7 @@ public class ServerPrepareHandler implements FrontendPrepareHandler {
     }
 
 
+    /** 后续调用可在 ByteUtil.readUB4 中继续追踪。 */
     @Override
     public void close(byte[] data) {
         long pstmtId = ByteUtil.readUB4(data, 5); // 获取prepare stmt id
@@ -201,6 +206,7 @@ public class ServerPrepareHandler implements FrontendPrepareHandler {
         PreparedStatement pstmt = pstmtForId.remove(pstmtId);
     }
 
+    /** 清空 this.pstmtForId 已保存的条目，后续操作从空集合开始。 */
     @Override
     public void clear() {
         this.pstmtForId.clear();
@@ -221,6 +227,7 @@ public class ServerPrepareHandler implements FrontendPrepareHandler {
     }
 
     /**
+     * 完成上述计算后以 {@code sqlStatement.toString()} 作为此路径的返回值。
      * 组装sql语句,替换动态参数为实际参数值
      */
     private String prepareStmtBindValue(PreparedStatement pstmt, BindValue[] bindValues) {
@@ -229,6 +236,7 @@ public class ServerPrepareHandler implements FrontendPrepareHandler {
         boolean primitiveArg = !(sqlStatement instanceof SQLSelectStatement);
         int[] paramTypes = pstmt.getParametersType();
         sqlStatement.accept(new MySqlASTVisitorAdapter() {
+            /** 后续调用可在 HexFormatUtil.bytesToHexString 中继续追踪。 */
             @Override
             public boolean visit(SQLVariantRefExpr x) {
                 BindValue bindValue = bindValues[x.getIndex()];

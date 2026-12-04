@@ -10,6 +10,10 @@ import io.mycat.server.ServerConnection;
 import java.nio.ByteBuffer;
 
 
+/**
+ * MySQL 客户端查询响应的列布局由本类定义。
+ * 返回字段包括 State、Duration、Percentage，行数据按相同次序编码。
+ */
 public class InformationSchemaProfiling
 {
 
@@ -20,6 +24,7 @@ public class InformationSchemaProfiling
 
 
 	/**
+	 * 后续调用可在 AbstractConnection.allocate 中继续追踪。
 	 * response method.
 	 * @param c
 	 */

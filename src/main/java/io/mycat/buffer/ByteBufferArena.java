@@ -10,6 +10,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
+ * 从 ShowProcessor.getRow 可以跟到这里的 capacity 调用。
  * 仿照Netty的思路，针对MyCat内存缓冲策略优化
  * ByteBufferArena维护着锁还有所有list
  *
@@ -40,6 +41,7 @@ public class ByteBufferArena implements BufferPool {
     private final ConcurrentHashMap<Long,Long> memoryUsage;
     private final int conReadBuferChunk;
 
+    /** 构造时保留 chunkSize、pageSize、conReadBuferChunk，这些值随同一实例传给后续操作。 */
     public ByteBufferArena(int chunkSize, int pageSize, int chunkCount, int conReadBuferChunk) {
         try {
             this.chunkSize = chunkSize;
@@ -77,6 +79,7 @@ public class ByteBufferArena implements BufferPool {
         }
     }
 
+    /** 后续调用可在 ByteBufferChunkList.allocate 中继续追踪。 */
     @Override
     public ByteBuffer allocate(int reqCapacity) {
         try {
@@ -129,6 +132,7 @@ public class ByteBufferArena implements BufferPool {
         failCount.set(0);
     }
 
+    /** 后续调用可在 ByteBufferChunkList.free 中继续追踪。 */
     @Override
     public void recycle(ByteBuffer byteBuffer) {
         final long size = byteBuffer != null?byteBuffer.capacity():0;
@@ -207,6 +211,7 @@ public class ByteBufferArena implements BufferPool {
         return memoryUsage;
     }
 
+    /** 每次调用都构造新的 BufferArray，返回对象的生命周期由接收方管理。 */
     @Override
     public BufferArray allocateArray() {
         return new BufferArray(this);

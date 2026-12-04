@@ -21,6 +21,7 @@ package io.mycat.memory.environment;
 
 
 /**
+ * 从 Hardware.getSizeOfPhysicalMemory 可以跟到这里的 getCurrentOperatingSystem 调用。
  * An enumeration indicating the operating system that the JVM runs on.
  */
 
@@ -35,6 +36,7 @@ public enum OperatingSystem {
 	// ------------------------------------------------------------------------
 	
 	/**
+	 * 在 Hardware.getSizeOfPhysicalMemory 中读取 os，可从该调用定位这一状态的使用时机。
 	 * Gets the operating system that the JVM runs on from the java system properties.
 	 * this method returns <tt>UNKNOWN</tt>, if the operating system was not successfully determined.
 	 * 
@@ -45,6 +47,7 @@ public enum OperatingSystem {
 	}
 	
 	/**
+	 * 判断条件为 {@code getCurrentOperatingSystem() == WINDOWS}。
 	 * Checks whether the operating system this JVM runs on is Windows.
 	 * 
 	 * @return <code>true</code> if the operating system this JVM runs on is
@@ -55,6 +58,7 @@ public enum OperatingSystem {
 	}
 
 	/**
+	 * 判断条件为 {@code getCurrentOperatingSystem() == LINUX}。
 	 * Checks whether the operating system this JVM runs on is Linux.
 	 * 
 	 * @return <code>true</code> if the operating system this JVM runs on is
@@ -65,6 +69,7 @@ public enum OperatingSystem {
 	}
 
 	/**
+	 * 判断条件为 {@code getCurrentOperatingSystem() == MAC_OS}。
 	 * Checks whether the operating system this JVM runs on is Windows.
 	 * 
 	 * @return <code>true</code> if the operating system this JVM runs on is
@@ -75,6 +80,7 @@ public enum OperatingSystem {
 	}
 
 	/**
+	 * 判断条件为 {@code getCurrentOperatingSystem() == FREE_BSD}。
 	 * Checks whether the operating system this JVM runs on is FreeBSD.
 	 * 
 	 * @return <code>true</code> if the operating system this JVM runs on is
@@ -90,6 +96,7 @@ public enum OperatingSystem {
 	private static final OperatingSystem os = readOSFromSystemProperties();
 	
 	/**
+	 * {@code osName.startsWith(LINUX_OS_PREFIX)} 成立时直接返回 {@code LINUX}，其余输入继续走后面的分支。
 	 * Parses the operating system that the JVM runs on from the java system properties.
 	 * If the operating system was not successfully determined, this method returns {@code UNKNOWN}.
 	 * 

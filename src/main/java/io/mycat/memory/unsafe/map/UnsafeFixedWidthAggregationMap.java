@@ -31,6 +31,7 @@ import org.apache.log4j.Logger;
 import java.io.IOException;
 
 /**
+ * 从 UnsafeRowGrouper 的构造器 可以跟到这里的构造过程。
  * Modify by zagnix ,add put find func
  * Unsafe-based HashMap for performing aggregations where the aggregated values are fixed-width.
  * This map supports a maximum of 2 billion keys.
@@ -69,6 +70,7 @@ public final class UnsafeFixedWidthAggregationMap {
   }
 
   /**
+   * 构造时保留 aggregationBufferSchema、groupingKeySchema、enablePerfMetrics，这些值随同一实例传给后续操作。
    * Create a new UnsafeFixedWidthAggregationMap.
    *
    * @param emptyAggregationBuffer the default value for new keys (a "zero" of the agg. function)
@@ -112,6 +114,7 @@ public final class UnsafeFixedWidthAggregationMap {
             key.getSizeInBytes(),SEED));
   }
 
+  /** 后续调用可在 Murmur3_x86_32.hashUnsafeWords 中继续追踪。 */
   public boolean put(UnsafeRow key, UnsafeRow value){
 
     int hash =  Murmur3_x86_32.hashUnsafeWords(key.getBaseObject(),
@@ -144,6 +147,7 @@ public final class UnsafeFixedWidthAggregationMap {
   }
 
 
+  /** {@code !loc.isDefined()} 成立时直接返回 {@code false}，其余输入继续走后面的分支。 */
   public boolean find(UnsafeRow key){
 
     int hash =  Murmur3_x86_32.hashUnsafeWords(key.getBaseObject(),key.getBaseOffset(), key.getSizeInBytes(),42);
@@ -158,6 +162,7 @@ public final class UnsafeFixedWidthAggregationMap {
   }
 
 
+  /** 本方法的后续处理可从 BytesToBytesMap.append 继续跟踪。 */
   public UnsafeRow getAggregationBufferFromUnsafeRow(UnsafeRow key, int hash) {
     // Probe our map using the serialized key
     final BytesToBytesMap.Location loc = map.lookup(
@@ -193,6 +198,7 @@ public final class UnsafeFixedWidthAggregationMap {
   }
 
   /**
+   * 在 UnsafeRowGrouper.insertValue 中可查到这里的实参和返回后的处理。
    * Returns an iterator over the keys and values in this map. This uses destructive iterator of
    * BytesToBytesMap. So it is illegal to call any other method on this map after `iterator()` has
    * been called.
@@ -207,6 +213,7 @@ public final class UnsafeFixedWidthAggregationMap {
       private final UnsafeRow key = new UnsafeRow(groupingKeySchema.length());
       private final UnsafeRow value = new UnsafeRow(aggregationBufferSchema.length());
 
+      /** 后续调用可在 BytesToBytesMap.next 中继续追踪。 */
       @Override
       public boolean next() {
         if (mapLocationIterator.hasNext()) {
@@ -259,6 +266,7 @@ public final class UnsafeFixedWidthAggregationMap {
     map.free();
   }
 
+  /** {@code !enablePerfMetrics} 成立时抛出 IllegalStateException，调用方从异常路径取得结果。 */
   @SuppressWarnings("UseOfSystemOutOrSystemErr")
   public void printPerfMetrics() {
     if (!enablePerfMetrics) {
@@ -271,6 +279,7 @@ public final class UnsafeFixedWidthAggregationMap {
   }
 
   /**
+   * 把本次操作得到的数据封装为新的 UnsafeKVExternalSorter 返回给调用方。
    * Sorts the map's records in place, spill them to disk, and returns an [[UnsafeKVExternalSorter]]
    *
    * Note that the map will be reset for inserting new records, and the returned sorter can NOT be

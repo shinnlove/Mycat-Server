@@ -11,6 +11,7 @@ import io.mycat.net.mysql.ResultSetHeaderPacket;
 import io.mycat.net.mysql.RowDataPacket;
 import io.mycat.util.LongUtil;
 
+/** 从 SelectHandler.handle 可以跟到这里的 execute 调用。 */
 public final class SelectSessionTxReadOnly {
 	
 	private static final String SESSION_TX_READ_ONLY = "@@SESSION.TX_READ_ONLY";
@@ -29,6 +30,7 @@ public final class SelectSessionTxReadOnly {
         eof.packetId = ++packetId;
     }
 
+    /** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
     public static void execute(ManagerConnection c) {
         ByteBuffer buffer = c.allocate();
 

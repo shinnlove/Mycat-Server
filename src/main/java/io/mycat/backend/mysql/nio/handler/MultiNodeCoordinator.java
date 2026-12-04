@@ -22,6 +22,7 @@ import io.mycat.route.RouteResultsetNode;
 import io.mycat.server.NonBlockingSession;
 import io.mycat.server.sqlcmd.SQLCtrlCommand;
 
+/** 协调已绑定后端连接的事务命令，收集各分支的 OK 与错误，在 XA 路径记录恢复所需的信息。 */
 public class MultiNodeCoordinator implements ResponseHandler {
 	private static final Logger LOGGER = LoggerFactory
 			.getLogger(MultiNodeCoordinator.class);
@@ -42,6 +43,7 @@ public class MultiNodeCoordinator implements ResponseHandler {
 		this.session = session;
 	}
 
+	// 在后端连接上登记接收者，后续的字段、数据或错误由登记的处理器接收。 对应调用见 NonBlockingSession.checkDistriTransaxAndExecute。
 	/** Multi-nodes 1pc Commit Handle **/
 	public void executeBatchNodeCmd(SQLCtrlCommand cmdHandler) {
 		this.cmdHandler = cmdHandler;
@@ -118,6 +120,7 @@ public class MultiNodeCoordinator implements ResponseHandler {
 		}
 	}
 
+	/** 记录协调事务及参与分支状态，为进程重启时决定后续 XA 处置保留依据。 */
 	private void writeRecoverLog(int initCount) {
 		// 执行
 		int started = 0;
@@ -170,6 +173,7 @@ public class MultiNodeCoordinator implements ResponseHandler {
 
 	}
 
+	/** 通过会话判断连接能否归还，避免在事务或其他仍需该连接的阶段提前释放。 */
 	@Override
 	public void errorResponse(byte[] err, BackendConnection conn) {
 //		faileCount.incrementAndGet();
@@ -230,6 +234,7 @@ public class MultiNodeCoordinator implements ResponseHandler {
 	}
 
 	
+	/** 后端返回命令成功包，将该事件继续转交给下一级响应处理器。 */
 	@Override
 	public void okResponse(byte[] ok, BackendConnection conn) {
 		//LOGGER.info("======================" + "okResponse from {} ", conn);
@@ -431,6 +436,7 @@ public class MultiNodeCoordinator implements ResponseHandler {
 		this.error = err;
 		faileCount.incrementAndGet();
 	}
+	/** 后续调用可在 NonBlockingSession.rollback 中继续追踪。 */
 	protected void tryErrorFinished(boolean allEnd) {
 		if (allEnd && !session.closed()) {		
 			// xa error auto rollback 

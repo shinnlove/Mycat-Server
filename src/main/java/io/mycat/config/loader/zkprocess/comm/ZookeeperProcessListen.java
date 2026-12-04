@@ -14,6 +14,7 @@ import io.mycat.config.loader.console.ZookeeperPath;
 import io.mycat.config.loader.zkprocess.console.ZkNofiflyCfg;
 
 /**
+ * 从 ServerzkToxmlLoader.zktoServerBean 可以跟到这里的 watchPath 调用。
  * 进行zookeeper操作的监控器器父类信息
  * 
  * @author liujun
@@ -52,10 +53,12 @@ public class ZookeeperProcessListen {
     */
     private String basePath;
 
+    /** 在 ServerzkToxmlLoader 的构造器 中读取 basePath，可从该调用定位这一状态的使用时机。 */
     public String getBasePath() {
         return basePath;
     }
 
+    /** ZktoXmlMain.loadZktoFile 会在此写入 basePath，随后按当前对象的生命周期保存。 */
     public void setBasePath(String basePath) {
         this.basePath = basePath;
     }

@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 已达到本轮行数上限，后续可继续执行 portal。此处用类型和字段说明记录报文格式。
  * <pre>
  * PortalSuspended (B) 
  * Byte1('s') Identifies the message as a portal-suspended indicator. Note this 

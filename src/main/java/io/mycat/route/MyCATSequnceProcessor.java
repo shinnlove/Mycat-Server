@@ -7,6 +7,7 @@ import io.mycat.MycatServer;
 import io.mycat.config.ErrorCode;
 import io.mycat.route.parser.druid.DruidSequenceHandler;
 
+/** 从 MycatServer.getSequnceProcessor 可以跟到这里的 getInstance 调用。 */
 public class MyCATSequnceProcessor {
 	private static final Logger LOGGER = LoggerFactory.getLogger(MyCATSequnceProcessor.class);
 	
@@ -18,6 +19,9 @@ public class MyCATSequnceProcessor {
 		private static MyCATSequnceProcessor INSTANCE = new MyCATSequnceProcessor();
 	}
 	
+	/**
+	 * 在 MycatServer.getSequnceProcessor 中读取 InnerMyCATSequnceProcessor.INSTANCE，可从该调用定位这一状态的使用时机。
+	 */
 	public static MyCATSequnceProcessor getInstance(){
 		return InnerMyCATSequnceProcessor.INSTANCE;
 	}

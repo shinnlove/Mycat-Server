@@ -1,6 +1,7 @@
 package io.mycat.config.loader.zkprocess.zookeeper;
 
 /**
+ * 从 ServerzkToxmlLoader.zktoServerBean 可以跟到这里的 getDataValue 调用。
  * 数据节点信息
 * 源文件名：DataInf.java
 * 文件版本：1.0.0

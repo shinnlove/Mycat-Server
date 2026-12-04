@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 
+/** 从 ProcessUtil.exec 可以跟到这里的构造过程。 */
 public class StreamGobble extends Thread {
     InputStream is;
     String type;
@@ -25,6 +26,7 @@ public class StreamGobble extends Thread {
         this.type = type;
     }
 
+    /** 输入按行读取，本方法负责解释单行内容以及决定何时结束本轮读取。 */
     public void run() {
         try {
             InputStreamReader isr = new InputStreamReader(is);

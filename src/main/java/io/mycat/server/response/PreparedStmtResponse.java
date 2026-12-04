@@ -35,10 +35,12 @@ import io.mycat.net.mysql.FieldPacket;
 import io.mycat.net.mysql.PreparedOkPacket;
 
 /**
+ * 从 ServerPrepareHandler.prepare 可以跟到这里的 response 调用。
  * @author mycat
  */
 public class PreparedStmtResponse {
     private static final Logger LOGGER = LoggerFactory.getLogger(PreparedStmtResponse.class);
+    /** 后续调用可在 PreparedStmtResponse.responseCompleteMetaData 中继续追踪。 */
     public static void response(PreparedStatement pstmt, FrontendConnection c) {
         if (pstmt.getParams() != null || pstmt.getFields() != null) {
             LOGGER.info("prepared metadata from backend mysql data and is complete");
@@ -49,6 +51,7 @@ public class PreparedStmtResponse {
         }
     }
 
+    /** 后续调用可在 PreparedOkPacket.write 中继续追踪。 */
     private static void responseCompleteMetaData(PreparedStatement pstmt, FrontendConnection c) {
         byte packetId = 0;
 

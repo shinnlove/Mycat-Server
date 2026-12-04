@@ -23,6 +23,7 @@ import java.util.LinkedList;
 import java.util.Queue;
 
 /**
+ * 从 UnsafeKVExternalSorter 的构造器 可以跟到这里的 createWithExistingInMemorySorter 调用。
  * External sorter based on {@link UnsafeInMemorySorter}.
  */
 public final class UnsafeExternalSorter extends MemoryConsumer {
@@ -64,6 +65,10 @@ public final class UnsafeExternalSorter extends MemoryConsumer {
   private long totalSortTimeNanos = 0L;
   private volatile SpillableIterator readingIterator = null;
 
+  /**
+   * 内存压力或容量条件会触发溢写，后续迭代还要处理这些已落盘的数据。
+   * 对应调用见 UnsafeKVExternalSorter 的构造器。
+   */
   public static UnsafeExternalSorter createWithExistingInMemorySorter(
       DataNodeMemoryManager dataNodeMemoryManager,
       DataNodeDiskManager blockManager,
@@ -84,6 +89,7 @@ public final class UnsafeExternalSorter extends MemoryConsumer {
     return sorter;
   }
 
+  /** 把本次操作得到的数据封装为新的 UnsafeExternalSorter 返回给调用方。 */
   public static UnsafeExternalSorter create(
           DataNodeMemoryManager dataNodeMemoryManager,
           DataNodeDiskManager blockManager,
@@ -100,6 +106,9 @@ public final class UnsafeExternalSorter extends MemoryConsumer {
 
   }
 
+  /**
+   * 构造时保留 dataNodeMemoryManager、blockManager、serializerManager、recordComparator、prefixComparator，这些值随同一实例传给后续操作。
+   */
   private UnsafeExternalSorter(
       DataNodeMemoryManager dataNodeMemoryManager,
       DataNodeDiskManager blockManager,
@@ -149,6 +158,7 @@ public final class UnsafeExternalSorter extends MemoryConsumer {
   }
 
   /**
+   * 把已排序的内存记录写为一个临时段，记录溢写信息并释放可回收的内存，供后续归并读取。
    * Sort and spill the current records in response to memory pressure.
    */
   @Override
@@ -236,6 +246,7 @@ public final class UnsafeExternalSorter extends MemoryConsumer {
   }
 
   /**
+   * 完成上述计算后以 {@code ((inMemSorter == null) ? 0 : inMemSorter.getMemoryUsage()) + totalPageSize} 作为此路径的返回值。
    * Return the total memory usage of this sorter, including the data pages and the sorter's pointer
    * array.
    */
@@ -263,6 +274,7 @@ public final class UnsafeExternalSorter extends MemoryConsumer {
   }
 
   /**
+   * {@code sorter != null} 成立时直接返回 {@code sorter.getSortTimeNanos()}，其余输入继续走后面的分支。
    * @return the total amount of time spent sorting data (in-memory only).
    */
   public long getSortTimeNanos() {
@@ -274,6 +286,7 @@ public final class UnsafeExternalSorter extends MemoryConsumer {
   }
 
   /**
+   * 在 UnsafeKVExternalSorter.getSpillSize 中读取 totalSpillBytes，可从该调用定位这一状态的使用时机。
    * Return the total number of bytes that has been spilled into disk so far.
    */
   public long getSpillSize() {
@@ -286,6 +299,7 @@ public final class UnsafeExternalSorter extends MemoryConsumer {
   }
 
   /**
+   * 把已不再使用的页交回内存管理器，使后续分配可以复用该空间。
    * Free this sorter's data pages.
    *
    * @return the number of bytes freed.
@@ -304,6 +318,7 @@ public final class UnsafeExternalSorter extends MemoryConsumer {
   }
 
   /**
+   * 后续调用可在 JavaUtils.deleteRecursively 中继续追踪。
    * Deletes any spill files created by this sorter.
    */
   private void deleteSpillFiles() {
@@ -326,6 +341,7 @@ public final class UnsafeExternalSorter extends MemoryConsumer {
   }
 
   /**
+   * 后续调用可在 UnsafeInMemorySorter.free 中继续追踪。
    * Frees this sorter's in-memory data structures and cleans up its spill files.
    */
   public void cleanupResources() {
@@ -340,6 +356,7 @@ public final class UnsafeExternalSorter extends MemoryConsumer {
   }
 
   /**
+   * 后续调用可在 MemoryConsumer.allocateLongArray 中继续追踪。
    * Checks whether there is enough space to insert an additional record in to the sort pointer
    * array and grows the array if additional space is required. If the required space cannot be
    * obtained, then the in-memory data will be spilled to disk.
@@ -370,6 +387,7 @@ public final class UnsafeExternalSorter extends MemoryConsumer {
   }
 
   /**
+   * 从执行内存管理器取得页空间。调用方以页和偏移维护数据位置。
    * Allocates more memory in order to insert an additional record. This will request additional
    * memory from the memory manager and spill if the requested memory can not be obtained.
    *
@@ -389,6 +407,9 @@ public final class UnsafeExternalSorter extends MemoryConsumer {
   }
 
   /**
+   * 直接在源和目标内存区域之间搬运字节。
+   * 长度与偏移决定本次读写的边界。
+   * 对应调用见 UnsafeExternalRowSorter.insertRow。
    * Write a record to the sorter.
    */
   public void insertRecord(Object recordBase, long recordOffset, int length, long prefix)
@@ -411,6 +432,9 @@ public final class UnsafeExternalSorter extends MemoryConsumer {
   }
 
   /**
+   * 直接在源和目标内存区域之间搬运字节。
+   * 长度与偏移决定本次读写的边界。
+   * 对应调用见 UnsafeKVExternalSorter.insertKV。
    * Write a key-value record to the sorter. The key and value will be put together in-memory,
    * using the following format:
    *
@@ -483,6 +507,7 @@ public final class UnsafeExternalSorter extends MemoryConsumer {
   }
 
   /**
+   * 内存压力或容量条件会触发溢写，后续迭代还要处理这些已落盘的数据。
    * Merges another UnsafeExternalSorters into this one, the other one will be emptied.
    *
    * @throws IOException
@@ -550,6 +575,7 @@ public final class UnsafeExternalSorter extends MemoryConsumer {
       return numRecords;
     }
 
+    /** 把已排序的内存记录写为一个临时段，记录溢写信息并释放可回收的内存，供后续归并读取。 */
     public long spill() throws IOException {
       synchronized (this) {
         if (!(upstream instanceof UnsafeInMemorySorter.SortedIterator && nextUpstream == null
@@ -601,6 +627,7 @@ public final class UnsafeExternalSorter extends MemoryConsumer {
       }
     }
 
+    /** 判断条件为 {@code numRecords > 0}。 */
     @Override
     public boolean hasNext() {
       return numRecords > 0;
@@ -691,6 +718,9 @@ public final class UnsafeExternalSorter extends MemoryConsumer {
     private UnsafeSorterIterator current;
     private int numRecords;
 
+    /**
+     * 在本次处理中把 numRecords 置为 {@code 0}，再将 current 更新为 {@code iterators.remove()}。
+     */
     ChainedIterator(Queue<UnsafeSorterIterator> iterators) {
       assert iterators.size() > 0;
       this.numRecords = 0;
@@ -706,6 +736,7 @@ public final class UnsafeExternalSorter extends MemoryConsumer {
       return numRecords;
     }
 
+    /** 完成上述计算后以 {@code current.hasNext()} 作为此路径的返回值。 */
     @Override
     public boolean hasNext() {
       while (!current.hasNext() && !iterators.isEmpty()) {

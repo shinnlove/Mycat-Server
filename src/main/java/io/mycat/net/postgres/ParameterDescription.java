@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 描述预编译语句各参数的数据类型。此处用类型和字段说明记录报文格式。
  * <pre>
  * ParameterDescription (B) 
  * Byte1('t') Identifies the message as a parameter description. 

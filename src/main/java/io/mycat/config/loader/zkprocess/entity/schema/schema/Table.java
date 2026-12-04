@@ -11,6 +11,8 @@ import javax.xml.bind.annotation.XmlType;
 import io.mycat.config.loader.zkprocess.entity.Named;
 
 /**
+ * ZooKeeper 配置同步使用的 Table 模型。
+ * XML 绑定涉及 name、nameSuffix、dataNode、rule、ruleRequired，序列化与还原时沿用这些字段。
  * <table name="travelrecord" dataNode="dn1,dn2,dn3" rule="auto-sharding-long" />
  * 用于具体的表信息
 * 源文件名：Table.java
@@ -61,10 +63,12 @@ public class Table implements Named {
         this.name = name;
     }
 
+    /** 读取逻辑节点名或当前配置指定的节点集合。 */
     public String getDataNode() {
         return dataNode;
     }
 
+    /** 更新逻辑节点名或当前配置指定的节点集合。 */
     public void setDataNode(String dataNode) {
         this.dataNode = dataNode;
     }
@@ -104,10 +108,12 @@ public class Table implements Named {
         this.ruleRequired = ruleRequired;
     }
 
+    /** 读取表的主键，在读路由中还可用于查找主键到节点的缓存。 */
     public String getPrimaryKey() {
         return primaryKey;
     }
 
+    /** 更新表的主键，在读路由中还可用于查找主键到节点的缓存。 */
     public void setPrimaryKey(String primaryKey) {
         this.primaryKey = primaryKey;
     }
@@ -145,6 +151,7 @@ public class Table implements Named {
 		this.subTables = subTables;
 	}
 
+	/** 把当前 Table 的状态整理为日志文本，输出中的字段顺序由本方法的追加顺序决定。 */
 	@Override
     public String toString() {
         StringBuilder builder = new StringBuilder();

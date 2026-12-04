@@ -6,6 +6,7 @@ import java.sql.SQLException;
 import java.sql.SQLWarning;
 import java.sql.Statement;
 /**  
+ * 将 JDBC Statement 的执行及结果访问接到 SequoiaDB 适配器，调用方可沿 executeQuery 查看受支持的查询路径。
  * 功能详细描述
  * @author sohudo[http://blog.csdn.net/wind520]
  * @create 2014年12月19日 下午6:50:23 
@@ -21,6 +22,9 @@ public class SequoiaStatement implements Statement
     //int _maxRows = 0;
     private SequoiaResultSet _last;
 
+    /**
+     * {@code this._type != 0} 成立时抛出 UnsupportedOperationException，调用方从异常路径取得结果。
+     */
     public SequoiaStatement(SequoiaConnection conn, int type, int concurrency, int holdability)
     {
         this._conn = conn;
@@ -51,6 +55,7 @@ public class SequoiaStatement implements Statement
 		return false;
 	}
 
+	/** 完成上述计算后以 {@code this._last} 作为此路径的返回值。 */
 	@Override
 	public ResultSet executeQuery(String sql) throws SQLException {
 		  
@@ -71,6 +76,7 @@ public class SequoiaStatement implements Statement
 		return this._last;
 	}
     
+	/** 后续调用可在 SequoiaSQLParser.executeUpdate 中继续追踪。 */
 	@Override
 	public int executeUpdate(String sql) throws SQLException {
 		// 执行更新语句
@@ -149,6 +155,7 @@ public class SequoiaStatement implements Statement
 		
 	}
 
+	/** 完成上述计算后以 {@code i>0} 作为此路径的返回值。 */
 	@Override
 	public boolean execute(String sql) throws SQLException {
 		int i=0;//new SequoiaSQLParser(this._conn.getDB(), sql).executeUpdate();
@@ -295,6 +302,7 @@ public class SequoiaStatement implements Statement
 		return 0;
 	}
 
+	/** 判断条件为 {@code this._conn == null}。 */
 	@Override
 	public boolean isClosed() throws SQLException {
 		

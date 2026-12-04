@@ -35,6 +35,7 @@ import com.alibaba.druid.sql.dialect.mysql.ast.statement.MySqlSelectQueryBlock;
 import com.alibaba.druid.sql.dialect.mysql.parser.MySqlStatementParser;
 
 /**  
+ * 从 ShareJoin.route 可以跟到这里的 parser 调用。
  * 功能详细描述:分片join,解析join语句
  * @author sohudo[http://blog.csdn.net/wind520]
  * @create 2015年01月25日 
@@ -59,6 +60,7 @@ public class JoinParser {
 		this.stmt=stmt;
 	}
 	
+	/** 后续调用可在 JoinParser.parserTable 中继续追踪。 */
 	public void parser(){
 	   masterTable="";	   
 	   
@@ -111,6 +113,7 @@ public class JoinParser {
 			return tFilter.getTableJoin();
 		}
 	}
+	/** 把本次操作得到的数据封装为新的 TableFilter 返回给调用方。 */
 	private TableFilter getTableFilter(SQLTableSource table,boolean isOutJoin){	
 		String key   ;
 		String value = table.toString().trim();
@@ -123,6 +126,7 @@ public class JoinParser {
 		return new TableFilter(value,key,isOutJoin);	
 	}
 	
+	/** 后续调用可在 JoinParser.parserWhere 中继续追踪。 */
 	private void parserJoinKey(SQLExpr expr){		
 		if (expr==null) {
 			return;
@@ -130,6 +134,9 @@ public class JoinParser {
 		 parserWhere(expr,"");
 	}
 	
+	/**
+	 * 完成上述计算后以 {@code expr.getMethodName()+"("+field.toString()+")"} 作为此路径的返回值。
+	 */
 	private String getExprFieldName(SQLAggregateExpr expr){
 		StringBuilder field = new StringBuilder();
 		for (SQLExpr item :expr.getArguments()){
@@ -147,6 +154,7 @@ public class JoinParser {
 		}
 	}
 	
+	/** 完成上述计算后以 {@code item.toString()} 作为此路径的返回值。 */
 	private String getMethodInvokeFieldName(SQLSelectItem item){
 		SQLMethodInvokeExpr invoke = (SQLMethodInvokeExpr)item.getExpr();
 		List<SQLExpr> itemExprs = invoke.getParameters();
@@ -210,6 +218,7 @@ public class JoinParser {
 		}
 	}	
 
+	/** {@code value==null} 成立时直接返回 {@code false}，其余输入继续走后面的分支。 */
 	private boolean checkJoinField(String value){
 		if (value==null){
 			return false;	
@@ -221,6 +230,7 @@ public class JoinParser {
 	}
 
 	//解析 a.field = b.field 
+	/** {@code aexpr==null} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。 */
 	private void parserWhere(SQLExpr aexpr,String Operator){
 		 if (aexpr==null) {
 			 return;
@@ -260,6 +270,7 @@ public class JoinParser {
 		   parserWhere(exprR,Operator);
 	}	
 	   
+    /** {@code expr==null} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。 */
     private void opSQLExpr(SQLBinaryOpExpr expr,String Operator) {
 		   if (expr==null) {
 			   return;
@@ -285,6 +296,9 @@ public class JoinParser {
 		   }		
 	}
 
+	/**
+	 * {@code expr instanceof SQLIntegerExpr} 成立时直接返回 {@code ((SQLIntegerExpr)expr).getNumber().longValue()}，其余输入继续走后面的分支。
+	 */
 	private Object getExpValue(SQLExpr expr){
 		if (expr instanceof SQLIntegerExpr){
 			return ((SQLIntegerExpr)expr).getNumber().longValue();
@@ -306,6 +320,7 @@ public class JoinParser {
 		return expr;		
 	}	
 	
+	/** 后续调用可在 TableFilter.addOrders 中继续追踪。 */
 	private void parserOrderBy(SQLOrderBy orderby)   
     {   
 		if (orderby != null ){
@@ -392,6 +407,9 @@ public class JoinParser {
 	}
 	/*
 	 * 是否有limit 输出。
+	 */
+	/**
+	 * 判断条件为 {@code tableFilter.getOffset() > 0 || tableFilter.getRowCount() > 0}。
 	 */
 	public boolean hasLimit() {
 		return tableFilter.getOffset() > 0 ||  tableFilter.getRowCount() > 0 ; 

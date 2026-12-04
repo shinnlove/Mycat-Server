@@ -40,6 +40,8 @@ import org.slf4j.LoggerFactory;
 import io.mycat.util.StringUtil;
 
 /**
+ * XML 使用字符串表示配置值，JavaBean 的 setter 有自己的参数类型。
+ * 这里连接 DOM 属性名、属性类型与 setter 调用。
  * @author mycat
  */
 public class ParameterMapping {
@@ -48,6 +50,8 @@ public class ParameterMapping {
     private static final Map<Class<?>, PropertyDescriptor[]> descriptors = new HashMap<Class<?>, PropertyDescriptor[]>();
 
     /**
+     * 遍历目标 Bean 的 PropertyDescriptor，从同名属性取出配置并按目标类型转换，再经写方法注入。
+     * 可从这里观察 mapFile 怎样进入分片函数。
      * 将property键值对赋值组装到object中
      * @param object 目标反射对象
      * @param parameter property的键值对
@@ -92,6 +96,7 @@ public class ParameterMapping {
         }
     }
 
+    /** 后续调用可在 BeanConfig.create 中继续追踪。 */
     @SuppressWarnings("unchecked")
     public static Object createBean(BeanConfig config) throws IllegalAccessException, InvocationTargetException {
         Object bean = config.create(true);
@@ -147,6 +152,7 @@ public class ParameterMapping {
         return (pds2);
     }
 
+    /** 按 setter 的目标类型解析 property 文本，分别处理各基础类型和封装类型。类型转换成功后才能进行反射注入。 */
     private static Object convert(Class<?> cls, String string) {
         Method method = null;
         Object value = null;

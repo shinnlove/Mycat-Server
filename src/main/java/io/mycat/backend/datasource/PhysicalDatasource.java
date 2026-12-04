@@ -52,6 +52,9 @@ import io.mycat.config.model.DataHostConfig;
 import io.mycat.util.TimeUtil;
 
 
+/**
+ * 对应单个后端实例，管理空闲与已借出的连接。连接可按数据库和自动提交状态复用，新的连接通过回调交回请求处理器。
+ */
 public abstract class PhysicalDatasource {
 	
 	private static final Logger LOGGER = LoggerFactory.getLogger(PhysicalDatasource.class);
@@ -98,6 +101,7 @@ public abstract class PhysicalDatasource {
 
 	
 
+	/** 构造时保留 config、hostConfig、readNode，这些值随同一实例传给后续操作。 */
 	public PhysicalDatasource(DBHostConfig config, DataHostConfig hostConfig,
 			boolean isReadNode) {
 		this.size = config.getMaxCon();
@@ -133,32 +137,41 @@ public abstract class PhysicalDatasource {
 		writeCount.addAndGet(1);
 	}
 
+	/** 在 PostgreSQLDetector.onResult 中读取 hostConfig，可从该调用定位这一状态的使用时机。 */
 	public DataHostConfig getHostConfig() {
 		return hostConfig;
 	}
 
+	/** 在 MySQLHeartbeat.switchSourceIfNeed 中读取 readNode，可从该调用定位这一状态的使用时机。 */
 	public boolean isReadNode() {
 		return readNode;
 	}
 
+	/** 在 ShowDataNode.getRow 中读取 size，可从该调用定位这一状态的使用时机。 */
 	public int getSize() {
 		return size;
 	}
 
+	/** PhysicalDBPool.setDataSourceProps 会在此写入 dbPool，随后按当前对象的生命周期保存。 */
 	public void setDbPool(PhysicalDBPool dbPool) {
 		this.dbPool = dbPool;
 	}
 
+	/**
+	 * 在 MySQLConsistencyChecker.checkMaxTimeStamp 中读取 dbPool，可从该调用定位这一状态的使用时机。
+	 */
 	public PhysicalDBPool getDbPool() {
 		return dbPool;
 	}
 
 	public abstract DBHeartbeat createHeartBeat();
 
+	/** 在 ConfigInitializer.testConnection 中读取 name，可从该调用定位这一状态的使用时机。 */
 	public String getName() {
 		return name;
 	}
 
+	/** 在 ShowDataSource.getRow 中可查到这里的实参和返回后的处理。 */
 	public long getExecuteCount() {
 		long executeCount = 0;
 		for (ConQueue queue : conMap.getAllConQueue()) {
@@ -177,6 +190,7 @@ public abstract class PhysicalDatasource {
 		return conMap.getActiveCountForSchema(schema, this);
 	}
 
+	/** 在 ShowDataNode.getRow 中可查到这里的实参和返回后的处理。 */
 	public int getIdleCountForSchema(String schema) {
 		ConQueue queue = conMap.getSchemaConQueue(schema);
 		int total = 0;
@@ -185,6 +199,7 @@ public abstract class PhysicalDatasource {
 		return total;
 	}
 
+	/** 在 JDBCConnection.checkAlive 中读取 heartbeat，可从该调用定位这一状态的使用时机。 */
 	public DBHeartbeat getHeartbeat() {
 		return heartbeat;
 	}
@@ -214,12 +229,16 @@ public abstract class PhysicalDatasource {
 //		return getIdleCountSafe() > hostConfig.getMinCon();
 //	}
 
+	/**
+	 * 完成上述计算后以 {@code theSchema != null && !"".equals(theSchema) && !"snyn...".equals(theSchema)} 作为此路径的返回值。
+	 */
 	private boolean validSchema(String schema) {
 		String theSchema = schema;
 		return theSchema != null && !"".equals(theSchema)
 				&& !"snyn...".equals(theSchema);
 	}
 
+	/** 后续调用可在 PhysicalDatasource.validSchema 中继续追踪。 */
 	private void checkIfNeedHeartBeat(
 			LinkedList<BackendConnection> heartBeatCons, ConQueue queue,
 			ConcurrentLinkedQueue<BackendConnection> checkLis,
@@ -266,6 +285,9 @@ public abstract class PhysicalDatasource {
 		return currentIndex;
 	}
 
+	/**
+	 * {@code currentIndex != dbPool.activedIndex || this.readNode} 成立时直接返回 {@code true}，其余输入继续走后面的分支。
+	 */
 	public boolean isSalveOrRead() {
 		int currentIndex = getIndex();
 		if (currentIndex != dbPool.activedIndex || this.readNode) {
@@ -274,6 +296,7 @@ public abstract class PhysicalDatasource {
 		return false;
 	}
 
+	/** 后续调用可在 ConnectionHeartBeatHandler.doHeartBeat 中继续追踪。 */
 	public void heatBeatCheck(long timeout, long conHeartBeatPeriod) {
 //		int ildeCloseCount = hostConfig.getMinCon() * 3;
 		int maxConsInOneCheck = 5;
@@ -393,6 +416,7 @@ public abstract class PhysicalDatasource {
 		
 	}
 
+	/** 后续调用可在 PhysicalDatasource.createNewConnection 中继续追踪。 */
 	private void createByIdleLitte(int idleCons, int createCount) {
 		LOGGER.info("create connections ,because idle connection not enough ,cur is "
 				+ idleCons
@@ -453,6 +477,9 @@ public abstract class PhysicalDatasource {
 		heartbeat.stop();
 	}
 
+	/**
+	 * {@code TimeUtil.currentTimeMillis() < heartbeatRecoveryTime} 成立时提前结束本次操作，后面的处理只在此条件未命中时执行。
+	 */
 	public void doHeartbeat() {		
 		// 未到预定恢复时间，不执行心跳检测。
 		if (TimeUtil.currentTimeMillis() < heartbeatRecoveryTime) {
@@ -468,6 +495,7 @@ public abstract class PhysicalDatasource {
 		}
 	}
 
+	/** 从空闲队列取到连接后恢复借用状态，带上本次请求的 attachment，将连接交还注册的处理器。 */
 	private BackendConnection takeCon(BackendConnection conn,
 			final ResponseHandler handler, final Object attachment,
 			String schema) {
@@ -491,6 +519,7 @@ public abstract class PhysicalDatasource {
 		return conn;
 	}
 
+	/** 用比较并更新决定哪个并发调用取得本轮状态转换，观察返回值可定位竞争分支。 */
 	private void createNewConnection(final ResponseHandler handler,
 			final Object attachment, final String schema) throws IOException {		
 		// aysn create connection
@@ -500,6 +529,7 @@ public abstract class PhysicalDatasource {
 			public void run() {
 				try {
 					createNewConnection(new DelegateResponseHandler(handler) {
+						/** 取得后端连接失败，将该事件继续转交给下一级响应处理器。 */
 						@Override
 						public void connectionError(Throwable e, BackendConnection conn) {
 							if(hasError.compareAndSet(false, true)) {
@@ -509,6 +539,7 @@ public abstract class PhysicalDatasource {
 							}
 						}
 
+						/** 后续调用可在 PhysicalDatasource.takeCon 中继续追踪。 */
 						@Override
 						public void connectionAcquired(BackendConnection conn) {
 							LOGGER.info("connection id is "+conn.getId());
@@ -526,6 +557,7 @@ public abstract class PhysicalDatasource {
 		});
 	}
 
+	/** 从连接集合寻找可复用连接。需要建连时检查容量并发起异步创建。调用者通过 ResponseHandler 接收结果或错误。 */
 	public void getConnection(String schema, boolean autocommit,
 			final ResponseHandler handler, final Object attachment)
 			throws IOException {
@@ -628,6 +660,7 @@ public abstract class PhysicalDatasource {
 		
 	}
 
+	/** 归还连接时清理本次请求的借用信息，并按当前库和连接状态送回适当的可复用队列。 */
 	public void releaseChannel(BackendConnection c) {
 		if (LOGGER.isDebugEnabled()) {
 			LOGGER.debug("release channel " + c);
@@ -636,6 +669,7 @@ public abstract class PhysicalDatasource {
 		returnCon(c);
 	}
 
+	/** 后续调用可在 ConQueue.removeCon 中继续追踪。 */
 	public void connectionClosed(BackendConnection conn) {
 		ConQueue queue = this.conMap.getSchemaConQueue(conn.getSchema());
 		if (queue != null ) {
@@ -655,18 +689,22 @@ public abstract class PhysicalDatasource {
 	 */
 	public abstract boolean testConnection(String schema) throws IOException;
 
+	/** 在 ShowDataNode.getRow 中读取 heartbeatRecoveryTime，可从该调用定位这一状态的使用时机。 */
 	public long getHeartbeatRecoveryTime() {
 		return heartbeatRecoveryTime;
 	}
 
+	/** StopHeartbeat.execute 会在此写入 heartbeatRecoveryTime，随后按当前对象的生命周期保存。 */
 	public void setHeartbeatRecoveryTime(long heartbeatRecoveryTime) {
 		this.heartbeatRecoveryTime = heartbeatRecoveryTime;
 	}
 
+	/** 在 PhysicalDBPool.initSource 中读取 config，可从该调用定位这一状态的使用时机。 */
 	public DBHostConfig getConfig() {
 		return config;
 	}
 
+	/** 判断条件为 {@code getHeartbeat().getStatus() == DBHeartbeat.OK_STATUS}。 */
 	public boolean isAlive() {
 		return getHeartbeat().getStatus() == DBHeartbeat.OK_STATUS;
 	}

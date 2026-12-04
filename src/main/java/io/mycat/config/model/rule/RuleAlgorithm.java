@@ -24,6 +24,7 @@
 package io.mycat.config.model.rule;
 
 /**
+ * 分片函数的点值及范围计算接口。返回位置由逻辑表自己的节点顺序解释。
  * @author mycat
  */
 public interface RuleAlgorithm {

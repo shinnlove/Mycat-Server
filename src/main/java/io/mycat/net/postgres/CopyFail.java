@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 报告 COPY 中止原因。此处用类型和字段说明记录报文格式。
  * <pre>
  * CopyFail (F) 
  * Byte1('f') Identifies the message as a COPY-failure indicator. 

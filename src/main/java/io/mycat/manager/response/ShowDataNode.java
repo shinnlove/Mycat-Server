@@ -54,6 +54,8 @@ import io.mycat.util.StringUtil;
 import io.mycat.util.TimeUtil;
 
 /**
+ * 管理端口查询响应的列布局由本类定义。
+ * 返回字段包括 NAME、INDEX、TYPE、ACTIVE、IDLE 等，行数据按相同次序编码。
  * 查看数据节点信息
  * 
  * @author mycat
@@ -115,6 +117,7 @@ public final class ShowDataNode {
 		eof.packetId = ++packetId;
 	}
 
+	/** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
 	public static void execute(ManagerConnection c, String name) {
 		ByteBuffer buffer = c.allocate();
 
@@ -163,6 +166,7 @@ public final class ShowDataNode {
 		c.write(buffer);
 	}
 
+	/** 同一行展示节点名、物理库及连接统计。逻辑分片的名字和所属主机组在这里可对照查看。 */
 	private static RowDataPacket getRow(PhysicalDBNode node, String charset) {
 		RowDataPacket row = new RowDataPacket(FIELD_COUNT);
 		row.add(StringUtil.encode(node.getName(), charset));
@@ -197,6 +201,9 @@ public final class ShowDataNode {
 	}
 
 	private static final class Comparators<T> implements Comparator<String> {
+		/**
+		 * {@code p1.getKey().compareTo(p2.getKey()) == 0} 成立时直接返回 {@code p1.getValue() - p2.getValue()}，其余输入继续走后面的分支。
+		 */
 		@Override
 		public int compare(String s1, String s2) {
 			Pair<String, Integer> p1 = PairUtil.splitIndex(s1, '[', ']');

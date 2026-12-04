@@ -12,11 +12,13 @@ import io.mycat.backend.jdbc.JDBCConnection;
 import io.mycat.backend.mysql.nio.MySQLConnection;
 import io.mycat.net.NIOProcessor;
 
+/** 将物理数据源内的连接按数据库组织为 ConQueue，借连接时先尝试命中所需的库。 */
 public class ConMap {
 	
 	// key -schema
 	private final ConcurrentHashMap<String, ConQueue> items = new ConcurrentHashMap<String, ConQueue>();
 
+	/** 遇到相同键时保留已存在的条目，避免后到的登记覆盖先前对象。 */
 	public ConQueue getSchemaConQueue(String schema) {
 		ConQueue queue = items.get(schema);
 		if (queue == null) {
@@ -27,6 +29,7 @@ public class ConMap {
 		return queue;
 	}
 
+	/** {@code con != null} 成立时直接返回 {@code con}，其余输入继续走后面的分支。 */
 	public BackendConnection tryTakeCon(final String schema, boolean autoCommit) {
 		final ConQueue queue = items.get(schema);
 		BackendConnection con = tryTakeCon(queue, autoCommit);
@@ -46,6 +49,9 @@ public class ConMap {
 
 	}
 
+	/**
+	 * {@code queue != null && ((con = queue.takeIdleCon(autoCommit)) != null)} 成立时直接返回 {@code con}，其余输入继续走后面的分支。
+	 */
 	private BackendConnection tryTakeCon(ConQueue queue, boolean autoCommit) {
 
 		BackendConnection con = null;
@@ -61,6 +67,7 @@ public class ConMap {
 		return items.values();
 	}
 
+	/** 在 PhysicalDatasource.getActiveCountForSchema 中可查到这里的实参和返回后的处理。 */
 	public int getActiveCountForSchema(String schema,
 			PhysicalDatasource dataSouce) {
 		int total = 0;
@@ -87,6 +94,7 @@ public class ConMap {
         return total;
     }
 
+	/** 在 PhysicalDatasource.getActiveCount 中可查到这里的实参和返回后的处理。 */
 	public int getActiveCountForDs(PhysicalDatasource dataSouce) {
 		int total = 0;
 		for (NIOProcessor processor : MycatServer.getInstance().getProcessors()) {
@@ -111,6 +119,7 @@ public class ConMap {
         return total;
     }
 
+    /** 在 PhysicalDatasource.calcTotalCount 中可查到这里的实参和返回后的处理。 */
     public int getTotalCountForDs(PhysicalDatasource dataSouce) {
         int total = 0;
         for (NIOProcessor processor : MycatServer.getInstance().getProcessors()) {
@@ -132,6 +141,7 @@ public class ConMap {
         return total;
     }
 
+    /** 调用现场见 PhysicalDatasource.clearCons，可从那里追踪本次操作所处的流程。 */
     public void clearConnections(String reason, PhysicalDatasource dataSouce) {
         for (NIOProcessor processor : MycatServer.getInstance().getProcessors()) {
             ConcurrentMap<Long, BackendConnection> map = processor.getBackends();

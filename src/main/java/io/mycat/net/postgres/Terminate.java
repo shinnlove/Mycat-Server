@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 要求终止后端会话。此处用类型和字段说明记录报文格式。
  * <pre>
  * Terminate (F) 
  * Byte1('X') Identifies the message as a termination.

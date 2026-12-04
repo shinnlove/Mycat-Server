@@ -14,6 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
+ * 从 ShowSqlResultSet.execute 可以跟到这里的 getInstance 调用。
  * 按访问用户 计算SQL的运行状态
  * 
  * @author Ben
@@ -30,10 +31,12 @@ public class UserStatAnalyzer implements QueryResultListener {
     private UserStatAnalyzer() {
     }
     
+    /** 在 ShowSqlResultSet.execute 中读取 instance，可从该调用定位这一状态的使用时机。 */
     public static UserStatAnalyzer getInstance() {
         return instance;
     }  
 	
+	/** 把本次操作得到的数据封装为新的 UserStat 返回给调用方。 */
 	@Override
 	public void onQueryResult(QueryResult query) {		
 		switch( query.getSqlType() ) {
@@ -59,6 +62,7 @@ public class UserStatAnalyzer implements QueryResultListener {
     		int resultSetSize=query.getResultSize();
     		try {
 				UserStat userStat = userStatMap.get(user, new Callable<UserStat>() {
+					/** 每次调用都构造新的 UserStat，返回对象的生命周期由接收方管理。 */
 					@Override
 					public UserStat call() throws Exception {
 						return new UserStat(user);

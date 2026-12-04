@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import com.alibaba.druid.DbType;
 import com.alibaba.druid.sql.visitor.ParameterizedOutputVisitorUtils;
 
+/** 从 UserStat.update 可以跟到这里的 addSql 调用。 */
 public class UserSqlHighStat {
 
   private static final int CAPACITY_SIZE = 1024;
@@ -21,6 +22,7 @@ public class UserSqlHighStat {
   private SqlParser sqlParser = new SqlParser();
   private static final Logger LOGGER = LoggerFactory.getLogger(UserSqlHighStat.class);
 
+  /** 后续调用可在 UserSqlHighStat.mergeSql 中继续追踪。 */
   public void addSql(String sql, long executeTime, long startTime, long endTime,String host) {
     String newSql = this.sqlParser.mergeSql(sql);
     if (newSql != null) {
@@ -56,6 +58,7 @@ public class UserSqlHighStat {
     sqlFrequencyMap.clear();
   }
 
+  /** 分支满足 {@code i == CAPACITY_SIZE} 时在此结束当前一层的扫描或分派。 */
   public void recycle() {
     if (sqlFrequencyMap.size() > CAPACITY_SIZE) {
       ConcurrentHashMap<String, SqlFrequency> sqlFrequencyMap2 = new ConcurrentHashMap<>();
@@ -83,6 +86,7 @@ public class UserSqlHighStat {
       return sql;
     }
 
+    /** 后续调用可在 UserSqlHighStat.fixSql 中继续追踪。 */
     public String mergeSql(String sql) {
       try {
 			String newSql = ParameterizedOutputVisitorUtils.parameterize(sql, DbType.mysql);

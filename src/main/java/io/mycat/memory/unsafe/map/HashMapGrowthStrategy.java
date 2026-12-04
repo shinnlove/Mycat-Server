@@ -18,6 +18,7 @@
 package io.mycat.memory.unsafe.map;
 
 /**
+ * 从 BytesToBytesMap.growAndRehash 可以跟到这里的 nextCapacity 调用。
  * Interface that defines how we can grow the size of a hash map when it is over a threshold.
  */
 public interface HashMapGrowthStrategy {
@@ -30,6 +31,9 @@ public interface HashMapGrowthStrategy {
   HashMapGrowthStrategy DOUBLING = new Doubling();
 
   class Doubling implements HashMapGrowthStrategy {
+    /**
+     * 完成上述计算后以 {@code (currentCapacity * 2 > 0) ? (currentCapacity * 2) : Integer.MAX_VALUE} 作为此路径的返回值。
+     */
     @Override
     public int nextCapacity(int currentCapacity) {
       assert (currentCapacity > 0);

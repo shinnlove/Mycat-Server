@@ -12,6 +12,7 @@ import java.util.logging.Logger;
 import org.slf4j.LoggerFactory;
 
 /**  
+ * 识别 SequoiaDB 的 JDBC URL 并按驱动约定创建连接，为 JDBC 后端保留统一的入口。
  * 功能详细描述
  * @author sohudo[http://blog.csdn.net/wind520]
  * @create 2014年12月19日 下午6:50:23 
@@ -33,6 +34,7 @@ public class SequoiaDriver implements Driver
 	}
 
 
+	/** {@code url == null} 成立时直接返回 {@code null}，其余输入继续走后面的分支。 */
 	@Override
 	public Connection connect(String url, Properties info) throws SQLException {
 		if (url == null) {
@@ -84,6 +86,9 @@ public class SequoiaDriver implements Driver
 	
 
 	
+	/**
+	 * {@code !StringUtils.startsWithIgnoreCase(url, PREFIX)} 成立时直接返回 {@code false}，其余输入继续走后面的分支。
+	 */
 	@Override
 	public boolean acceptsURL(String url) throws SQLException {
 		if (!StringUtils.startsWithIgnoreCase(url, PREFIX)) {

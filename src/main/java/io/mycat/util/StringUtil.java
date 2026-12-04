@@ -35,6 +35,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Random;
 
 /**
+ * 从 JDBCConnection.ouputResultSet 可以跟到这里的 encode 调用。
  * @author mycat
  */
 public class StringUtil {
@@ -74,6 +75,7 @@ public class StringUtil {
 		return h;
 	}
 
+	/** {@code src == null} 成立时直接返回 {@code null}，其余输入继续走后面的分支。 */
 	public static byte[] encode(String src, String charset) {
 		if (src == null) {
 			return null;
@@ -98,6 +100,7 @@ public class StringUtil {
 		}
 	}
 
+	/** 完成上述计算后以 {@code s.toString()} 作为此路径的返回值。 */
 	public static String getRandomString(int size) {
 		StringBuilder s = new StringBuilder(size);
 		int len = CHARS.length;
@@ -117,10 +120,12 @@ public class StringUtil {
 		}
 	}
 
+	/** 判断条件为 {@code ((str == null) || (str.length() == 0))}。 */
 	public static boolean isEmpty(String str) {
 		return ((str == null) || (str.length() == 0));
 	}
 
+	/** 将一段十六进制字符还原为字节。每两位拼成一字节，长度为奇数时需要单独处理最前面的一位。 */
 	public static byte[] hexString2Bytes(char[] hexString, int offset,
 			int length) {
 		if (hexString == null) {
@@ -263,6 +268,7 @@ public class StringUtil {
 		return bs;
 	}
 
+	/** 按行生成字节缓冲的十六进制与可打印字符视图，便于将网络日志中的偏移对应到真实字节。 */
 	public static String dumpAsHex(byte[] src, int length) {
 		StringBuilder out = new StringBuilder(length * 4);
 		int p = 0;
@@ -314,6 +320,7 @@ public class StringUtil {
 		return out.toString();
 	}
 
+	/** 检查多字节编码流中的反斜线字节，避免 MySQL 按转义符错误解释字符的后一字节。 */
 	public static byte[] escapeEasternUnicodeByteStream(byte[] src,
 			String srcString, int offset, int length) {
 		if ((src == null) || (src.length == 0)) {
@@ -368,6 +375,9 @@ public class StringUtil {
 		return out.toByteArray();
 	}
 
+	/**
+	 * {@code bytes == null || bytes.length == 0} 成立时直接返回 {@code ""}，其余输入继续走后面的分支。
+	 */
 	public static String toString(byte[] bytes) {
 		if (bytes == null || bytes.length == 0) {
 			return "";
@@ -379,6 +389,7 @@ public class StringUtil {
 		return buffer.toString();
 	}
 
+	/** 完成上述计算后以 {@code str1.equalsIgnoreCase(str2)} 作为此路径的返回值。 */
 	public static boolean equalsIgnoreCase(String str1, String str2) {
 		if (str1 == null) {
 			return str2 == null;
@@ -386,6 +397,7 @@ public class StringUtil {
 		return str1.equalsIgnoreCase(str2);
 	}
 
+	/** {@code str == null || str.isEmpty()} 成立时直接返回 {@code 0}，其余输入继续走后面的分支。 */
 	public static int countChar(String str, char c) {
 		if (str == null || str.isEmpty()) {
 			return 0;
@@ -408,6 +420,7 @@ public class StringUtil {
 		return replace(text, repl, with, -1);
 	}
 
+	/** 完成上述计算后以 {@code buf.toString()} 作为此路径的返回值。 */
 	public static String replace(String text, String repl, String with, int max) {
 		if ((text == null) || (repl == null) || (with == null)
 				|| (repl.length() == 0) || (max == 0)) {
@@ -427,10 +440,15 @@ public class StringUtil {
 		return buf.toString();
 	}
 
+	/** 后续调用可在 StringUtil.replaceChars 中继续追踪。 */
 	public static String replaceChars(String str, String searchChars,
 									  String replaceChars) {
 		return replaceChars(str,searchChars,replaceChars,false);
 	}
+	/**
+	 * {@code !force} 成立时直接返回 {@code str}，其余输入继续走后面的分支。
+	 * 调用处见 ShowHandler.handle。
+	 */
 	public static String replaceChars(String str, String searchChars,
 			String replaceChars,boolean force) {
 		if(!force){
@@ -471,6 +489,8 @@ public class StringUtil {
 	}
 
 	/**
+	 * 完成上述计算后以 {@code sql.substring(tableStartIndx, tableEndIndex)} 作为此路径的返回值。
+	 * 调用方见 RouterUtil.processInsert。
 	 * insert into tablexxx
 	 *
 	 * @param oriSql
@@ -567,6 +587,7 @@ public class StringUtil {
 		return str;
 	}
 
+	/** 完成上述计算后以 {@code stringBuilder.toString()} 作为此路径的返回值。 */
 	public static String makeString(Object... args) {
 		StringBuilder stringBuilder = new StringBuilder();
 		for (Object arg : args) {

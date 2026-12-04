@@ -24,6 +24,7 @@
 package io.mycat.net.mysql;
 
 /**
+ * 零长度的协议包，可用来标记数据传输完毕。
  * @author mycat暂时只发现在load data infile时用到
  */
 public class EmptyPacket extends MySQLPacket {

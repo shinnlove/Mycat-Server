@@ -66,6 +66,7 @@ public final class CalendarInterval implements Serializable {
     }
   }
 
+  /** {@code s == null} 成立时直接返回 {@code null}，其余输入继续走后面的分支。 */
   public static CalendarInterval fromString(String s) {
     if (s == null) {
       return null;
@@ -87,6 +88,9 @@ public final class CalendarInterval implements Serializable {
     }
   }
 
+  /**
+   * 检测到 {@code result < minValue || result > maxValue} 时抛出 IllegalArgumentException，该输入不会沿当前分支继续处理。
+   */
   public static long toLongWithRange(String fieldName,
       String s, long minValue, long maxValue) throws IllegalArgumentException {
     long result = 0;
@@ -101,6 +105,7 @@ public final class CalendarInterval implements Serializable {
   }
 
   /**
+   * {@code s == null} 成立时抛出 IllegalArgumentException，调用方从异常路径取得结果。
    * Parse YearMonth string in form: [-]YYYY-MM
    *
    * adapted from HiveIntervalYearMonth.valueOf
@@ -130,6 +135,7 @@ public final class CalendarInterval implements Serializable {
   }
 
   /**
+   * 从日到秒的区间文本拆出各分量，处理符号和小数秒，折算为内部微秒表示。
    * Parse dayTime string in form: [-]d HH:mm:ss.nnnnnnnnn
    *
    * adapted from HiveIntervalDayTime.valueOf
@@ -164,6 +170,7 @@ public final class CalendarInterval implements Serializable {
     return result;
   }
 
+  /** 把一个带单位的时间量转成内部间隔，月份和微秒分开保存，不使用固定天数替代一个月。 */
   public static CalendarInterval fromSingleUnitString(String unit, String s)
       throws IllegalArgumentException {
 
@@ -229,6 +236,7 @@ public final class CalendarInterval implements Serializable {
   }
 
   /**
+   * 后续调用可在 CalendarInterval.toLongWithRange 中继续追踪。
    * Parse second_nano string in ss.nnnnnnnnn format to microseconds
    */
   public static long parseSecondNano(String secondNano) throws IllegalArgumentException {
@@ -257,6 +265,7 @@ public final class CalendarInterval implements Serializable {
     this.microseconds = microseconds;
   }
 
+  /** 把本次操作得到的数据封装为新的 CalendarInterval 返回给调用方。 */
   public CalendarInterval add(CalendarInterval that) {
     int months = this.months + that.months;
     long microseconds = this.microseconds + that.microseconds;
@@ -269,10 +278,12 @@ public final class CalendarInterval implements Serializable {
     return new CalendarInterval(months, microseconds);
   }
 
+  /** 每次调用都构造新的 CalendarInterval，返回对象的生命周期由接收方管理。 */
   public CalendarInterval negate() {
     return new CalendarInterval(-this.months, -this.microseconds);
   }
 
+  /** 对象相等性检查中，{@code this == other} 成立时直接返回 {@code true}，其余输入继续走后面的分支。 */
   @Override
   public boolean equals(Object other) {
     if (this == other) return true;
@@ -287,6 +298,7 @@ public final class CalendarInterval implements Serializable {
     return 31 * months + (int) microseconds;
   }
 
+  /** 把当前 CalendarInterval 的状态整理为日志文本，输出中的字段顺序由本方法的追加顺序决定。 */
   @Override
   public String toString() {
     StringBuilder sb = new StringBuilder("interval");

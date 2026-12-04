@@ -37,6 +37,7 @@ import io.mycat.util.FormatUtil;
 import io.mycat.util.TimeUtil;
 
 /**
+ * 从 StopHandler.handle 可以跟到这里的 execute 调用。
  * 暂停数据节点心跳检测
  * 
  * @author mycat
@@ -45,6 +46,7 @@ public final class StopHeartbeat {
 
     private static final Logger logger = LoggerFactory.getLogger(StopHeartbeat.class);
 
+    /** 后续调用可在 FormatUtil.formatTime 中继续追踪。 */
     public static void execute(String stmt, ManagerConnection c) {
         int count = 0;
         Pair<String[], Integer> keys = ManagerParseStop.getPair(stmt);

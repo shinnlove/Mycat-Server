@@ -33,6 +33,7 @@ import io.mycat.backend.mysql.StreamUtil;
 import io.mycat.net.BackendAIOConnection;
 
 /**
+ * 承载命令字及数据，诸如 COM_QUERY 的 SQL 放在命令字之后。
  * From client to server whenever the client wants the server to do something.
  * 
  * <pre>
@@ -94,6 +95,7 @@ public class CommandPacket extends MySQLPacket {
     public byte command;
     public byte[] arg;
 
+    /** 按协议位置解出 packetLength、packetId、command、arg，各字段依次消耗读指针后的字节。 */
     public void read(byte[] data) {
         MySQLMessage mm = new MySQLMessage(data);
         packetLength = mm.readUB3();
@@ -104,6 +106,7 @@ public class CommandPacket extends MySQLPacket {
 
 
 
+    /** 先以三个小端字节写入包体长度，再写包序号及本报文字段，与 MySQL 前端按长度拆包的顺序相配合。 */
     public void write(OutputStream out) throws IOException {
         StreamUtil.writeUB3(out, calcPacketSize());
         StreamUtil.write(out, packetId);
@@ -111,6 +114,10 @@ public class CommandPacket extends MySQLPacket {
         out.write(arg);
     }
 
+    /**
+     * 先以三个小端字节写入包体长度，再写包序号及本报文字段，与 MySQL 前端按长度拆包的顺序相配合。
+     * 对应调用见 MySQLConnection.synAndDoExecute。
+     */
     @Override
     public void write(BackendAIOConnection c) {
         ByteBuffer buffer = c.allocate();
@@ -131,6 +138,7 @@ public class CommandPacket extends MySQLPacket {
         }
     }
 
+    /** 计算该报文有效载荷的长度，供写包时填写包头或预留缓冲。包头字节需按调用方约定另行处理。 */
     @Override
     public int calcPacketSize() {
         return 1 + arg.length;

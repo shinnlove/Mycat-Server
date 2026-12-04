@@ -52,6 +52,7 @@ import io.mycat.util.TimeUtil;
 import io.mycat.util.exception.UnknownTxIsolationException;
 
 /**
+ * MySQL 原生后端连接。把逻辑库切换、字符集及事务状态与目标会话对齐后发送 SQL，并区分状态同步产生的响应与业务响应。
  * @author mycat
  */
 public class MySQLConnection extends BackendAIOConnection {
@@ -65,6 +66,7 @@ public class MySQLConnection extends BackendAIOConnection {
 	private volatile boolean modifiedSQLExecuted = false;
 	private volatile int batchCmdCount = 0;
 
+	/** 用能力位构造 Mycat 作为后端客户端时声明的协议特性，与前端代理向应用公布的能力位分别维护。 */
 	private static long initClientFlags() {
 		int flag = 0;
 		flag |= Capabilities.CLIENT_LONG_PASSWORD;
@@ -153,6 +155,7 @@ public class MySQLConnection extends BackendAIOConnection {
 	private volatile boolean metaDataSyned = true;
 	private volatile int xaStatus = 0;
 
+	/** 构造时保留 clientFlags、autocommit、fromSlaveDB、txReadonly，这些值随同一实例传给后续操作。 */
 	public MySQLConnection(NetworkChannel channel, boolean fromSlaveDB) {
 		super(channel);
 		this.clientFlags = CLIENT_FLAGS;
@@ -165,14 +168,17 @@ public class MySQLConnection extends BackendAIOConnection {
 		this.txReadonly = false;
 	}
 
+	/** 在 MultiNodeCoordinator.writeRecoverLog 中读取 xaStatus，可从该调用定位这一状态的使用时机。 */
 	public int getXaStatus() {
 		return xaStatus;
 	}
 
+	/** MultiNodeCoordinator.okResponse 会在此写入 xaStatus，随后按当前对象的生命周期保存。 */
 	public void setXaStatus(int xaStatus) {
 		this.xaStatus = xaStatus;
 	}
 
+	/** 后续调用可在 MySQLConnectionHandler.connectionError 中继续追踪。 */
 	public void onConnectFailed(Throwable t) {
 		if (handler instanceof MySQLConnectionHandler) {
 			MySQLConnectionHandler theHandler = (MySQLConnectionHandler) handler;
@@ -182,10 +188,12 @@ public class MySQLConnection extends BackendAIOConnection {
 		}
 	}
 
+	/** 在 MultiNodeCoordinator.writeRecoverLog 中读取 schema，可从该调用定位这一状态的使用时机。 */
 	public String getSchema() {
 		return this.schema;
 	}
 
+	/** 调用现场见 MySQLConnectionFactory.make，可从那里追踪本次操作所处的流程。 */
 	public void setSchema(String newSchema) {
 		String curSchema = schema;
 		if (curSchema == null) {
@@ -197,10 +205,12 @@ public class MySQLConnection extends BackendAIOConnection {
 		}
 	}
 
+	/** 在 ReloadConfig.reload_all 中读取 pool，可从该调用定位这一状态的使用时机。 */
 	public MySQLDataSource getPool() {
 		return pool;
 	}
 
+	/** MySQLConnectionFactory.make 会在此写入 pool，随后按当前对象的生命周期保存。 */
 	public void setPool(MySQLDataSource pool) {
 		this.pool = pool;
 	}
@@ -209,26 +219,36 @@ public class MySQLConnection extends BackendAIOConnection {
 		return user;
 	}
 
+	/** MySQLConnectionFactory.make 会在此写入 user，随后按当前对象的生命周期保存。 */
 	public void setUser(String user) {
 		this.user = user;
 	}
 
+	/** MySQLConnectionFactory.make 会在此写入 password，随后按当前对象的生命周期保存。 */
 	public void setPassword(String password) {
 		this.password = password;
 	}
 
+	/** 在 MySQLConnectionAuthenticator.handle 中读取 handshake，可从该调用定位这一状态的使用时机。 */
 	public HandshakePacket getHandshake() {
 		return handshake;
 	}
 
+	/**
+	 * MySQLConnectionAuthenticator.processHandShakePacket 会在此写入 handshake，随后按当前对象的生命周期保存。
+	 */
 	public void setHandshake(HandshakePacket handshake) {
 		this.handshake = handshake;
 	}
 
+	/** 在 MultiNodeQueryHandler.connectionClose 中读取 threadId，可从该调用定位这一状态的使用时机。 */
 	public long getThreadId() {
 		return threadId;
 	}
 
+	/**
+	 * MySQLConnectionAuthenticator.processHandShakePacket 会在此写入 threadId，随后按当前对象的生命周期保存。
+	 */
 	public void setThreadId(long threadId) {
 		this.threadId = threadId;
 	}
@@ -237,14 +257,19 @@ public class MySQLConnection extends BackendAIOConnection {
 		return isAuthenticated;
 	}
 
+	/**
+	 * MySQLConnectionAuthenticator.handle 会在此写入 isAuthenticated，随后按当前对象的生命周期保存。
+	 */
 	public void setAuthenticated(boolean isAuthenticated) {
 		this.isAuthenticated = isAuthenticated;
 	}
 
+	/** 在 MySQLConnectionAuthenticator.auth323 中读取 password，可从该调用定位这一状态的使用时机。 */
 	public String getPassword() {
 		return password;
 	}
 
+	/** 后续调用可在 AuthPacket.write 中继续追踪。 */
 	public void authenticate() {
 		AuthPacket packet = new AuthPacket();
 		packet.packetId = 1;
@@ -261,10 +286,12 @@ public class MySQLConnection extends BackendAIOConnection {
 		packet.write(this);
 	}
 
+	/** 读取当前会话的自动提交状态。 */
 	public boolean isAutocommit() {
 		return autocommit;
 	}
 
+	/** 读取会话的事务只读标志。 */
 	public boolean isTxReadonly() {
 		return txReadonly;
 	}
@@ -273,14 +300,17 @@ public class MySQLConnection extends BackendAIOConnection {
 		return sqlSelectLimit;
 	}
 
+	/** 读取本次连接使用者留给异步回调的关联对象。 */
 	public Object getAttachment() {
 		return attachment;
 	}
 
+	/** 更新本次连接使用者留给异步回调的关联对象。 */
 	public void setAttachment(Object attachment) {
 		this.attachment = attachment;
 	}
 
+	/** 判断条件为 {@code isClosed() || isQuit.get()}。 */
 	public boolean isClosedOrQuit() {
 		return isClosed() || isQuit.get();
 	}
@@ -309,6 +339,7 @@ public class MySQLConnection extends BackendAIOConnection {
 		lastTime = TimeUtil.currentTimeMillis();
 		packet.write(this);
 	}
+	/** 后续调用可在 CommandPacket.write 中继续追踪。 */
 	protected void sendQueryCmd(String query) {
 		CommandPacket packet = new CommandPacket();
 		packet.packetId = 0;
@@ -327,6 +358,9 @@ public class MySQLConnection extends BackendAIOConnection {
 				.append(";");
 	}
 
+	/**
+	 * 按 {@code txIsolation} 分派处理，分支包括 Isolations.READ_UNCOMMITTED、Isolations.READ_COMMITTED、Isolations.REPEATED_READ、Isolations.SERIALIZABLE。
+	 */
 	private static void getTxIsolationCommand(StringBuilder sb, int txIsolation) {
 		switch (txIsolation) {
 		case Isolations.READ_UNCOMMITTED:
@@ -392,6 +426,7 @@ public class MySQLConnection extends BackendAIOConnection {
 			this.sqlSelectLimit = sqlSelectLimit;
 		}
 
+		/** 后续调用可在 MySQLConnection.updateConnectionInfo 中继续追踪。 */
 		public boolean synAndExecuted(MySQLConnection conn) {
 			int remains = synCmdCount.decrementAndGet();
 			if (remains == 0) {// syn command finished
@@ -404,6 +439,7 @@ public class MySQLConnection extends BackendAIOConnection {
 			return false;
 		}
 
+		/** 状态同步完成后把目标库、字符集、隔离级别等可复用信息写回后端连接，供下一次判断是否还需发同步命令。 */
 		private void updateConnectionInfo(MySQLConnection conn)
 
 		{
@@ -431,6 +467,7 @@ public class MySQLConnection extends BackendAIOConnection {
 	}
 
 	/**
+	 * {@code sync == null} 成立时直接返回 {@code true}，其余输入继续走后面的分支。
 	 * @return if synchronization finished and execute-sql has already been sent
 	 *         before
 	 */
@@ -448,6 +485,7 @@ public class MySQLConnection extends BackendAIOConnection {
 
 	}
 
+	/** 后续调用可在 MySQLConnection.synAndDoExecute 中继续追踪。 */
 	public void execute(RouteResultsetNode rrn, ServerConnection sc,
 			boolean autocommit) throws UnsupportedEncodingException {
 		if (!modifiedSQLExecuted && rrn.isModifySQL()) {
@@ -461,6 +499,7 @@ public class MySQLConnection extends BackendAIOConnection {
 				autocommit, sc.isTxReadonly(), sc.getSqlSelectLimit());
 	}
 
+	/** 比较目标库及前端会话状态，必要时拼接同步命令。跟查真实查询结果时，要越过这些命令产生的中间 OK 包。 */
 	private void synAndDoExecute(String xaTxID, RouteResultsetNode rrn,
 			int clientCharSetIndex, int clientTxIsoLation,
 			boolean clientAutoCommit, boolean clientTxReadonly, int clientSqlSelectLimit) {
@@ -616,6 +655,7 @@ public class MySQLConnection extends BackendAIOConnection {
 		this.lastTime = lastTime;
 	}
 
+	/** 先在连接缓冲中组织各响应片段，再提交给网络写出路径。 */
 	public void quit() {
 		if (isQuit.compareAndSet(false, true) && !isClosed()) {
 			if (isAuthenticated) {
@@ -627,6 +667,7 @@ public class MySQLConnection extends BackendAIOConnection {
 		}
 	}
 
+	/** 关闭后端连接时还需通知绑定的处理器，以便正在等待结果的前端会话结束或记下失败。 */
 	@Override
 	public void close(String reason) {
 		if (!isClosed.get()) {
@@ -648,6 +689,7 @@ public class MySQLConnection extends BackendAIOConnection {
 		}
 	}
 
+    /** 后续调用可在 MySQLConnection.close 中继续追踪。 */
     @Override
     public void closeWithoutRsp(String reason) {
         // TODO Auto-generated method stub
@@ -670,6 +712,7 @@ public class MySQLConnection extends BackendAIOConnection {
 		this.sendQueryCmd(cmd);
 	}
 
+	/** 后续调用可在 MySQLConnection.sendQueryCmd 中继续追踪。 */
 	public void execBatchCmd(String[] batchCmds) {
 		// "XA END "+xaID+";"+"XA PREPARE "+xaID
 		this.batchCmdCount = batchCmds.length;
@@ -684,6 +727,7 @@ public class MySQLConnection extends BackendAIOConnection {
 		_ROLLBACK.write(this);
 	}
 
+	/** 在后端连接上登记接收者，后续的字段、数据或错误由登记的处理器接收。 */
 	public void release() {
 		if (metaDataSyned == false) {// indicate connection not normalfinished
 										// ,and
@@ -748,6 +792,9 @@ public class MySQLConnection extends BackendAIOConnection {
 		// this.lastTime = now;
 	}
 
+	/**
+	 * {@code pass == null || pass.length() == 0} 成立时直接返回 {@code null}，其余输入继续走后面的分支。
+	 */
 	private static byte[] passwd(String pass, HandshakePacket hs)
 			throws NoSuchAlgorithmException {
 		if (pass == null || pass.length() == 0) {
@@ -762,16 +809,19 @@ public class MySQLConnection extends BackendAIOConnection {
 		return SecurityUtil.scramble411(passwd, seed);
 	}
 
+	/** 读取连接是否取自读源。 */
 	@Override
 	public boolean isFromSlaveDB() {
 		return fromSlaveDB;
 	}
 
+	/** 读取连接是否已经被业务借用。 */
 	@Override
 	public boolean isBorrowed() {
 		return borrowed;
 	}
 
+	/** 更新连接是否已经被业务借用。 */
 	@Override
 	public void setBorrowed(boolean borrowed) {
 		this.lastTime = TimeUtil.currentTimeMillis();
@@ -797,6 +847,7 @@ public class MySQLConnection extends BackendAIOConnection {
 		return modifiedSQLExecuted;
 	}
 
+	/** 读取同后端连接同步的事务隔离级别。 */
 	@Override
 	public int getTxIsolation() {
 		return txIsolation;

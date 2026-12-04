@@ -15,6 +15,7 @@ import io.mycat.server.ServerConnection;
 import io.mycat.sqlengine.EngineCtx;
 
 /**
+ * 根据提示选取 Catlet 扩展执行定制查询。
  * 处理注释中类型为catlet 的情况,每个catlet为一个用户自定义Java代码类，用于进行复杂查询SQL（只能是查询SQL）的自定义执行过程，
  * 目前主要用于跨分片Join的人工智能编码
  */

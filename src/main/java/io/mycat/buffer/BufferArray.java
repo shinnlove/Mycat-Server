@@ -8,6 +8,7 @@ import java.util.LinkedList;
 import java.util.List;
 
 /**
+ * 从 RowDataPacket.write 可以跟到这里的 write 调用。
  * used for large data write ,composed by buffer array, when a large MySQL
  * package write ,shoud use this object to write data
  *
@@ -26,6 +27,7 @@ public class BufferArray {
 		curWritingBlock = bufferPool.allocate(bufferPool.getChunkSize());
 	}
 
+	/** 后续调用可在 BufferArray.addtoBlock 中继续追踪。 */
 	public ByteBuffer checkWriteBuffer(int capacity) {
 		if (capacity > curWritingBlock.remaining()) {
 			addtoBlock(curWritingBlock);
@@ -55,12 +57,16 @@ public class BufferArray {
 		return writedBlockLst;
 	}
 
+	/**
+	 * 在本次处理中把 curWritingBlock 置为 {@code null}，再将 writedBlockLst 更新为 {@code null}。
+	 */
 	public void clear() {
 		curWritingBlock = null;
 		writedBlockLst.clear();
 		writedBlockLst = null;
 	}
 
+	/** 将待写数据跨缓冲块展开，当前块空间不足时取得新的块继续容纳剩余字节。 */
 	public ByteBuffer write(byte[] src) {
 		int offset = 0;
 		int remains = src.length;
@@ -84,6 +90,7 @@ public class BufferArray {
 	}
 
 
+    /** 后续调用可在 BufferArray.clear 中继续追踪。 */
     public byte[] writeToByteArrayAndRecycle() {
         BufferArray bufferArray=this;
         try {

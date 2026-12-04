@@ -23,6 +23,7 @@ import io.mycat.server.util.SchemaUtil;
 public class MysqlInformationSchemaHandler {
 	
 	/**
+	 * 后续调用可在 AbstractConnection.allocate 中继续追踪。
 	 * 写入数据包
 	 * @param field_count
 	 * @param fields
@@ -58,6 +59,7 @@ public class MysqlInformationSchemaHandler {
 		
 	}
 	
+	/** 先在连接缓冲中组织各响应片段，再提交给网络写出路径。 */
 	public static void handle(String sql, ServerConnection c) {
 		
 		SchemaUtil.SchemaInfo schemaInfo = SchemaUtil.parseSchema(sql);

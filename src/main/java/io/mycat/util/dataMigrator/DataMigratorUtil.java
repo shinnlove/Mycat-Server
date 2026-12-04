@@ -20,6 +20,7 @@ import org.slf4j.LoggerFactory;
 
 import com.alibaba.druid.util.JdbcUtils;
 
+/** 从 MigratorConditonFilesMaker.flushData 可以跟到这里的 appendDataToFile 调用。 */
 public class DataMigratorUtil {
 	
 	private static final Logger LOGGER = LoggerFactory.getLogger(DataMigratorUtil.class);
@@ -62,6 +63,7 @@ public class DataMigratorUtil {
 		}  
 	}
 	
+	/** 把本次操作得到的数据封装为新的 String 返回给调用方。 */
 	public static String readDataFromFile(File file,long offset,int length) throws IOException{
 		RandomAccessFile randomFile = null;  
 		try {     
@@ -103,6 +105,7 @@ public class DataMigratorUtil {
 	
 	public static final int BUFSIZE = 1024 * 8; 
 	
+	/** 调用现场见 MysqlDataIO.exportData，可从那里追踪本次操作所处的流程。 */
 	public static void mergeFiles(File outFile, File f) throws IOException {  
         FileChannel outChannel = null;
         FileOutputStream fos = null;
@@ -227,6 +230,7 @@ public class DataMigratorUtil {
   		return size;
   	}
   	
+    /** 调用现场见 TableMigrateInfo.createTableToNewDataNodes，可从那里追踪本次操作所处的流程。 */
   	public static void createTable(DataNode dn,String table) throws SQLException{
   		Connection con = null;
   		try {
@@ -240,6 +244,8 @@ public class DataMigratorUtil {
   	}
   	
   	/**
+     * 完成上述计算后以 {@code result.toString()} 作为此路径的返回值。
+     * 调用方见 DataMigrator.validate。
   	 * 格式化数据迁移信息
   	 *  +---------title-------+
   	 *  |key1 = value1     |
@@ -358,6 +364,7 @@ public class DataMigratorUtil {
 		return map.containsKey(key.toLowerCase()) || map.containsKey(key.toUpperCase()) || map.containsKey(key);
 	}
 	
+	/** 在 ConfigComparer.loadMigratorTables 中可查到这里的实参和返回后的处理。 */
 	public static <T> T getValueIgnoreCase(Map<String,T> map,String key){
 		T result = map.get(key);
 		if (result == null){
@@ -369,6 +376,7 @@ public class DataMigratorUtil {
 		return result;
 	}
 	
+	/** 在 MysqlDataIO.importData 中可查到这里的实参和返回后的处理。 */
 	public static Process exeCmdByOs(String cmd) throws IOException{
 		Process process = null;
 		

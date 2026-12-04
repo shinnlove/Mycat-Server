@@ -27,6 +27,7 @@ import com.alibaba.druid.util.JdbcConstants;
 import io.mycat.config.model.SchemaConfig;
 import io.mycat.route.RouteResultset;
 
+/** 在通用 SELECT 解析上处理 SqlServer 方言，分页和结果集合并仍需与 RouteResultset 的语义配合。 */
 public class DruidSelectSqlServerParser extends DruidSelectParser {
 
 	public DruidSelectSqlServerParser(){
@@ -34,6 +35,7 @@ public class DruidSelectSqlServerParser extends DruidSelectParser {
 		isNeedParseOrderAgg=true;
 	}
 
+	/** 后续调用可在 DruidSelectParser.parseOrderAggGroupMysql 中继续追踪。 */
 	@Override
 	public void statementParse(SchemaConfig schema, RouteResultset rrs, SQLStatement stmt) {
 		SQLSelectStatement selectStmt = (SQLSelectStatement)stmt;
@@ -66,6 +68,7 @@ public class DruidSelectSqlServerParser extends DruidSelectParser {
 	{
 		return JdbcConstants.SQL_SERVER.name();
 	}
+    /** 后续调用可在 DruidSelectSqlServerParser.parseSqlServerPageSql 中继续追踪。 */
     private void sqlserverParse(SchemaConfig schema, RouteResultset rrs)
     {
         //使用sqlserver的解析，否则会有部分语法识别错误
@@ -84,6 +87,7 @@ public class DruidSelectSqlServerParser extends DruidSelectParser {
     }
 
 
+    /** 后续调用可在 DruidSelectParser.parseAggGroupCommon 中继续追踪。 */
     private void parseOrderAggGroupSqlServer(SchemaConfig schema, SQLStatement stmt, RouteResultset rrs, SQLServerSelectQueryBlock mysqlSelectQuery)
 	{
 		Map<String, String> aliaColumns = parseAggGroupCommon(schema, stmt,rrs, mysqlSelectQuery);
@@ -95,6 +99,7 @@ public class DruidSelectSqlServerParser extends DruidSelectParser {
 		}
 	}
 
+	/** 后续调用可在 DruidSelectSqlServerParser.parseOrderAggGroupSqlServer 中继续追踪。 */
 	private void parseSqlServerPageSql(SQLStatement stmt, RouteResultset rrs, SQLServerSelectQueryBlock sqlserverSelectQuery, SchemaConfig schema)
 	{
 		//第一层子查询

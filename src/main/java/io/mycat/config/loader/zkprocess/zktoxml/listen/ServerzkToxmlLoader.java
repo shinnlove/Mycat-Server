@@ -35,6 +35,8 @@ import io.mycat.config.loader.zkprocess.zookeeper.process.ZkMultLoader;
 import io.mycat.manager.response.ReloadConfig;
 
 /**
+ * 接收 ZooKeeper 中的配置变化。
+ * 本类负责的资源包含 server.xml、index_to_charset.properties。
  * 进行server的文件从zk中加载
 * 源文件名：ServerzkToxmlLoader.java
 * 文件版本：1.0.0
@@ -95,6 +97,7 @@ public class ServerzkToxmlLoader extends ZkMultLoader implements NotiflyService 
     */
     private ZookeeperProcessListen zookeeperListen;
 
+    /** 在 ZktoXmlMain.loadZktoFile 中可查到这里的实参和返回后的处理。 */
     public ServerzkToxmlLoader(ZookeeperProcessListen zookeeperListen, CuratorFramework curator,
             XmlProcessBase xmlParseBase) {
 
@@ -114,6 +117,7 @@ public class ServerzkToxmlLoader extends ZkMultLoader implements NotiflyService 
         parseServerXMl = new ServerParseXmlImpl(xmlParseBase);
     }
 
+    /** 后续调用可在 ReloadConfig.reload 中继续追踪。 */
     @Override
     public boolean notiflyProcess() throws Exception {
         // 1,将集群server目录下的所有集群按层次结构加载出来
@@ -194,6 +198,7 @@ public class ServerzkToxmlLoader extends ZkMultLoader implements NotiflyService 
     }
 
     /**
+     * 后续调用可在 ZookeeperProcessListen.watchPath 中继续追踪。
      * 加载当前节点的特殊配制信息
     * 方法描述
     * @param zkDirectory

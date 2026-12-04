@@ -110,6 +110,7 @@ public final class HardwareDescription implements Serializable {
 	// Factory
 	// --------------------------------------------------------------------------------------------
 	
+	/** 把本次操作得到的数据封装为新的 HardwareDescription 返回给调用方。 */
 	public static HardwareDescription extractFromSystem(long managedMemory) {
 		final int numberOfCPUCores = Hardware.getNumberCPUCores();
 		final long sizeOfJvmHeap = Runtime.getRuntime().maxMemory();

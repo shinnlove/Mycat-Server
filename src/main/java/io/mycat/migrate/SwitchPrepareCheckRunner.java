@@ -23,6 +23,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
+ * 从 MigrateTaskWatch.addOrUpdate 可以跟到这里的构造过程。
  * Created by nange on 2016/12/20.
  */
 public class SwitchPrepareCheckRunner implements Runnable {
@@ -34,6 +35,7 @@ public class SwitchPrepareCheckRunner implements Runnable {
     private TaskNode taskNode;
     private List<PartitionByCRC32PreSlot.Range>     rangeList;
 
+    /** 构造时保留 taskID、taskPath、taskNode、rangeList，这些值随同一实例传给后续操作。 */
     public SwitchPrepareCheckRunner( String taskID, String taskPath,
             TaskNode taskNode,List<PartitionByCRC32PreSlot.Range>     rangeList) {
         this.taskID = taskID;
@@ -42,6 +44,7 @@ public class SwitchPrepareCheckRunner implements Runnable {
         this.rangeList=rangeList;
     }
 
+    /** 操作目标由 ZooKeeper 路径确定，需连同此处分配的子路径一起核对监听或读写对象。 */
     @Override public void run() {
         if(!allSwitchRunnerSet.contains(taskID)){
             return;
@@ -138,6 +141,9 @@ public class SwitchPrepareCheckRunner implements Runnable {
 
 
 
+    /**
+     * {@code !taskNode.getSchema().equalsIgnoreCase(backendConnection.getSchema())} 成立时直接返回 {@code false}，其余输入继续走后面的分支。
+     */
     private boolean  checkIsInTransation(BackendConnection backendConnection) {
         if(!taskNode.getSchema().equalsIgnoreCase(backendConnection.getSchema()))
             return false;

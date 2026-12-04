@@ -26,11 +26,13 @@ package io.mycat.route.function;
 import io.mycat.config.model.rule.RuleAlgorithm;
 import io.mycat.route.util.PartitionUtil;
 
+/** 将整数键映射到按 partitionCount 与 partitionLength 划分的槽段，不同分区可以获得不同长度。 */
 public final class PartitionByLong extends AbstractPartitionAlgorithm implements RuleAlgorithm {
 	protected int[] count;
 	protected int[] length;
 	protected PartitionUtil partitionUtil;
 
+	/** 后续调用可在 SplitUtil.split 中继续追踪。 */
 	private static int[] toIntArray(String string) {
 		String[] strs = io.mycat.util.SplitUtil.split(string, ',', true);
 		int[] ints = new int[strs.length];
@@ -40,10 +42,12 @@ public final class PartitionByLong extends AbstractPartitionAlgorithm implements
 		return ints;
 	}
 
+	/** 更新分片算法配置的分段个数。 */
 	public void setPartitionCount(String partitionCount) {
 		this.count = toIntArray(partitionCount);
 	}
 
+	/** 更新分片算法配置的槽段长度。 */
 	public void setPartitionLength(String partitionLength) {
 		this.length = toIntArray(partitionLength);
 	}
@@ -54,6 +58,11 @@ public final class PartitionByLong extends AbstractPartitionAlgorithm implements
 
 	}
 
+	/**
+	 * 点查从此进入。
+	 * 将整数键映射到按 partitionCount 与 partitionLength 划分的槽段，不同分区可以获得不同长度。
+	 * 返回的位置由绑定此函数的表解释。
+	 */
 	@Override
 	public Integer calculate(String columnValue)  {
 //		columnValue = NumberParseUtil.eliminateQoute(columnValue);
@@ -66,6 +75,7 @@ public final class PartitionByLong extends AbstractPartitionAlgorithm implements
 		}
 	}
 	
+	/** 后续调用可在 AbstractPartitionAlgorithm.calculateSequenceRange 中继续追踪。 */
 	@Override
 	public Integer[] calculateRange(String beginValue, String endValue)  {
 		return AbstractPartitionAlgorithm.calculateSequenceRange(this, beginValue, endValue);

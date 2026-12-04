@@ -15,6 +15,7 @@ import io.mycat.route.factory.RouteStrategyFactory;
 import io.mycat.server.ServerConnection;
 
 /**
+ * 用提示指定的逻辑库作为路由上下文，再按该库规则处理实际语句。
  * 处理注释中类型为schema 的情况（按照指定schema做路由解析）
  */
 public class HintSchemaHandler implements HintHandler {

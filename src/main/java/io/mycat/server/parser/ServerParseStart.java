@@ -26,6 +26,7 @@ package io.mycat.server.parser;
 import io.mycat.route.parser.util.ParseUtil;
 
 /**
+ * 继续分析 START 后的关键字或变量，将本地可回答的子命令与需要访问后端的语句分开。
  * @author mycat
  */
 public final class ServerParseStart {
@@ -33,6 +34,7 @@ public final class ServerParseStart {
     public static final int OTHER = -1;
     public static final int TRANSACTION = 1;
 
+    /** 后续调用可在 ParseUtil.comment 中继续追踪。 */
     public static int parse(String stmt, int offset) {
         int i = offset;
         for (; i < stmt.length(); i++) {
@@ -54,6 +56,7 @@ public final class ServerParseStart {
     }
 
     // START TRANSACTION
+    /** 按当前偏移继续匹配关键字，对应分支返回 TRANSACTION。遇到未识别的拼写或边界则返回 OTHER。 */
     static int transactionCheck(String stmt, int offset) {
         if (stmt.length() > offset + "ransaction".length()) {
             char c1 = stmt.charAt(++offset);

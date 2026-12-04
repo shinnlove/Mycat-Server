@@ -17,6 +17,7 @@ import java.util.Stack;
  * @date 2016/7/26
  */
 public class FunctionParser {
+    /** 拆分函数名和括号包围的实参，遇到嵌套调用时保留参数层级，最终交付表达式对象。 */
     public static Function parseFunction(String function) throws SQLNonTransientException {
         StringBuilder buffer = new StringBuilder();
         Stack<Function> functions = new Stack<>();

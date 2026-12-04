@@ -34,6 +34,7 @@ import io.mycat.config.model.rule.RuleAlgorithm;
 import io.mycat.route.function.AutoPartitionByLong.LongRange;
 
 /**
+ * 将键的指定长度前缀参与求值，对周期取余后按区段映射到节点。
  * partition by Prefix length ,can be used in String partition
  * 
  * @author hexiaobin
@@ -45,12 +46,14 @@ public class PartitionByPrefixPattern extends AbstractPartitionAlgorithm impleme
 	private String mapFile;
 	private LongRange[] longRongs;
 
+	/** 后续调用可在 PartitionByPrefixPattern.initialize 中继续追踪。 */
 	@Override
 	public void init() {
 
 		initialize();
 	}
 
+	/** 更新启动时加载的分片映射资源。 */
 	public void setMapFile(String mapFile) {
 		this.mapFile = mapFile;
 	}
@@ -63,6 +66,7 @@ public class PartitionByPrefixPattern extends AbstractPartitionAlgorithm impleme
 		this.prefixLength = prefixLength;
 	}
 
+	/** 点查从此进入。将键的指定长度前缀参与求值，对周期取余后按区段映射到节点。返回的位置由绑定此函数的表解释。 */
 	@Override
 	public Integer calculate(String columnValue)  {
 		try {
@@ -86,6 +90,7 @@ public class PartitionByPrefixPattern extends AbstractPartitionAlgorithm impleme
 		}
 	}
 	
+	/** 将 {@code nPartition} 作为本算法能报告的分区数量，供装配阶段与表配置的可用位置比较。 */
 	@Override
 	public int getPartitionNum() {
 //		int nPartition = this.longRongs.length;
@@ -100,6 +105,7 @@ public class PartitionByPrefixPattern extends AbstractPartitionAlgorithm impleme
 		return nPartition;
 	}
 
+	/** 配置或映射文件经类加载器资源路径寻找，排查缺文件时应核对运行时 classpath。 */
 	private void initialize() {
 		BufferedReader in = null;
 		try {

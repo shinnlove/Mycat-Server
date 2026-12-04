@@ -38,6 +38,7 @@ import io.mycat.route.RouteResultsetNode;
 import io.mycat.server.NonBlockingSession;
 
 /**
+ * 向已参与事务的后端发起回滚，等各节点响应后完成前端回滚命令。
  * @author mycat
  */
 public class RollbackNodeHandler extends MultiNodeHandler {
@@ -53,6 +54,10 @@ public class RollbackNodeHandler extends MultiNodeHandler {
         this.responseData = responseData;
     }
 
+	/**
+	 * 在后端连接上登记接收者，后续的字段、数据或错误由登记的处理器接收。
+	 * 对应调用见 NonBlockingSession.rollback。
+	 */
 	public void rollback() {
 		final int initCount = session.getTargetCount();
 		lock.lock();
@@ -183,6 +188,7 @@ public class RollbackNodeHandler extends MultiNodeHandler {
 
 	}
 
+	/** 后端返回命令成功包，更新尚未完成的节点数，等待相应的收尾条件成立。 */
 	@Override
 	public void okResponse(byte[] ok, BackendConnection conn) {
 		
@@ -250,6 +256,7 @@ public class RollbackNodeHandler extends MultiNodeHandler {
 
 	}
 
+	/** 后端连接已关闭，更新尚未完成的节点数，等待相应的收尾条件成立。 */
 	public void connectionClose(BackendConnection conn, String reason) {
 		this.setFail("closed connection:" + reason + " con:" + conn);
 		boolean finished = false;
@@ -266,6 +273,7 @@ public class RollbackNodeHandler extends MultiNodeHandler {
 
 		}
 	}
+	/** 错误直接写回当前前端连接，调用处可继续检查传入的 MySQL 错误码及对应触发条件。 */
 	protected void tryErrorFinished(boolean allEnd) {
         if (allEnd && !session.closed()) {
 

@@ -23,6 +23,7 @@ import io.mycat.config.loader.zkprocess.parse.entryparse.schema.xml.SchemasParse
 import io.mycat.config.loader.zkprocess.zookeeper.process.ZkMultLoader;
 
 /**
+ * 把本地配置发布到 ZooKeeper。本类负责的资源包含 schema.xml。
  * 进行从xml加载到zk中加载
 * 源文件名：SchemasLoader.java
 * 文件版本：1.0.0
@@ -94,6 +95,7 @@ public class SchemasxmlTozkLoader extends ZkMultLoader implements NotiflyService
         this.parseSchemaXmlService = new SchemasParseXmlImpl(xmlParseBase);
     }
 
+    /** 后续调用可在 SchemasxmlTozkLoader.xmlTozkSchemasJson 中继续追踪。 */
     @Override
     public boolean notiflyProcess() throws Exception {
         // 1,读取本地的xml文件

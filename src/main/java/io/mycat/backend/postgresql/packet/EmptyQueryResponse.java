@@ -12,6 +12,7 @@ import io.mycat.backend.postgresql.utils.PIOUtils;
 //		Int32(4)
 //		以字节记的消息内容长度，包括它自己。
 
+// 服务器收到空查询并返回空查询指示。
 /*******
  * 空查询响应
  * @author Coollf
@@ -27,11 +28,15 @@ public class EmptyQueryResponse extends PostgreSQLPacket {
 		return length;
 	}
 
+	/** 报文类型标记为 {@code marker}，用于协议流中识别这一消息。 */
 	@Override
 	public char getMarker() {
 		return marker;
 	}
 
+	/**
+	 * {@code buffer.get(offset) != PacketMarker.B_EmptyQueryResponse.getValue()} 成立时抛出 IllegalArgumentException，调用方从异常路径取得结果。
+	 */
 	public static EmptyQueryResponse parse(ByteBuffer buffer, int offset) {
 		if (buffer.get(offset) != PacketMarker.B_EmptyQueryResponse.getValue()) {
 			throw new IllegalArgumentException(

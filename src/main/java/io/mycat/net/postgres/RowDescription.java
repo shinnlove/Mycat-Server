@@ -24,6 +24,7 @@
 package io.mycat.net.postgres;
 
 /**
+ * 声明每个结果列的名称、类型及格式。此处用类型和字段说明记录报文格式。
  * <pre>
  * RowDescription (B) 
  * Byte1('T') Identifies the message as a row description. 

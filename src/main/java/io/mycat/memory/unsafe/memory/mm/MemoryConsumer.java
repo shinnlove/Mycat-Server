@@ -24,6 +24,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 /**
+ * 从 BytesToBytesMap.growAndRehash 可以跟到这里的 freeLongArray 调用。
  * An memory consumer of DataNodeMemoryManager, which support spilling.
  * Note: this only supports allocation / spilling of Tungsten memory.
  */
@@ -44,6 +45,7 @@ public abstract class MemoryConsumer {
   }
 
   /**
+   * 在 DataNodeMemoryManager.acquireExecutionMemory 中读取 used，可从该调用定位这一状态的使用时机。
    * Returns the size of used memory in bytes.
    */
   public long getUsed() {
@@ -51,6 +53,7 @@ public abstract class MemoryConsumer {
   }
 
   /**
+   * 内存压力或容量条件会触发溢写，后续迭代还要处理这些已落盘的数据。
    * Force spill during building.
    *
    * For testing.
@@ -77,6 +80,7 @@ public abstract class MemoryConsumer {
   public abstract long spill(long size, MemoryConsumer trigger) throws IOException;
 
   /**
+   * 从执行内存管理器取得页空间。调用方以页和偏移维护数据位置。 对应调用见 BytesToBytesMap.allocate。
    * Allocates a LongArray of `size`.
    */
   public LongArray allocateLongArray(long size) {
@@ -96,12 +100,14 @@ public abstract class MemoryConsumer {
   }
 
   /**
+   * 把已不再使用的页交回内存管理器，使后续分配可以复用该空间。
    * Frees a LongArray.
    */
   public void freeLongArray(LongArray array) {
     freePage(array.memoryBlock());
   }
 
+  /** 从执行内存管理器取得页空间。调用方以页和偏移维护数据位置。 */
   public CharArray allocateCharArray(long size) {
     long required = size * 2L;
     MemoryBlock page = dataNodeMemoryManager.allocatePage(required,this);
@@ -126,6 +132,9 @@ public abstract class MemoryConsumer {
   }
 
   /**
+   * 从执行内存管理器取得页空间。
+   * 调用方以页和偏移维护数据位置。
+   * 对应调用见 BytesToBytesMap.acquireNewPage。
    * Allocate a memory block with at least `required` bytes.
    *
    * Throws IOException if there is not enough memory.
@@ -156,6 +165,7 @@ public abstract class MemoryConsumer {
   }
 
   /**
+   * 后续调用可在 DataNodeMemoryManager.acquireExecutionMemory 中继续追踪。
    * Allocates a heap memory of `size`.
    */
   public long acquireOnHeapMemory(long size) {

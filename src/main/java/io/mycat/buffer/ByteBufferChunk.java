@@ -7,6 +7,7 @@ import sun.nio.ch.DirectBuffer;
 import java.nio.ByteBuffer;
 
 /**
+ * 从 ByteBufferChunkList 的构造器 可以跟到这里的构造过程。
  * 仿照Netty的思路，针对MyCat内存缓冲策略优化
  * Chunk由Page组成，是一块连续内存，由memoryMap和depthMap定义成一种平衡二叉树的管理结构
  *
@@ -37,6 +38,7 @@ public class ByteBufferChunk implements Comparable{
     ByteBufferChunk next;
     ByteBufferChunkList parent;
 
+    /** 构造时保留 pageSize、chunkSize、freeBytes，这些值随同一实例传给后续操作。 */
     public ByteBufferChunk(int pageSize, int chunkSize) {
 
         this.pageSize = pageSize;
@@ -70,6 +72,7 @@ public class ByteBufferChunk implements Comparable{
         return (address >= bufAddress) && (address < bufAddress + chunkSize);
     }
 
+    /** {@code freeBytes == 0} 成立时直接返回 {@code 100}，其余输入继续走后面的分支。 */
     public int usage() {
         final int freeBytes = this.freeBytes;
         if (freeBytes == 0) {
@@ -83,6 +86,10 @@ public class ByteBufferChunk implements Comparable{
         return 100 - freePercentage;
     }
 
+    /**
+     * {@code id < 0} 成立时直接返回 {@code null}，其余输入继续走后面的分支。
+     * 调用处见 ByteBufferChunkList.allocate。
+     */
     public synchronized ByteBuffer allocateRun(int normCapacity) {
         if(normCapacity > chunkSize){
             LOGGER.warn("try to acquire a buffer with larger size than chunkSize!");
@@ -110,6 +117,7 @@ public class ByteBufferChunk implements Comparable{
     }
 
 
+    /** 遍历时，{@code depthMap[i] < depthMap[id]} 成立便跳过当前项。 */
     private int calculateStart(int id) {
         int count = 0;
         for (int i = 1; i < depthMap.length; i++) {
@@ -128,11 +136,13 @@ public class ByteBufferChunk implements Comparable{
         return count;
     }
 
+    /** 计算结果由 {@code 1 << log2(chunkSize) - depthMap[id]} 确定。 */
     private int runLength(int id) {
         // represents the size in #bytes supported by node 'id' in the tree
         return 1 << log2(chunkSize) - depthMap[id];
     }
 
+    /** {@code val > d} 成立时直接返回 {@code -1}，其余输入继续走后面的分支。 */
     private int allocateNode(int d) {
         int id = 1;
         int initial = -(1 << d); // has last d bits = 0 and rest all = 1
@@ -168,6 +178,7 @@ public class ByteBufferChunk implements Comparable{
         }
     }
 
+    /** 后续调用可在 ByteBufferChunk.log2 中继续追踪。 */
     public synchronized void freeByteBuffer(ByteBuffer byteBuffer) {
         long address = ((DirectBuffer) byteBuffer).address();
         int relativeAddress = (int) (address - bufAddress);
@@ -190,6 +201,7 @@ public class ByteBufferChunk implements Comparable{
         free(i);
     }
 
+    /** 后续调用可在 ByteBufferChunk.updateParentsFree 中继续追踪。 */
     private void free(int handle) {
         if (memoryMap[handle] != depthMap[handle]) {
             freeBytes += runLength(handle);
@@ -217,6 +229,9 @@ public class ByteBufferChunk implements Comparable{
         }
     }
 
+    /**
+     * 完成上述计算后以 {@code Integer.SIZE - 1 - Integer.numberOfLeadingZeros(chunkSize)} 作为此路径的返回值。
+     */
     private static int log2(int chunkSize) {
         if (chunkSize <= 0) {
             LOGGER.warn("invalid parameter!");
@@ -260,6 +275,7 @@ public class ByteBufferChunk implements Comparable{
         System.out.println("total used time  " + used + " avg speed " + allocTimes / used);
     }
 
+    /** 排序或比较以 {@code -1} 的结果决定先后。返回零表示在本比较规则下相等。 */
     @Override
     public int compareTo(Object o) {
         return -1;

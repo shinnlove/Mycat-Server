@@ -1,6 +1,7 @@
 package io.mycat.backend.jdbc.mongodb;
 
 
+/** 从 MongoDriver.parseURL 可以跟到这里的 startsWithIgnoreCase 调用。 */
 public class StringUtils {
 	
 

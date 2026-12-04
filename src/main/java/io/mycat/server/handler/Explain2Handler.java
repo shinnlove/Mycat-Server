@@ -41,6 +41,7 @@ import io.mycat.server.parser.ServerParse;
 import io.mycat.util.StringUtil;
 
 /**
+ * 从 ServerQueryHandler.query 可以跟到这里的 handle 调用。
  * @author rainbow
  */
 public class Explain2Handler {
@@ -57,6 +58,10 @@ public class Explain2Handler {
 				Fields.FIELD_TYPE_VAR_STRING);
 	}
 
+	/**
+	 * 回填逐节点执行计划，之后可在 RouteResultset.nodes 查看该分支产生的目标。
+	 * 对应调用见 ServerQueryHandler.query。
+	 */
 	public static void handle(String stmt, ServerConnection c, int offset) {
 
 		try {
@@ -89,6 +94,7 @@ public class Explain2Handler {
 		}
 	}
 	
+	/** 后续调用可在 AbstractConnection.allocate 中继续追踪。 */
 	private static void showerror(String stmt, ServerConnection c, String msg){
 		ByteBuffer buffer = c.allocate();
 		// write header

@@ -39,6 +39,7 @@ import java.util.Map;
 
 
 /**
+ * 从 UnsafeRow.getUTF8String 可以跟到这里的 fromAddress 调用。
  * A UTF-8 String for internal Spark use.
  * <p>
  * A String encoded in UTF-8 as an Array[Byte], which can be used for comparison,
@@ -97,6 +98,7 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
   }
 
   /**
+   * 每次调用都构造新的 UTF8String，返回对象的生命周期由接收方管理。
    * Creates an UTF8String from given address (base and offset) and length.
    */
   public static UTF8String fromAddress(Object base, long offset, int numBytes) {
@@ -104,6 +106,7 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
   }
 
   /**
+   * 计算结果由 {@code str == null ? null : fromBytes(str.getBytes(StandardCharsets.UTF_8))} 确定。
    * Creates an UTF8String from String.
    */
   public static UTF8String fromString(String str) {
@@ -111,6 +114,7 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
   }
 
   /**
+   * 后续调用可在 UTF8String.fromBytes 中继续追踪。
    * Creates an UTF8String that contains `length` spaces.
    */
   public static UTF8String blankString(int length) {
@@ -131,6 +135,7 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
   }
 
   /**
+   * 直接在源和目标内存区域之间搬运字节。长度与偏移决定本次读写的边界。
    * Writes the content of this string into a memory address, identified by an object and an offset.
    * The target memory address must already been allocated, and have enough space to hold all the
    * bytes in this string.
@@ -176,6 +181,7 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
   }
 
   /**
+   * 提取有限数量的开头字节并组织成排序前缀，为完整字符串比较提供快速判别。
    * Returns a 64-bit integer that can be used as the prefix used in sorting.
    */
   public long getPrefix() {
@@ -234,6 +240,7 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
   }
 
   /**
+   * 先按字符推进 UTF-8 指针，再按实际字节边界构造子串，避免从多字节字符中间截断。
    * Returns a substring of this.
    * @param start the position of first code point
    * @param until the position after last code point, exclusive.
@@ -265,6 +272,7 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
     }
   }
 
+  /** 后续调用可在 UTF8String.substring 中继续追踪。 */
   public UTF8String substringSQL(int pos, int length) {
     // Information regarding the pos calculation:
     // Hive and SQL use one-based indexing for SUBSTR arguments but also accept zero and
@@ -279,6 +287,7 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
   }
 
   /**
+   * {@code substring.numBytes == 0} 成立时直接返回 {@code true}，其余输入继续走后面的分支。
    * Returns whether this contains `substring` or not.
    */
   public boolean contains(final UTF8String substring) {
@@ -302,6 +311,7 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
     return Platform.getByte(base, offset + i);
   }
 
+  /** 后续调用可在 ByteArrayMethods.arrayEquals 中继续追踪。 */
   private boolean matchAt(final UTF8String s, int pos) {
     if (s.numBytes + pos > numBytes || pos < 0) {
       return false;
@@ -318,6 +328,7 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
   }
 
   /**
+   * {@code numBytes == 0} 成立时直接返回 {@code EMPTY_UTF8}，其余输入继续走后面的分支。
    * Returns the upper case of this string
    */
   public UTF8String toUpperCase() {
@@ -406,6 +417,7 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
     return fromBytes(bytes);
   }
 
+  /** 完成上述计算后以 {@code fromString(sb.toString())} 作为此路径的返回值。 */
   private UTF8String toTitleCaseSlow() {
     StringBuffer sb = new StringBuffer();
     String s = toString();
@@ -424,6 +436,7 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
    * list. If `match` contains a comma 0 will be returned. If the `match` isn't part of this String,
    * 0 will be returned, else the index of match (1-based index)
    */
+  /** {@code match.contains(COMMA_UTF8)} 成立时直接返回 {@code 0}，其余输入继续走后面的分支。 */
   public int findInSet(UTF8String match) {
     if (match.contains(COMMA_UTF8)) {
       return 0;
@@ -462,6 +475,9 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
     return UTF8String.fromBytes(newBytes);
   }
 
+  /**
+   * {@code s > e} 成立时直接返回 {@code UTF8String.fromBytes(new byte[0])}，其余输入继续走后面的分支。
+   */
   public UTF8String trim() {
     int s = 0;
     int e = this.numBytes - 1;
@@ -477,6 +493,9 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
     }
   }
 
+  /**
+   * {@code s == this.numBytes} 成立时直接返回 {@code UTF8String.fromBytes(new byte[0])}，其余输入继续走后面的分支。
+   */
   public UTF8String trimLeft() {
     int s = 0;
     // skip all of the space (0x20) in the left side
@@ -489,6 +508,9 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
     }
   }
 
+  /**
+   * {@code e < 0} 成立时直接返回 {@code UTF8String.fromBytes(new byte[0])}，其余输入继续走后面的分支。
+   */
   public UTF8String trimRight() {
     int e = numBytes - 1;
     // skip all of the space (0x20) in the right side
@@ -536,6 +558,7 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
   }
 
   /**
+   * {@code v.numBytes() == 0} 成立时直接返回 {@code 0}，其余输入继续走后面的分支。
    * Returns the position of the first occurrence of substr in
    * current string from the specified position (0-based index).
    *
@@ -571,6 +594,7 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
   }
 
   /**
+   * 完成上述计算后以 {@code -1} 作为此路径的返回值。
    * Find the `str` from left to right.
    */
   private int find(UTF8String str, int start) {
@@ -599,6 +623,7 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
   }
 
   /**
+   * 按分隔符第几次出现选择返回的子串，计数为负时从另一端定位。
    * Returns the substring from string str before count occurrences of the delimiter delim.
    * If count is positive, everything the left of the final delimiter (counting from left) is
    * returned. If count is negative, every to the right of the final delimiter (counting from the
@@ -649,6 +674,7 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
   }
 
   /**
+   * 将填充字节追加在右侧，目标字符数与最终结果占用的字节数分别计算。
    * Returns str, right-padded with pad to a length of len
    * For example:
    *   ('hi', 5, '??') =&gt; 'hi???'
@@ -681,6 +707,7 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
   }
 
   /**
+   * 从左侧用给定字符序列补足字符长度。处理多字节输入时分别计算字符数和分配的字节数。
    * Returns str, left-padded with pad to a length of len.
    * For example:
    *   ('hi', 5, '??') =&gt; '???hi'
@@ -743,6 +770,7 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
   }
 
   /**
+   * 计算带分隔符拼接所需的字节数，再把参与的 UTF-8 片段复制到连续结果空间。
    * Concatenates input strings together into a single string using the separator.
    * A null input is skipped. For example, concat(",", "a", null, "c") would yield "a,c".
    */
@@ -817,6 +845,7 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
     return fromString(sb.toString());
   }
 
+  /** 每次调用都构造新的 String，返回对象的生命周期由接收方管理。 */
   @Override
   public String toString() {
     return new String(getBytes(), StandardCharsets.UTF_8);
@@ -827,6 +856,7 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
     return fromBytes(getBytes());
   }
 
+  /** 完成上述计算后以 {@code numBytes - other.numBytes} 作为此路径的返回值。 */
   @Override
   public int compareTo(@Nonnull final UTF8String other) {
     int len = Math.min(numBytes, other.numBytes);
@@ -841,6 +871,7 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
     return numBytes - other.numBytes;
   }
 
+  /** 排序或比较以 {@code compareTo(other)} 的结果决定先后。返回零表示在本比较规则下相等。 */
   public int compare(final UTF8String other) {
     return compareTo(other);
   }
@@ -859,6 +890,7 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
   }
 
   /**
+   * 根据插入、删除和替换计算两个字符串的编辑距离。动态规划只保留相邻行状态。
    * Levenshtein distance is a metric for measuring the distance of two strings. The distance is
    * defined by the minimum number of single-character edits (i.e. insertions, deletions or
    * substitutions) that are required to change one of the strings into the other.
@@ -922,6 +954,7 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
     return p[n];
   }
 
+  /** 后续调用可在 Murmur3_x86_32.hashUnsafeBytes 中继续追踪。 */
   @Override
   public int hashCode() {
     return Murmur3_x86_32.hashUnsafeBytes(base, offset, numBytes, 42);
@@ -934,6 +967,7 @@ public final class UTF8String implements Comparable<UTF8String>, Externalizable,
     '0', '2', '2', '4', '5', '5', '0', '1', '2', '6', '2', '3', '0', '1', '7', '2', '0', '2'};
 
   /**
+   * 从字符字节生成 Soundex 编码，对空串和不符合输入条件的首字符另行处理。
    * Encodes a string into a Soundex value. Soundex is an encoding used to relate similar names,
    * but can also be used as a general purpose scheme to find word with similar phonemes.
    * https://en.wikipedia.org/wiki/Soundex

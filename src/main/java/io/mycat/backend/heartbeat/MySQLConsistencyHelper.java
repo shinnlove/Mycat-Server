@@ -39,6 +39,7 @@ import org.slf4j.LoggerFactory;
 import com.alibaba.fastjson.JSON;
 
 /**
+ * 在一致性检查 SQL 回调中处理结果与连接关闭，并把探测值交给检查器。
  * @author digdeep@126.com
  */
 public class MySQLConsistencyHelper implements SQLQueryResultListener<SQLQueryResult<Map<String, String>>> {
@@ -54,6 +55,7 @@ public class MySQLConsistencyHelper implements SQLQueryResultListener<SQLQueryRe
         this.retryTime.set(RETRY_TIMES);
     }
     
+    /** 构造时保留 heartbeat、sqlJob，这些值随同一实例传给后续操作。 */
     public MySQLConsistencyHelper(MySQLConsistencyChecker heartbeat, 
     								SQLJob sqlJob, int retryTime) {
     	this.heartbeat = heartbeat;
@@ -64,6 +66,7 @@ public class MySQLConsistencyHelper implements SQLQueryResultListener<SQLQueryRe
         	this.retryTime.set(RETRY_TIMES);
     }
 
+    /** 后续调用可在 SQLJob.run 中继续追踪。 */
     @Override
     public void onResult(SQLQueryResult<Map<String, String>> result) {
     	// {"dataNode":"db2","result":{"max_timestamp":"1450423751170"},"success":true}
@@ -112,6 +115,7 @@ public class MySQLConsistencyHelper implements SQLQueryResultListener<SQLQueryRe
     	}
     }
 
+    /** 后续调用可在 SQLJob.teminate 中继续追踪。 */
     public void close(String msg) {
         SQLJob curJob = sqlJob;
         if (curJob != null && !curJob.isFinished()) {
@@ -125,6 +129,7 @@ public class MySQLConsistencyHelper implements SQLQueryResultListener<SQLQueryRe
 	public SQLJob getSqlJob() {
 		return sqlJob;
 	}
+	/** MySQLConsistencyChecker.checkMaxTimeStamp 会在此写入 sqlJob，随后按当前对象的生命周期保存。 */
 	public void setSqlJob(SQLJob sqlJob) {
 		this.sqlJob = sqlJob;
 	}

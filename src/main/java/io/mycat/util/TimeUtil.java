@@ -24,6 +24,7 @@
 package io.mycat.util;
 
 /**
+ * 从 MycatConfig 的构造器 可以跟到这里的 currentTimeMillis 调用。
  * 弱精度的计时器，考虑性能不使用同步策略。
  * 
  * @author mycat
